@@ -12,7 +12,7 @@ internal sealed class DnsFixture : IAsyncDisposable
 {
     public delegate byte[]? Responder(ushort id, string name, ushort type, bool tcp);
 
-    private readonly Socket _udp = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+    private readonly Socket _udp;
     private readonly TcpListener _tcp;
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _udpLoop;
@@ -21,9 +21,24 @@ internal sealed class DnsFixture : IAsyncDisposable
     public DnsFixture(Responder responder)
     {
         Respond = responder;
-        _udp.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-        _tcp = new TcpListener(IPAddress.Loopback, ((IPEndPoint)_udp.LocalEndPoint!).Port);
-        _tcp.Start();
+        // the UDP port's TCP twin can be taken or in a Windows excluded port range (WSAEACCES on CI): try another pair
+        for (var attempt = 1; ; attempt++)
+        {
+            var udp = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            udp.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+            var tcp = new TcpListener(IPAddress.Loopback, ((IPEndPoint)udp.LocalEndPoint!).Port);
+            try
+            {
+                tcp.Start();
+                (_udp, _tcp) = (udp, tcp);
+                break;
+            }
+            catch (SocketException) when (attempt < 20)
+            {
+                udp.Dispose();
+            }
+        }
+
         _udpLoop = Task.Run(UdpLoopAsync);
         _tcpLoop = Task.Run(TcpLoopAsync);
     }
