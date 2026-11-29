@@ -112,6 +112,7 @@
         <MenuItem Header="I_gnored IP Addresses…" Click="OnIgnored" />
         <MenuItem Header="_Detect Local IP Range…" Click="OnDetect" />
         <MenuItem Header="_External Tools Manager…" Click="OnExternalTools" />
+        <MenuItem x:Name="NotificationCenterItem" Header="_Notification Center…" Click="OnNotificationCenter" />
         <Separator />
         <MenuItem Header="_Friendly Names / Comments…" Click="OnFriendlyNames" />
         <MenuItem Header="_Virtual Columns…" Click="OnVirtualColumns" />

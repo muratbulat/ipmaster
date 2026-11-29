@@ -82,6 +82,18 @@ public static class ServiceRegistration
             var installer = new Tools.ExternalToolInstaller(winget, sp.GetRequiredService<Tools.ExternalToolEnvironment>());
             return winget is Tools.WinGetService service ? installer.ShareGateWith(service) : installer; // one install at a time across both
         });
+        // Notification Center (D-122): providers share the vault; the e-mail provider reads the SMTP settings when it sends
+        services.AddSingleton<Notifications.INotificationProvider>(sp => new Notifications.NtfyProvider(sp.GetRequiredService<Security.CredentialVault>()));
+        services.AddSingleton<Notifications.INotificationProvider>(sp => new Notifications.WebhookProvider(sp.GetRequiredService<Security.CredentialVault>()));
+        services.AddSingleton<Notifications.INotificationProvider>(sp => new Notifications.GotifyProvider(sp.GetRequiredService<Security.CredentialVault>()));
+        services.AddSingleton<Notifications.INotificationProvider>(sp => new Notifications.EmailNotificationProvider(sp.GetRequiredService<Monitoring.NotificationDispatcher>(),
+            () => sp.GetRequiredService<Notifications.NotificationService>().Settings?.Invoke().Background.Smtp ?? new Core.Monitoring.SmtpSettings()));
+        services.AddSingleton<Notifications.DesktopNotificationProvider>();
+        services.AddSingleton<Notifications.INotificationProvider>(sp => sp.GetRequiredService<Notifications.DesktopNotificationProvider>());
+        services.AddSingleton(sp => new Notifications.NotificationHistory(sp.GetRequiredService<SettingsStore>().Directory));
+        services.AddSingleton(sp => new Notifications.NotificationService(sp.GetServices<Notifications.INotificationProvider>(),
+            sp.GetRequiredService<Notifications.NotificationHistory>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new Notifications.MonitorNotificationBridge(sp.GetRequiredService<Core.Monitoring.LiveMonitor>(), sp.GetRequiredService<Notifications.NotificationService>()));
         services.AddSingleton<Monitoring.ContinuousOperations>();
         services.AddSingleton(sp => new Core.Monitoring.LiveMonitor(sp.GetRequiredService<IIcmpProbe>(), sp.GetRequiredService<TimeProvider>()));
         return services;

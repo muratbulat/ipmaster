@@ -22,11 +22,12 @@ public static class ExitCodes
     public const int Output = 4;
     public const int NotImplemented = 5;
     public const int ScanFailed = 6;
+    public const int NotifyFailed = 7;
     public const int Cancelled = 130;
 }
 
 /// <summary>Headless entry point. Uses the same application services as the desktop app; never touches a display.</summary>
-public sealed class CliApp
+public sealed partial class CliApp
 {
     private readonly IServiceProvider _services;
     private readonly TextWriter _out;
@@ -71,6 +72,7 @@ public sealed class CliApp
             return ExitCodes.NotImplemented;
         }
 
+        if (o.IsNotifyCommand) return await NotifyAsync(o, cancellationToken);
         if (o.IsWol) return await WakeAsync(o, cancellationToken);
         if (o.Live) return await LiveAsync(o, cancellationToken);
 
@@ -251,9 +253,11 @@ public sealed class CliApp
             return ExitCodes.Cancelled;
         }
 
+        var notifyTargets = string.Join(", ", settings.Ranges.Select(r => r.Target).Take(5));
         if (summary.State == ScanState.Faulted)
         {
             await _err.WriteLineAsync("error: scan failed: " + summary.Error);
+            await NotifyScanAsync(o, settings, summary, notifyTargets, cancellationToken);
             return ExitCodes.ScanFailed;
         }
 
@@ -293,6 +297,7 @@ public sealed class CliApp
             }
 
             await _out.FlushAsync(CancellationToken.None);
+            await NotifyScanAsync(o, settings, summary, notifyTargets, cancellationToken); // after the results are out (review of D-122)
             return ExitCodes.Ok;
         }
 
@@ -325,6 +330,7 @@ public sealed class CliApp
         }
 
         if (!o.Quiet) await _err.WriteLineAsync("Saved " + Path.GetFullPath(outputPath));
+        await NotifyScanAsync(o, settings, summary, notifyTargets, cancellationToken); // only once the export succeeded (review of D-122)
         return ExitCodes.Ok;
     }
 
@@ -364,11 +370,13 @@ public sealed class CliApp
         // A loop that ends by itself (no plan, fault) tears the session down and raises Stopped: /live must exit then too.
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         ops.Stopped += (_, _) => stopped.TrySetResult();
+        Notifications.Settings = () => settings; // background events reach the Notification Center rules (D-122)
         ops.Start(() => settings, null, null);
         await Task.WhenAny(stopped.Task, Task.Delay(Timeout.Infinite, ct)).ConfigureAwait(false);
         var endedByItself = !ct.IsCancellationRequested; // otherwise Ctrl+C ends /live normally
 
         await ops.StopAsync();
+        await Notifications.StopAsync(); // queued notifications get the drain time
         if (!o.Quiet) Flush();
         return endedByItself ? ExitCodes.ScanFailed : ExitCodes.Ok;
     }

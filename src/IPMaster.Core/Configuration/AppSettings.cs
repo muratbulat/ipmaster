@@ -186,6 +186,9 @@ public sealed record AppSettings
 
     public Monitoring.HistorySettings History { get; set; } = new();
 
+    /// <summary>Notification Center (D-122): provider profiles, rules, quiet hours. Off by default.</summary>
+    public Notifications.NotificationSettings Notifications { get; set; } = new();
+
     /// <summary>All columns available with the current options: built-in, friendly-name and virtual columns.</summary>
     public IReadOnlyList<ResultColumn> AvailableColumns => ColumnSet.Build(Scan, FriendlyNames, VirtualColumns, Queries);
 

@@ -59,6 +59,27 @@ public sealed class CommandLineOptions
 
     public bool IsWol => WolMacs.Count > 0 || WolFile is not null || WakeAll;
 
+    /// <summary>/notify[:status|providers|profiles|history|failed|queue] (D-122).</summary>
+    public string? Notify { get; set; }
+
+    /// <summary>/notifytest:PROFILE — a test message to one profile.</summary>
+    public string? NotifyTest { get; set; }
+
+    /// <summary>/notifysend:PROFILE with /title and /message.</summary>
+    public string? NotifySend { get; set; }
+
+    public string? Title { get; set; }
+
+    public string? Message { get; set; }
+
+    /// <summary>/notifyprofile:PROFILE — /auto sends its completed/failed summary to this profile.</summary>
+    public string? NotifyProfile { get; set; }
+
+    /// <summary>/json — machine-readable output of the /notify commands.</summary>
+    public bool Json { get; set; }
+
+    public bool IsNotifyCommand => Notify is not null || NotifyTest is not null || NotifySend is not null;
+
     /// <summary>Recognised manual switches that this build does not implement yet (never silently ignored).</summary>
     public List<string> NotImplemented { get; } = [];
 
@@ -155,6 +176,35 @@ public static class CommandLineParser
                     break;
                 case "mpass":
                     o.MasterPassword = value;
+                    break;
+                case "notify":
+                    o.Notify = string.IsNullOrWhiteSpace(value) ? "status" : value.Trim().ToLowerInvariant();
+                    if (o.Notify is not ("status" or "providers" or "profiles" or "history" or "failed" or "queue"))
+                    {
+                        o.Errors.Add("/notify takes status, providers, profiles, history, failed or queue.");
+                    }
+
+                    break;
+                case "notifytest":
+                    if (string.IsNullOrWhiteSpace(value)) o.Errors.Add("/notifytest requires a profile name, e.g. /notifytest:ntfy-production.");
+                    else o.NotifyTest = value.Trim().Trim('"');
+                    break;
+                case "notifysend":
+                    if (string.IsNullOrWhiteSpace(value)) o.Errors.Add("/notifysend requires a profile name; add /title:... and /message:....");
+                    else o.NotifySend = value.Trim().Trim('"');
+                    break;
+                case "notifyprofile":
+                    if (string.IsNullOrWhiteSpace(value)) o.Errors.Add("/notifyprofile requires a profile name.");
+                    else o.NotifyProfile = value.Trim().Trim('"');
+                    break;
+                case "title":
+                    o.Title = value?.Trim('"') ?? "";
+                    break;
+                case "message":
+                    o.Message = value?.Trim('"') ?? "";
+                    break;
+                case "json":
+                    o.Json = true;
                     break;
                 case "hide":
                     o.Hide = true;
@@ -268,6 +318,13 @@ public static class CommandLineParser
           /mpass:-         Read the master password of an encrypted configuration from stdin (first line).
                            /mpass:secret also works but exposes the password to other local users; the
                            IPMASTER_MPASS environment variable is used when /mpass is absent.
+          /notify[:status]  Notification Center status (D-122). Also :providers, :profiles, :history,
+                           :failed (failed deliveries) and :queue. Add /json for machine-readable output.
+          /notifytest:NAME Send a test message to the named profile now (rules and quiet hours do not apply).
+          /notifysend:NAME /title:"T" /message:"M"   Send a message to the named profile now.
+          /notifyprofile:NAME  With /auto: send the scan's completed/failed summary to this profile.
+                           Profiles, credentials and rules are set up in the desktop app (Options → Notification
+                           Center); no secret is ever given on the command line.
           /hide            Accepted for compatibility; the CLI never shows a window.
           /yes             Confirm scans larger than the confirmation threshold.
           /quiet           No progress output on stderr.
@@ -275,6 +332,7 @@ public static class CommandLineParser
 
         Exit codes: 0 ok, 1 usage, 2 invalid/empty/oversized targets, 3 settings error,
                     4 output error, 5 switch not implemented in this build, 6 scan failed,
+                    7 notification not delivered,
                     130 cancelled (Ctrl+C).
         """;
 }

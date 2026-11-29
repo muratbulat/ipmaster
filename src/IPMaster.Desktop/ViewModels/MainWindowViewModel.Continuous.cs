@@ -29,6 +29,9 @@ public sealed partial class MainWindowViewModel
 
     public ContinuousOperations Ops => _ops ??= Services.GetRequiredService<ContinuousOperations>();
 
+    /// <summary>The Notification Center engine (D-122), shared with the command line.</summary>
+    public IPMaster.Infrastructure.Notifications.NotificationService Notifications => Services.GetRequiredService<IPMaster.Infrastructure.Notifications.NotificationService>();
+
     [ObservableProperty] public partial bool BackgroundRunning { get; set; }
 
     [ObservableProperty] public partial string BackgroundStatus { get; set; } = "Background scan off";
@@ -54,6 +57,10 @@ public sealed partial class MainWindowViewModel
         Monitor.Settings = Settings.Monitoring;
         Monitor.Updated += (_, keys) => Dispatcher.UIThread.Post(() => OnMonitorUpdated(keys));
         Ops.Notifier.Balloon = (t, m) => Dispatcher.UIThread.Post(() => Notify?.Invoke(this, (t, m)));
+        // Notification Center (D-122): the engine reads these settings; the desktop provider uses the same notification path
+        Notifications.Settings = () => Settings;
+        Services.GetRequiredService<IPMaster.Infrastructure.Notifications.DesktopNotificationProvider>().Show = (t, m) => Dispatcher.UIThread.Post(() => Notify?.Invoke(this, (t, m)));
+        _ = Services.GetRequiredService<IPMaster.Infrastructure.Notifications.MonitorNotificationBridge>(); // subscribes to the live monitor
         Ops.RoundFinished += (_, r) => Dispatcher.UIThread.Post(() => OnRoundFinished(r));
         Ops.Stopped += (_, _) => Dispatcher.UIThread.Post(OnBackgroundStopped);
         Results.IsBold = d => Settings.History.Enabled && Ops.HistoryView.IsNewcomer(d);

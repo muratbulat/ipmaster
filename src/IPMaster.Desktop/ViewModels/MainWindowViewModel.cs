@@ -569,6 +569,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
         Results.Rebuild();
         UpdateDeviceCount();
         var historyTask = RecordInteractiveHistoryAsync(started, summary.State == ScanState.Completed, plan, generation);
+        if (IPMaster.Infrastructure.Notifications.ScanNotifications.From(summary, string.Join(", ", Ranges.Where(r => r.Target.Trim().Length > 0).Select(r => r.Target.Trim()).Take(5))) is { } scanEvent)
+        {
+            Notifications.Publish(scanEvent); // only rules for scan events send anything (D-122); never blocks
+        }
         var dup = Results.Format.DuplicateMacs?.Count ?? 0;
         var view = ScanPresentation.After(summary);
         Show(ScanPresentation.FromEngine(summary.State), view with
@@ -1078,6 +1082,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
         if (_ops is not null) await Step("Stopping background scanning", async () => { await _ops.StopAsync(); return null; });
         if (_monitor is not null) await Step("Stopping monitoring", async () => { await _monitor.StopAsync(); return null; });
         foreach (var hook in _shutdownHooks.ToList()) await Step("A tool window's cleanup", hook);
+        // last: monitoring and tools may have queued notifications; they get the drain time, then the rest is recorded as cancelled (D-122)
+        await Step("Sending queued notifications", async () => { await Notifications.StopAsync(); return null; });
         Settings = Settings with { Ranges = Ranges.Where(r => r.Target.Trim().Length > 0).Select(r => r.ToModel()).ToList() };
         if (layout is not null) Settings = Settings with { View = Settings.View with { Columns = layout } };
         var hookText = hookErrors.Count > 0 ? string.Join('\n', hookErrors) : null;
@@ -1121,6 +1127,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
     {
         _shuttingDown = false;
         _timer.Start();
+        Notifications.Reopen(); // the close was cancelled: notifications go on (review of D-122)
     }
 
     private Task ShowAsync(string title, string message) => Dialogs?.ShowMessageAsync(title, message) ?? Task.CompletedTask;

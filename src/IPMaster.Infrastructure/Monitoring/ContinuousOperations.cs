@@ -38,10 +38,12 @@ public sealed class ContinuousOperations : IDisposable
     private BackgroundScanner? _scanner;
     private QueryPlan? _queryPlan;
     private Func<AppSettings> _settings = () => new AppSettings();
+    private readonly Notifications.NotificationService _notifications;
 
     public ContinuousOperations(ScanEngine engine, ScanPlanner planner, QueryServices queries, CredentialVault vault, INetworkAdapterProvider adapters,
-        IHistoryStore history, NetworkIdentifier identifier, NotificationDispatcher notifier)
+        IHistoryStore history, NetworkIdentifier identifier, NotificationDispatcher notifier, Notifications.NotificationService notifications)
     {
+        _notifications = notifications;
         _engine = engine;
         _planner = planner;
         _queries = queries;
@@ -271,6 +273,7 @@ public sealed class ContinuousOperations : IDisposable
         var skipped = 0;
         foreach (var e in round.Events)
         {
+            _notifications.Publish(ToNotification(e)); // Notification Center rules (D-122); never blocks
             if (!s.Background.For(e.Type).Enabled) continue;
             if (budget.IsCancellationRequested)
             {
@@ -292,6 +295,25 @@ public sealed class ContinuousOperations : IDisposable
         }
 
         if (skipped > 0) Log.Add(DateTimeOffset.Now, $"{skipped} notification(s) of round {round.Number} were skipped: " + (stop.IsCancellationRequested ? "background scanning was stopped." : $"the round exceeded its {NotificationBudget.TotalMinutes:0}-minute notification budget."));
+    }
+
+    /// <summary>A background event as a Notification Center event (D-122): device joined, left, new MAC, IP change.</summary>
+    public static Core.Notifications.NotificationEvent ToNotification(BackgroundEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var type = e.Type switch
+        {
+            BackgroundEventType.Join => Core.Notifications.NotificationCatalog.DeviceJoined,
+            BackgroundEventType.Leave => Core.Notifications.NotificationCatalog.DeviceLeft,
+            BackgroundEventType.NewMac => Core.Notifications.NotificationCatalog.NewMac,
+            _ => Core.Notifications.NotificationCatalog.IpChanged,
+        };
+        var host = e.Device?.HostName.Value?.Name ?? "";
+        return new Core.Notifications.NotificationEvent(type, Core.Notifications.NotificationSource.BackgroundScan, Core.Notifications.NotificationCatalog.Get(type)!.DefaultSeverity,
+            e.Address.ToString(), "IPMaster: " + e.Message, e.Message, e.At)
+        {
+            Address = e.Address.ToIPAddress(), Mac = e.Mac is null ? "" : Core.Results.Formats.Mac(e.Mac, ":"), HostName = host,
+        };
     }
 
     /// <summary>Records a session in history (also called after interactive scans) and refreshes <see cref="HistoryView"/>.</summary>

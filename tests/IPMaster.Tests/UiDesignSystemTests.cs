@@ -226,7 +226,20 @@ public class UiDesignSystemTests
         // no detection on open here (it would run the real version checks); ExternalToolsWindowTests drive it with a scripted machine
         ["External Tools Manager"] = () => new ExternalToolsWindow(new ExternalToolsViewModel(HeadlessUi.Service<IPMaster.Infrastructure.Tools.ExternalToolDetector>(),
             HeadlessUi.Service<IPMaster.Infrastructure.Tools.ExternalToolInstaller>(), () => HeadlessUi.Vm.Settings, _ => Task.CompletedTask), checkOnOpen: false),
+        // every tab: each has its own actions; NotificationCenterWindowTests drive them with seeded settings
+        ["Notification Center"] = () => NotificationCenter(0),
+        ["Notification Center - Providers"] = () => NotificationCenter(1),
+        ["Notification Center - Rules"] = () => NotificationCenter(2),
+        ["Notification Center - History"] = () => NotificationCenter(3),
+        ["Notification Center - Settings"] = () => NotificationCenter(4),
     };
+
+    private static NotificationCenterWindow NotificationCenter(int tab)
+    {
+        var w = new NotificationCenterWindow(HeadlessUi.Vm.Notifications, () => HeadlessUi.Vm.Settings, _ => Task.CompletedTask);
+        w.Tabs.SelectedIndex = tab;
+        return w;
+    }
 
     public static TheoryData<string> OtherWindowNames() => [.. OtherWindows.Keys];
 
