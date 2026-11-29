@@ -30,18 +30,27 @@ internal sealed class ServersWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var status = ToolKit.StatusLine();
 
-        var tftpDir = ToolKit.Text("TFTP directory", "~/TFTP-Root", 240);
+        var tftpDir = ToolKit.Text("TFTP directory", "~/TFTP-Root", 200);
         var tftpPort = ToolKit.Number(69, 1, 65535, "TFTP port");
         var telnetBanner = ToolKit.Text("Telnet banner", "IPMaster Telnet server", 240);
         var telnetPort = ToolKit.Number(23, 1, 65535, "Telnet port");
-        var ftpDir = ToolKit.Text("FTP directory", "~/FTP-Root", 240);
+        var ftpDir = ToolKit.Text("FTP directory", "~/FTP-Root", 200);
         var ftpPort = ToolKit.Number(21, 1, 65535, "FTP port");
         var cronCommand = ToolKit.Text("Cron command", "echo cron job ran", 240);
 
+        async Task PickFolder(TextBox target, string title)
+        {
+            var folders = await StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = title, AllowMultiple = false });
+            if (folders.Count > 0) target.Text = folders[0].Path.LocalPath;
+        }
+
+        var tftpBrowse = Ui.Button("Browse…", () => PickFolder(tftpDir, "Choose the TFTP folder to serve"));
+        var ftpBrowse = Ui.Button("Browse…", () => PickFolder(ftpDir, "Choose the FTP folder to serve"));
+
         var f = new Form();
-        f.Add("TFTP server", Ui.Row(tftpDir, tftpPort));
+        f.Add("TFTP server", Ui.Row(tftpDir, tftpBrowse, tftpPort));
         f.Add("Telnet server", Ui.Row(telnetBanner, telnetPort));
-        f.Add("FTP server", Ui.Row(ftpDir, ftpPort));
+        f.Add("FTP server", Ui.Row(ftpDir, ftpBrowse, ftpPort));
         f.Add("Cron server", cronCommand);
         f.Add("HTTP file server", ToolKit.Text("", "separate tool in the menu (Servers → HTTP Server)", 300));
         f.Add("iPerf server", ToolKit.Text("", "separate tool in the menu (iPerf, server mode)", 300));

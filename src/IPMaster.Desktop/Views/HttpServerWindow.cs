@@ -53,6 +53,11 @@ internal sealed class HttpServerWindow : Window
         var status = ToolKit.StatusLine();
 
         var root = ToolKit.Text("Root directory", "the folder to serve", 360);
+        var browse = Ui.Button("Browse…", async () =>
+        {
+            var folders = await StorageProvider.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = "Choose the folder to serve", AllowMultiple = false });
+            if (folders.Count > 0) root.Text = folders[0].Path.LocalPath;
+        });
         var port = ToolKit.Number(8080, 1, 65535, "Port");
         var dirListing = new CheckBox { Content = "Allow directory listing", IsChecked = true, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
         var loopback = new CheckBox { Content = "This computer only (127.0.0.1)", IsChecked = true, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
@@ -61,7 +66,7 @@ internal sealed class HttpServerWindow : Window
         _rootEnabled = dirListing;
 
         var f = new Form();
-        f.Add("Serve", root);
+        f.Add("Serve", Ui.Row(root, browse));
         f.Add("Listen", Ui.Row(port, dirListing, loopback));
         f.Add("Idle", autoStop);
         f.Full(Form.Hint("Serves the chosen folder over HTTP, like MobaXterm's HTTP server. Press Start and open the shown address in a browser to view and download the "
@@ -115,7 +120,7 @@ internal sealed class HttpServerWindow : Window
         {
             _startButton!.IsEnabled = !running;
             _stopButton!.IsEnabled = running;
-            root.IsEnabled = port.IsEnabled = autoStop.IsEnabled = dirListing.IsEnabled = loopback.IsEnabled = !running;
+            root.IsEnabled = port.IsEnabled = autoStop.IsEnabled = dirListing.IsEnabled = loopback.IsEnabled = browse.IsEnabled = !running;
         }
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
