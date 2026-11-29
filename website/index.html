@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>IPMaster — From SysAdmins, for SysAdmins.</title>
+  <title>IPMaster — Network scanning, monitoring and diagnostics</title>
   <meta name="description" content="IPMaster is an open-source (GPL-3.0-only) network scanner and administration toolkit: range scanning, device discovery, remote queries, live monitoring and network diagnostics in one portable desktop app with a command line.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#07080c">
@@ -16,9 +16,9 @@
   <meta property="og:title" content="IPMaster — From SysAdmins, for SysAdmins.">
   <meta property="og:description" content="Open-source network scanner and administration toolkit. Portable desktop app and command line in one executable. GPL-3.0-only.">
   <meta property="og:url" content="https://muratbulat.github.io/ipmaster/">
-  <meta property="og:image" content="https://muratbulat.github.io/ipmaster/public/images/screenshots/main-window-results.png">
-  <meta property="og:image:width" content="1120">
-  <meta property="og:image:height" content="720">
+  <meta property="og:image" content="https://muratbulat.github.io/ipmaster/public/images/gallery/scan-results.png">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="860">
   <meta property="og:image:alt" content="IPMaster main window listing scanned devices with host names, MAC addresses and device types">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="license" href="license/">
@@ -35,6 +35,7 @@
       </a>
       <nav aria-label="Main">
         <ul>
+          <li><a href="#speed">Speed</a></li>
           <li><a href="#features">Features</a></li>
           <li><a href="#screenshots">Screenshots</a></li>
           <li><a href="#download">Download</a></li>
@@ -50,38 +51,25 @@
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="wrap hero-inner">
-        <div class="mark">
-          <img src="public/images/branding/ipmaster-icon.png" alt="" width="72" height="72">
-        </div>
-        <p class="wordmark">IPMaster</p>
-        <h1 id="hero-title">From SysAdmins, for SysAdmins.</h1>
-        <p class="lead">
-          Scan ranges, identify devices, query hosts, watch latency and run network diagnostics from one portable desktop
-          app with a built-in command line.
-        </p>
+        <h1 id="hero-title"><img src="public/images/branding/ipmaster-icon.png" alt="" width="44" height="44">IPMaster</h1>
+        <p class="tagline">From SysAdmins, for SysAdmins.</p>
+        <p class="lead">Network scanning, monitoring and diagnostics in one desktop toolkit.</p>
 
         <div class="cta">
-          <a class="btn btn-primary" href="https://github.com/muratbulat/ipmaster/releases/latest">
-            <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <a class="btn btn-primary" href="https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-win-x64-portable.zip">
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Download for Windows
           </a>
           <a class="btn btn-ghost" href="https://github.com/muratbulat/ipmaster">
-            <svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
             View on GitHub
           </a>
         </div>
-        <ul class="platforms" aria-label="Other platforms">
-          <li><a href="https://github.com/muratbulat/ipmaster/releases/latest">Linux packages <span>preview</span></a></li>
-          <li><a href="https://github.com/muratbulat/ipmaster/releases/latest">macOS packages <span>preview</span></a></li>
-          <li><a href="https://github.com/muratbulat/ipmaster/releases">All releases</a></li>
-        </ul>
-
         <ul class="trust" aria-label="Project facts">
+          <li>Version 0.10.0</li>
           <li><a href="license/">Open source · GPL-3.0-only</a></li>
-          <li>Portable, no install needed</li>
-          <li>MSI installer</li>
+          <li>Portable or MSI</li>
           <li>Windows x64 and Arm64</li>
-          <li>SHA-256 checksums</li>
           <li>No account or cloud service</li>
         </ul>
       </div>
@@ -89,12 +77,55 @@
       <div class="wrap">
         <figure class="hero-shot window">
           <div class="window-title" aria-hidden="true"><span></span><span></span><span></span>IPMaster</div>
-          <img src="public/images/screenshots/main-window-results.png" width="1120" height="720" fetchpriority="high"
-               alt="IPMaster main window after scanning 10.20.30.0/24: a table of devices with IP address, MAC address, response time, host name and detected device type such as Windows Server, printer and camera.">
+          <img src="public/images/gallery/scan-results.png" width="1440" height="860" fetchpriority="high"
+               alt="IPMaster main window after scanning 10.20.0.1-10.20.0.64 of murat.local: sixteen devices with IP address, MAC address, response time, host name such as server01.murat.local and detected device type.">
         </figure>
       </div>
     </section>
+    <section id="speed" class="section speed" aria-labelledby="speed-title">
+      <div class="wrap">
+        <p class="kicker">Performance</p>
+        <h2 id="speed-title">Built for speed</h2>
+        <p class="section-lead">A scan is as fast as its timeout and parallelism allow. IPMaster's scheduler gets within a few percent of that limit, from one subnet to 100,000 addresses.</p>
 
+        <div class="stats">
+          <div class="stat"><strong>100,000</strong><span>addresses in 66 s</span></div>
+          <div class="stat"><strong>1,508</strong><span>addresses per second</span></div>
+          <div class="stat"><strong>94%</strong><span>of the theoretical limit at scale</span></div>
+        </div>
+
+        <div class="bench">
+          <figure class="bench-chart">
+            <figcaption>Efficiency: theoretical floor ÷ measured duration (higher is better)</figcaption>
+            <ol class="bars">
+              <li title="254 addresses: 0.23 s measured, 0.20 s theoretical floor, 1,122 addresses/s"><span class="bl">254</span><span class="bt"><span class="bf" style="width:87%"></span></span><span class="bv">87%</span></li>
+              <li title="1,000 addresses: 0.85 s measured, 0.80 s theoretical floor, 1,180 addresses/s"><span class="bl">1,000</span><span class="bt"><span class="bf" style="width:94%"></span></span><span class="bv">94%</span></li>
+              <li title="10,000 addresses: 6.76 s measured, 6.40 s theoretical floor, 1,479 addresses/s"><span class="bl">10,000</span><span class="bt"><span class="bf" style="width:95%"></span></span><span class="bv">95%</span></li>
+              <li title="100,000 addresses: 66.3 s measured, 62.6 s theoretical floor, 1,508 addresses/s"><span class="bl">100,000</span><span class="bt"><span class="bf" style="width:94%"></span></span><span class="bv">94%</span></li>
+            </ol>
+          </figure>
+          <div class="bench-table">
+            <table>
+              <caption class="sr-only">Scan scheduler benchmark, median of three runs</caption>
+              <thead><tr><th scope="col">Addresses</th><th scope="col">Duration</th><th scope="col">Floor</th><th scope="col">Addresses/s</th><th scope="col">Efficiency</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">254</th><td>0.23 s</td><td>0.20 s</td><td>1,122</td><td>87%</td></tr>
+                <tr><th scope="row">1,000</th><td>0.85 s</td><td>0.80 s</td><td>1,180</td><td>94%</td></tr>
+                <tr><th scope="row">10,000</th><td>6.76 s</td><td>6.40 s</td><td>1,479</td><td>95%</td></tr>
+                <tr><th scope="row">100,000</th><td>66.3 s</td><td>62.6 s</td><td>1,508</td><td>94%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="method"><strong>How this was measured.</strong> <code>tools/IPMaster.Bench</code> (in the repository) runs the real scan engine
+          with simulated probes: 20% of addresses answer in 2-10 ms, the rest stay silent until the 200 ms timeout; 256 parallel probes; median of
+          three runs; .NET 10, 32 logical CPUs, Windows 11, 2026-11-29. The floor is the time silent hosts need at that timeout and
+          parallelism, so it isolates scheduler overhead, not your network. Reproduce it with
+          <code>dotnet run -c Release --project tools/IPMaster.Bench -- 10.0.0.1-10.1.134.160 256 200</code>.
+          No comparison with other scanners is shown: we have not measured them under identical conditions.</p>
+      </div>
+    </section>
     <section id="features" class="section" aria-labelledby="features-title">
       <div class="wrap">
         <p class="kicker">Features</p>
@@ -119,13 +150,13 @@
           </article>
           <article class="card">
             <h3>Monitoring</h3>
-            <p>Live latency, loss and jitter, background scans and a device history that notices change.</p>
-            <ul class="chips"><li>Charts and route</li><li>Join and leave alerts</li><li>SQLite history</li><li>Syslog receiver</li></ul>
+            <p>Live latency, loss and jitter, background scans, a device history that notices change, and alerts where you read them.</p>
+            <ul class="chips"><li>Charts and route</li><li>Join and leave alerts</li><li>Notification Center</li><li>SQLite history</li><li>Syslog receiver</li></ul>
           </article>
           <article class="card">
             <h3>Administration</h3>
             <p>Remote queries as scan columns, and the Windows tools you open every week.</p>
-            <ul class="chips"><li>WMI, registry, services</li><li>SNMP v1/v2c</li><li>WinGet</li><li>Group Policy viewer</li><li>KMS</li></ul>
+            <ul class="chips"><li>WMI, registry, services</li><li>SNMP v1/v2c</li><li>WinGet</li><li>External Tools Manager</li><li>Group Policy viewer</li><li>KMS and License Conversion</li></ul>
           </article>
           <article class="card">
             <h3>Utilities</h3>
@@ -158,62 +189,169 @@ IPMaster --cli /help</code></pre>
     <section id="screenshots" class="section" aria-labelledby="screenshots-title">
       <div class="wrap">
         <p class="kicker">Screenshots</p>
-        <h2 id="screenshots-title">The real application</h2>
-        <p class="section-lead">Rendered from IPMaster with sample data, dark theme, actual pixel size.</p>
-
-        <div class="viewer">
-          <div class="tabs" role="tablist" aria-label="Screenshots">
-            <button role="tab" id="tab-rqm" aria-controls="shot-rqm" aria-selected="true">Remote Query Manager</button>
-            <button role="tab" id="tab-iperf" aria-controls="shot-iperf" aria-selected="false" tabindex="-1">iPerf</button>
-            <button role="tab" id="tab-winget" aria-controls="shot-winget" aria-selected="false" tabindex="-1">WinGet Manager</button>
-            <button role="tab" id="tab-ipcalc" aria-controls="shot-ipcalc" aria-selected="false" tabindex="-1">IP Calculator</button>
-            <button role="tab" id="tab-dlcalc" aria-controls="shot-dlcalc" aria-selected="false" tabindex="-1">Download Calculator</button>
+        <h2 id="screenshots-title">Every tool, the real application</h2>
+        <p class="section-lead">Rendered from IPMaster itself with synthetic murat.local demo data. Select one to open it at full size.</p>
+          <div class="filters" role="group" aria-label="Filter screenshots by category">
+            <button type="button" aria-pressed="true" data-filter="all">All <span>35</span></button>
+            <button type="button" aria-pressed="false" data-filter="scanning">Scanning <span>2</span></button>
+            <button type="button" aria-pressed="false" data-filter="discovery">Discovery <span>3</span></button>
+            <button type="button" aria-pressed="false" data-filter="network-diagnostics">Network Diagnostics <span>8</span></button>
+            <button type="button" aria-pressed="false" data-filter="network-services">Network Services <span>5</span></button>
+            <button type="button" aria-pressed="false" data-filter="monitoring">Monitoring <span>2</span></button>
+            <button type="button" aria-pressed="false" data-filter="remote-management">Remote Management <span>6</span></button>
+            <button type="button" aria-pressed="false" data-filter="system-administration">System Administration <span>6</span></button>
+            <button type="button" aria-pressed="false" data-filter="calculators">Calculators <span>2</span></button>
+            <button type="button" aria-pressed="false" data-filter="settings">Settings <span>1</span></button>
           </div>
-
-          <figure class="window shot" role="tabpanel" id="shot-rqm" aria-labelledby="tab-rqm">
-            <div class="window-title" aria-hidden="true"><span></span><span></span><span></span>Remote Query Manager</div>
-            <a href="public/images/screenshots/remote-query-manager.png">
-              <img src="public/images/screenshots/remote-query-manager.png" width="1100" height="620" loading="lazy"
-                   alt="Remote Query Manager listing enabled WMI queries: Windows version, computer model, BIOS serial, processor, physical memory and disk free space, with their WQL statements."></a>
-            <figcaption>WMI queries from the built-in examples, run as columns in the scan table.</figcaption>
-          </figure>
-          <figure class="window shot" role="tabpanel" id="shot-iperf" aria-labelledby="tab-iperf">
-            <div class="window-title" aria-hidden="true"><span></span><span></span><span></span>iPerf Network Performance</div>
-            <a href="public/images/screenshots/iperf-throughput.png">
-              <img src="public/images/screenshots/iperf-throughput.png" width="980" height="820" loading="lazy"
-                   alt="iPerf window after a completed 8-stream TCP test: 95.4 Gbps average throughput, a per-second chart, and sender, receiver, transferred and retransmit figures."></a>
-            <figcaption>Client and server modes with an installed iperf3 or iperf2, live chart, JSON and CSV export.</figcaption>
-          </figure>
-          <figure class="window shot" role="tabpanel" id="shot-winget" aria-labelledby="tab-winget">
-            <div class="window-title" aria-hidden="true"><span></span><span></span><span></span>WinGet Manager</div>
-            <a href="public/images/screenshots/winget-manager.png">
-              <img src="public/images/screenshots/winget-manager.png" width="960" height="680" loading="lazy"
-                   alt="WinGet Manager listing eight installed packages with installed and available versions; four show Update Available and four show Current."></a>
-            <figcaption>Updates and new installs, each result read back and verified.</figcaption>
-          </figure>
-          <figure class="window shot" role="tabpanel" id="shot-ipcalc" aria-labelledby="tab-ipcalc">
-            <div class="window-title" aria-hidden="true"><span></span><span></span><span></span>IP Calculator</div>
-            <a href="public/images/screenshots/ip-calculator.png">
-              <img src="public/images/screenshots/ip-calculator.png" width="1180" height="860" loading="lazy"
-                   alt="IP Calculator for 10.20.30.0/22: network 10.20.28.0, broadcast 10.20.31.255, 1,022 usable addresses, with a bit-level breakdown and the subnet range."></a>
-            <figcaption>IPv4 and IPv6, bit-level breakdown, subnet splitting and range tools.</figcaption>
-          </figure>
-          <figure class="window shot" role="tabpanel" id="shot-dlcalc" aria-labelledby="tab-dlcalc">
-            <div class="window-title" aria-hidden="true"><span></span><span></span><span></span>Download Calculator</div>
-            <a href="public/images/screenshots/download-calculator.png">
-              <img src="public/images/screenshots/download-calculator.png" width="600" height="640" loading="lazy"
-                   alt="Download Calculator estimating 13 minutes 20 seconds to transfer 10 GB at 100 Mbps."></a>
-            <figcaption>Transfer time for a size, link speed and efficiency.</figcaption>
-          </figure>
-        </div>
+          <div class="gallery" aria-live="polite">
+            <figure class="gitem" data-cat="scanning">
+              <a href="public/images/gallery/scan-results.png"><img src="public/images/gallery/scan-results.png" width="1440" height="860" loading="lazy" decoding="async" alt="IPMaster Scan results window with murat.local demo data"></a>
+              <figcaption><strong>Scan results</strong><span>Scan of murat.local: addresses, MACs, response times, host names and device types.</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="scanning">
+              <a href="public/images/gallery/compare-columns.png"><img src="public/images/gallery/compare-columns.png" width="900" height="600" loading="lazy" decoding="async" alt="IPMaster Compare Columns window with murat.local demo data"></a>
+              <figcaption><strong>Compare Columns</strong><span>Scanning</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="discovery">
+              <a href="public/images/gallery/device-ip-discovery--dhcp-server.png"><img src="public/images/gallery/device-ip-discovery--dhcp-server.png" width="1200" height="860" loading="lazy" decoding="async" alt="IPMaster Device IP Discovery &amp; DHCP Server window with murat.local demo data"></a>
+              <figcaption><strong>Device IP Discovery &amp; DHCP Server</strong><span>Discovery</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="discovery">
+              <a href="public/images/gallery/lldp--cdp-topology-explorer.png"><img src="public/images/gallery/lldp--cdp-topology-explorer.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster LLDP / CDP Topology Explorer window with murat.local demo data"></a>
+              <figcaption><strong>LLDP / CDP Topology Explorer</strong><span>Discovery</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="discovery">
+              <a href="public/images/gallery/wi-fi-analyzer--optimizer.png"><img src="public/images/gallery/wi-fi-analyzer--optimizer.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster Wi-Fi Analyzer &amp; Optimizer window with murat.local demo data"></a>
+              <figcaption><strong>Wi-Fi Analyzer &amp; Optimizer</strong><span>Discovery</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/gallery/dns-tools.png"><img src="public/images/gallery/dns-tools.png" width="1150" height="800" loading="lazy" decoding="async" alt="IPMaster DNS Tools window with murat.local demo data"></a>
+              <figcaption><strong>DNS Tools</strong><span>Network Diagnostics</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/gallery/http--api-tester.png"><img src="public/images/gallery/http--api-tester.png" width="1100" height="800" loading="lazy" decoding="async" alt="IPMaster HTTP / API Tester window with murat.local demo data"></a>
+              <figcaption><strong>HTTP / API Tester</strong><span>Network Diagnostics</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/gallery/network-path--mtu-analyzer.png"><img src="public/images/gallery/network-path--mtu-analyzer.png" width="1150" height="820" loading="lazy" decoding="async" alt="IPMaster Network Path &amp; MTU Analyzer window with murat.local demo data"></a>
+              <figcaption><strong>Network Path &amp; MTU Analyzer</strong><span>Network Diagnostics</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/gallery/ntp-time-checker.png"><img src="public/images/gallery/ntp-time-checker.png" width="1050" height="720" loading="lazy" decoding="async" alt="IPMaster NTP Time Checker window with murat.local demo data"></a>
+              <figcaption><strong>NTP Time Checker</strong><span>Network Diagnostics</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/gallery/tcp-connection-tester.png"><img src="public/images/gallery/tcp-connection-tester.png" width="1100" height="760" loading="lazy" decoding="async" alt="IPMaster TCP Connection Tester window with murat.local demo data"></a>
+              <figcaption><strong>TCP Connection Tester</strong><span>Network Diagnostics</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/gallery/tls-certificate-inspector.png"><img src="public/images/gallery/tls-certificate-inspector.png" width="1000" height="760" loading="lazy" decoding="async" alt="IPMaster TLS Certificate Inspector window with murat.local demo data"></a>
+              <figcaption><strong>TLS Certificate Inspector</strong><span>Network Diagnostics</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/gallery/dns-tools-bulk-audit.png"><img src="public/images/gallery/dns-tools-bulk-audit.png" width="1150" height="800" loading="lazy" decoding="async" alt="IPMaster DNS Tools: Bulk Audit window with murat.local demo data"></a>
+              <figcaption><strong>DNS Tools: Bulk Audit</strong><span>Network Diagnostics</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/screenshots/iperf-throughput.png"><img src="public/images/screenshots/iperf-throughput.png" width="980" height="820" loading="lazy" decoding="async" alt="IPMaster iPerf Network Performance window with murat.local demo data"></a>
+              <figcaption><strong>iPerf Network Performance</strong><span>Network Diagnostics</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-services">
+              <a href="public/images/gallery/ldap--active-directory-tester.png"><img src="public/images/gallery/ldap--active-directory-tester.png" width="1150" height="820" loading="lazy" decoding="async" alt="IPMaster LDAP / Active Directory Tester window with murat.local demo data"></a>
+              <figcaption><strong>LDAP / Active Directory Tester</strong><span>Network Services</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-services">
+              <a href="public/images/gallery/smtp-client-tester.png"><img src="public/images/gallery/smtp-client-tester.png" width="1240" height="860" loading="lazy" decoding="async" alt="IPMaster SMTP Client Tester window with murat.local demo data"></a>
+              <figcaption><strong>SMTP Client Tester</strong><span>Network Services</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-services">
+              <a href="public/images/gallery/snmp-tools.png"><img src="public/images/gallery/snmp-tools.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster SNMP Tools window with murat.local demo data"></a>
+              <figcaption><strong>SNMP Tools</strong><span>Network Services</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-services">
+              <a href="public/images/gallery/syslog-receiver.png"><img src="public/images/gallery/syslog-receiver.png" width="1200" height="800" loading="lazy" decoding="async" alt="IPMaster Syslog Receiver window with murat.local demo data"></a>
+              <figcaption><strong>Syslog Receiver</strong><span>Network Services</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-services">
+              <a href="public/images/gallery/snmp-tools-interface-monitor.png"><img src="public/images/gallery/snmp-tools-interface-monitor.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster SNMP Tools: Interface Monitor window with murat.local demo data"></a>
+              <figcaption><strong>SNMP Tools: Interface Monitor</strong><span>Network Services</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="monitoring">
+              <a href="public/images/gallery/device-inventory.png"><img src="public/images/gallery/device-inventory.png" width="1100" height="620" loading="lazy" decoding="async" alt="IPMaster Device Inventory window with murat.local demo data"></a>
+              <figcaption><strong>Device Inventory</strong><span>Monitoring</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="monitoring">
+              <a href="public/images/gallery/notification-center.png"><img src="public/images/gallery/notification-center.png" width="1000" height="600" loading="lazy" decoding="async" alt="IPMaster Notification Center window with murat.local demo data"></a>
+              <figcaption><strong>Notification Center</strong><span>Rules, quiet hours and delivery to ntfy, webhooks, Gotify, e-mail or the desktop.</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="remote-management">
+              <a href="public/images/gallery/credential-manager.png"><img src="public/images/gallery/credential-manager.png" width="760" height="460" loading="lazy" decoding="async" alt="IPMaster Credential Manager window with murat.local demo data"></a>
+              <figcaption><strong>Credential Manager</strong><span>Remote Management</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="remote-management">
+              <a href="public/images/screenshots/remote-query-manager.png"><img src="public/images/screenshots/remote-query-manager.png" width="1100" height="620" loading="lazy" decoding="async" alt="IPMaster Remote Query Manager window with murat.local demo data"></a>
+              <figcaption><strong>Remote Query Manager</strong><span>Remote Management</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="remote-management">
+              <a href="public/images/gallery/wake-on-lan-manager.png"><img src="public/images/gallery/wake-on-lan-manager.png" width="820" height="480" loading="lazy" decoding="async" alt="IPMaster Wake-on-LAN Manager window with murat.local demo data"></a>
+              <figcaption><strong>Wake-on-LAN Manager</strong><span>Remote Management</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="remote-management">
+              <a href="public/images/gallery/remote-query-manager-snmp.png"><img src="public/images/gallery/remote-query-manager-snmp.png" width="1000" height="620" loading="lazy" decoding="async" alt="IPMaster Remote Query Manager: SNMP window with murat.local demo data"></a>
+              <figcaption><strong>Remote Query Manager: SNMP</strong><span>Remote Management</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="remote-management">
+              <a href="public/images/gallery/remote-query-manager-scripting.png"><img src="public/images/gallery/remote-query-manager-scripting.png" width="1000" height="620" loading="lazy" decoding="async" alt="IPMaster Remote Query Manager: Scripting window with murat.local demo data"></a>
+              <figcaption><strong>Remote Query Manager: Scripting</strong><span>Remote Management</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="remote-management">
+              <a href="public/images/gallery/remote-query-manager-nmap.png"><img src="public/images/gallery/remote-query-manager-nmap.png" width="1000" height="620" loading="lazy" decoding="async" alt="IPMaster Remote Query Manager: Nmap window with murat.local demo data"></a>
+              <figcaption><strong>Remote Query Manager: Nmap</strong><span>Remote Management</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="system-administration">
+              <a href="public/images/gallery/group-policy-viewer.png"><img src="public/images/gallery/group-policy-viewer.png" width="960" height="700" loading="lazy" decoding="async" alt="IPMaster Group Policy Viewer window with murat.local demo data"></a>
+              <figcaption><strong>Group Policy Viewer</strong><span>System Administration</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="system-administration">
+              <a href="public/images/gallery/kms-activation-manager.png"><img src="public/images/gallery/kms-activation-manager.png" width="980" height="720" loading="lazy" decoding="async" alt="IPMaster KMS Activation Manager window with murat.local demo data"></a>
+              <figcaption><strong>KMS Activation Manager</strong><span>Windows and Office licence status, official KMS client keys, verified activation.</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="system-administration">
+              <a href="public/images/gallery/kms-license-conversion.png"><img src="public/images/gallery/kms-license-conversion.png" width="760" height="560" loading="lazy" decoding="async" alt="IPMaster KMS License Conversion window with murat.local demo data"></a>
+              <figcaption><strong>KMS License Conversion</strong><span>Retail, OEM, MAK or Evaluation to Volume KMS, with a preview of every change.</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="system-administration">
+              <a href="public/images/gallery/winget-manager.png"><img src="public/images/gallery/winget-manager.png" width="960" height="680" loading="lazy" decoding="async" alt="IPMaster WinGet Manager window with murat.local demo data"></a>
+              <figcaption><strong>WinGet Manager</strong><span>System Administration</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="system-administration">
+              <a href="public/images/gallery/external-tools-manager.png"><img src="public/images/gallery/external-tools-manager.png" width="1000" height="600" loading="lazy" decoding="async" alt="IPMaster External Tools Manager window with murat.local demo data"></a>
+              <figcaption><strong>External Tools Manager</strong><span>Nmap, Python, iperf, Npcap and more: versions, updates and verified installs.</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="system-administration">
+              <a href="public/images/gallery/winget-install-packages.png"><img src="public/images/gallery/winget-install-packages.png" width="900" height="600" loading="lazy" decoding="async" alt="IPMaster WinGet: Install Packages window with murat.local demo data"></a>
+              <figcaption><strong>WinGet: Install Packages</strong><span>System Administration</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="calculators">
+              <a href="public/images/screenshots/download-calculator.png"><img src="public/images/screenshots/download-calculator.png" width="600" height="640" loading="lazy" decoding="async" alt="IPMaster Download Calculator window with murat.local demo data"></a>
+              <figcaption><strong>Download Calculator</strong><span>Calculators</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="calculators">
+              <a href="public/images/screenshots/ip-calculator.png"><img src="public/images/screenshots/ip-calculator.png" width="1180" height="860" loading="lazy" decoding="async" alt="IPMaster IP Calculator window with murat.local demo data"></a>
+              <figcaption><strong>IP Calculator</strong><span>Calculators</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="settings">
+              <a href="public/images/gallery/options.png"><img src="public/images/gallery/options.png" width="800" height="640" loading="lazy" decoding="async" alt="IPMaster Options window with murat.local demo data"></a>
+              <figcaption><strong>Options</strong><span>Settings</span></figcaption>
+            </figure>
+          </div>
       </div>
     </section>
-
     <section id="download" class="section download" aria-labelledby="download-title">
       <div class="wrap">
         <p class="kicker">Download</p>
         <h2 id="download-title">Get IPMaster</h2>
-        <p class="section-lead">Packages are attached to each GitHub release, with a <code>SHA256SUMS.txt</code> file to check them.</p>
+        <p class="section-lead">Version 0.10.0. Every package is listed in <a href="https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/SHA256SUMS.txt"><code>SHA256SUMS.txt</code></a> to check it.</p>
 
         <div class="platform-cards">
           <article class="pcard featured">
@@ -223,19 +361,19 @@ IPMaster --cli /help</code></pre>
               <dt>ZIP</dt><dd><code>…-win-x64.zip</code> Smaller; needs the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 runtime</a>.</dd>
               <dt>MSI installer</dt><dd><code>…-setup-framework-dependent.msi</code> All users, Start Menu entry, silent install and upgrades. Needs .NET 10.</dd>
             </dl>
-            <a class="btn btn-primary btn-block" href="https://github.com/muratbulat/ipmaster/releases/latest">Download for Windows</a>
+            <div class="pick"><a class="btn btn-primary" href="https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-win-x64-portable.zip">Portable x64</a><a class="btn btn-ghost" href="https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-win-x64-setup-framework-dependent.msi">MSI x64</a><a class="btn btn-ghost" href="https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-win-arm64-portable.zip">Portable Arm64</a></div>
           </article>
           <article class="pcard">
             <div class="pcard-head"><h3>Linux</h3><span class="badge muted">preview · x64, Arm64</span></div>
             <p><code>…-linux-x64.tar.gz</code> and <code>…-linux-arm64.tar.gz</code>, portable or framework-dependent.</p>
             <p class="dim">The command line has been run on Linux x64. The desktop app on Linux is not validated yet.</p>
-            <a class="btn btn-ghost btn-block" href="https://github.com/muratbulat/ipmaster/releases/latest">Linux packages</a>
+            <a class="btn btn-ghost btn-block" href="https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-linux-x64-portable.tar.gz">Linux x64 portable</a>
           </article>
           <article class="pcard">
             <div class="pcard-head"><h3>macOS</h3><span class="badge muted">preview · x64, Arm64</span></div>
             <p><code>…-osx-arm64.tar.gz</code> and <code>…-osx-x64.tar.gz</code> with an unsigned <code>IPMaster.app</code>.</p>
             <p class="dim">Built but not validated on macOS yet.</p>
-            <a class="btn btn-ghost btn-block" href="https://github.com/muratbulat/ipmaster/releases/latest">macOS packages</a>
+            <a class="btn btn-ghost btn-block" href="https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-osx-arm64-portable.tar.gz">macOS Arm64 portable</a>
           </article>
         </div>
 
@@ -245,7 +383,7 @@ IPMaster --cli /help</code></pre>
             commit). v0.8.0 and v0.9.0 were published before the licence was added.</p>
           <p>Windows-only features (WMI, registry, Wi-Fi analysis, WinGet, Group Policy, KMS) report "unsupported" with a
             reason on other systems. Packet-capture features need Npcap on Windows.</p>
-          <p><a href="https://github.com/muratbulat/ipmaster/releases">All releases and release notes →</a></p>
+          <p><a href="https://github.com/muratbulat/ipmaster/releases/tag/v0.10.0">Release notes for 0.10.0 and all packages →</a></p>
         </div>
       </div>
     </section>

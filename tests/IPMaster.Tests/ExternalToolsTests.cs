@@ -70,7 +70,9 @@ internal sealed class PathIperf : IIperfService
 /// <summary>A scratch machine: real (empty) files in a temporary folder, version checks answered from a table, no processes.</summary>
 internal sealed class ToolsLab : IDisposable
 {
-    public readonly string Root = Directory.CreateTempSubdirectory("ipm-tools-").FullName;
+    public readonly string Root;
+
+    public ToolsLab(string? root = null) => Root = root is null ? Directory.CreateTempSubdirectory("ipm-tools-").FullName : Directory.CreateDirectory(root).FullName;
     public readonly Dictionary<string, string?> Answers = new(StringComparer.OrdinalIgnoreCase); // null = timeout
     public readonly List<string> Ran = [];
     public readonly List<string> PathDirs = [];

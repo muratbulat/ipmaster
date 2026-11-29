@@ -37,7 +37,7 @@ dotnet test --project tests/IPMaster.Tests -- --filter-class "*TransferCalculato
 ```
 
 Tests need no network: protocol tests use loopback fixtures, Wi-Fi tests use synthetic providers, and UI tests render
-windows headlessly in both themes (set `IPMASTER_UI_SNAPSHOTS=<folder>` to keep the PNGs). Process-level tests run the
+windows headlessly in both themes (set `IPMASTER_UI_SNAPSHOTS=<folder>` to keep the PNGs). The website gallery comes from the same renderer: `IPMASTER_WEBSITE_GALLERY=website/public/images/gallery` runs `WebsiteGalleryTests`, which opens every window with synthetic murat.local data (demo probes, adapters, resolvers, licences, policies and packages; never this computer's). Review every PNG before publishing it. Process-level tests run the
 built executable, so build the solution first. Formatting is checked with
 `dotnet format IPMaster.slnx --verify-no-changes`.
 

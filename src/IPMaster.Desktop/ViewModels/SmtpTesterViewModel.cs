@@ -52,7 +52,8 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
     /// <summary>Asks the view to confirm a submission (summary text) and how to treat rejected recipients; null = cancelled.</summary>
     public Func<string, Task<SmtpSendDecision?>>? ConfirmSend { get; set; }
 
-    public string DefaultEhlo { get; }
+    /// <summary>The computer name EHLO falls back to (the website gallery sets a demo name).</summary>
+    public string DefaultEhlo { get; init; }
 
     // ---------------- connection ----------------
     [ObservableProperty] public partial string Server { get; set; } = "";

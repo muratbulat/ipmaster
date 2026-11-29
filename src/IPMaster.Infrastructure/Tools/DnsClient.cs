@@ -212,9 +212,13 @@ public static class DnsClient
         return (steps, $"CNAME chain longer than {MaxCnameHops} hops; stopped.");
     }
 
+    /// <summary>Tests only: replaces the OS list (the website gallery shows demo resolvers, never this computer's).</summary>
+    internal static Func<IReadOnlyList<IPAddress>>? SystemServersOverride { get; set; }
+
     /// <summary>DNS servers configured on the up interfaces (what the OS resolver would ask).</summary>
     public static IReadOnlyList<IPAddress> SystemServers()
     {
+        if (SystemServersOverride is { } fake) return fake();
         try
         {
             return NetworkInterface.GetAllNetworkInterfaces()
