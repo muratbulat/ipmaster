@@ -399,8 +399,11 @@ public class NotificationServiceTests
         provider.Gate.SetResult();
         await Until(() => svc.Status() is { QueuedEvents: 0, PendingDeliveries: 0 }, "drained");
         svc.Publish(Down("10.9.9.9")); // the next event reports the drops in the history
-        await Until(() => svc.History.Items.Any(r => r.Status == NotificationStatus.Dropped), "drop line");
-        Assert.Contains($"{1000 - accepted} event(s) were not queued", svc.History.Items.First(r => r.Status == NotificationStatus.Dropped).Detail, StringComparison.Ordinal);
+        // drops are reported whenever the evaluator runs, so a report can land mid-loop: the lines together cover every drop
+        static int Reported(NotificationService s) => s.History.Items.Where(r => r.Status == NotificationStatus.Dropped)
+            .Sum(r => int.Parse(r.Detail.AsSpan(0, r.Detail.IndexOf(' ', StringComparison.Ordinal)), System.Globalization.CultureInfo.InvariantCulture));
+        await Until(() => Reported(svc) == 1000 - accepted, "drop lines");
+        Assert.All(svc.History.Items.Where(r => r.Status == NotificationStatus.Dropped), r => Assert.Contains(" event(s) were not queued", r.Detail, StringComparison.Ordinal));
         await svc.StopAsync();
     }
 

@@ -540,7 +540,7 @@ public class ExternalToolsViewModelTests
         Assert.Contains("Verified: Python 3 3.14.10 works.", message, StringComparison.Ordinal);
         Assert.Equal(["Python.Python.3.14|winget"], lab.WinGet.Installed);
         Assert.Equal([false], lab.WinGet.Agreements); // agreements only when ticked
-        Assert.EndsWith(@"Python314\python.exe", lab.Settings.Queries.PythonPath, StringComparison.Ordinal); // not on PATH yet: saved
+        Assert.EndsWith(Path.Combine("Python314", "python.exe"), lab.Settings.Queries.PythonPath, StringComparison.Ordinal); // not on PATH yet: saved
         Assert.Equal(ExternalToolStatus.Ready, row.State.Status);
     }
 
