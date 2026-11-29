@@ -72,6 +72,9 @@ public sealed record NotificationEvent(string Type, NotificationSource Source, N
     public string Mac { get; init; } = "";
 
     public string HostName { get; init; } = "";
+
+    /// <summary>Further host names the text may contain (e.g. a scan's named targets); masked like <see cref="HostName"/>.</summary>
+    public IReadOnlyList<string> HostNames { get; init; } = [];
 }
 
 public enum NotificationProviderKind

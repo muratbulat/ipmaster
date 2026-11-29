@@ -618,7 +618,19 @@ public static class ScanNotifications
             ? $"Scan of {targets} failed after {summary.Processed:N0} address(es): {summary.Error}"
             : $"Scan of {targets} completed: {summary.Processed:N0} address(es), {summary.Online:N0} online, {summary.Elapsed.TotalSeconds:0.#} s.";
         return new NotificationEvent(type, NotificationSource.Scan, NotificationCatalog.Get(type)!.DefaultSeverity, targets,
-            failed ? "IPMaster: scan failed" : "IPMaster: scan completed", text, DateTimeOffset.UtcNow);
+            failed ? "IPMaster: scan failed" : "IPMaster: scan completed", text, DateTimeOffset.UtcNow)
+        {
+            HostNames = NamedTargets(targets), // host-name redaction covers named targets too (security review)
+        };
+    }
+
+    /// <summary>The range entries that are host names, not addresses, CIDR blocks or address ranges.</summary>
+    public static IReadOnlyList<string> NamedTargets(string targets)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        static bool Address(string x) => System.Net.IPAddress.TryParse(x.Trim('[', ']'), out _);
+        return [.. targets.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(t => t.Split('#')[0].Trim())
+            .Where(t => t.Length > 0 && !Address(t) && !System.Net.IPNetwork.TryParse(t, out _) && !(t.Split('-') is [var a, var b] && Address(a) && (Address(b) || int.TryParse(b, out _))))];
     }
 }
 

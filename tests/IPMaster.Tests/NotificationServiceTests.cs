@@ -495,6 +495,23 @@ public class NotificationServiceTests
         Assert.Equal("https://hooks.example.com/…", NotificationEndpoints.Display(new NotificationProfile { Kind = NotificationProviderKind.Webhook, Url = "https://hooks.example.com/services/T0/B0/SeCrEt?token=abc" }));
         Assert.Equal("https://ntfy.sh/ipm…", NotificationEndpoints.Display(new NotificationProfile { Kind = NotificationProviderKind.Ntfy, Url = "https://ntfy.sh/", Topic = "ipmaster-9f3k2-secret" }));
         Assert.Equal("http://192.168.1.5:8080", NotificationEndpoints.Display(new NotificationProfile { Kind = NotificationProviderKind.Gotify, Url = "http://192.168.1.5:8080" }));
+        // a hand-edited settings file may still hold user info: never displayed (commit security review)
+        var shown = NotificationEndpoints.Display(new NotificationProfile { Kind = NotificationProviderKind.Webhook, Url = "https://admin:S3cret@hooks.example.com:8443/x" });
+        Assert.Equal("https://hooks.example.com:8443/…", shown);
+        Assert.Equal("http://[fe80::1]:81", NotificationEndpoints.Display(new NotificationProfile { Kind = NotificationProviderKind.Gotify, Url = "http://u:p@[fe80::1]:81" }));
+    }
+
+    [Fact]
+    public void Host_name_redaction_covers_the_named_targets_of_a_scan()
+    {
+        // commit security review: a scan's target text carries host names that are not the event's HostName
+        var summary = new IPMaster.Core.Scanning.ScanSummary(IPMaster.Core.Scanning.ScanState.Completed, 256, 12, TimeSpan.FromSeconds(3), null);
+        var e = ScanNotifications.From(summary, "10.0.0.0/24, fileserver.corp.local, 10.0.1.1-10.0.1.9, nas01")!;
+        Assert.Equal(["fileserver.corp.local", "nas01"], e.HostNames);
+        var masked = NotificationRedactor.Apply(e.Message, e, new NotificationSettings { RedactHostNames = true, RedactAddresses = true });
+        Assert.DoesNotContain("fileserver", masked, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("nas01", masked, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("10.0.", masked, StringComparison.Ordinal);
     }
 
     [Fact]

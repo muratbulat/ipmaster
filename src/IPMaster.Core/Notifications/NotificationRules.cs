@@ -222,7 +222,15 @@ public static partial class NotificationRedactor
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(e);
         ArgumentNullException.ThrowIfNull(s);
-        if (s.RedactHostNames && e.HostName.Length > 0) text = text.Replace(e.HostName, Mask, StringComparison.OrdinalIgnoreCase);
+        if (s.RedactHostNames)
+        {
+            // the event's host name and every other name it carries (a scan's named targets), longest first so a short name
+            // inside a longer one cannot leave part of it visible
+            foreach (var name in e.HostNames.Append(e.HostName).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(n => n.Length))
+            {
+                text = text.Replace(name, Mask, StringComparison.OrdinalIgnoreCase);
+            }
+        }
         if (s.RedactAddresses)
         {
             text = Mac().Replace(text, Mask);

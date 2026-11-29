@@ -57,7 +57,10 @@ public static class NotificationEndpoints
         };
     }
 
-    private static string Host(string url) => Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u) ? u.GetLeftPart(UriPartial.Authority) : "(invalid URL)";
+    /// <summary>scheme://host[:port] only — never the user info of a hand-edited URL (GetLeftPart(Authority) would keep it).</summary>
+    private static string Host(string url) => Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u)
+        ? u.Scheme + "://" + (u.HostNameType == UriHostNameType.IPv6 ? "[" + u.DnsSafeHost + "]" : u.Host) + (u.IsDefaultPort ? "" : ":" + u.Port.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        : "(invalid URL)";
 }
 
 /// <summary>Providers that are not in this build (D-122): listed so the UI and CLI say "planned" instead of offering them.</summary>
