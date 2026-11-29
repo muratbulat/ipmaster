@@ -12,7 +12,7 @@ provides a desktop application and a command line.
 - Network tools: DNS diagnostics and bulk audit, TCP, TLS, HTTP/API, LDAP, NTP, SMTP, syslog receiver, SNMP tester and
   interface monitor, LLDP/CDP topology, path and MTU analysis, iPerf throughput tests (with an installed iperf3 or iperf2), IP calculator, download/transfer calculator, device IP
   discovery with an isolated DHCP server, a Wi-Fi analyzer (Windows) and a KMS activation manager (Windows: Windows and Office
-  licence status, official KMS client setup keys, confirmed activation against your own KMS host), a WinGet manager (updates and new installs)
+  licence status, official KMS client setup keys, confirmed activation against your own KMS host, and License Conversion: Retail, OEM or MAK to KMS, Windows Server Evaluation to the full edition with DISM, Office Retail to Volume with an Office Deployment Tool configuration, each previewed and verified), a WinGet manager (updates and new installs)
   (Windows) and a read-only Group Policy viewer (Windows).
 - Exports: CSV, TXT, HTML, XML, JSON, SQLite; light and dark themes; keyboard shortcuts and a command navigator.
 

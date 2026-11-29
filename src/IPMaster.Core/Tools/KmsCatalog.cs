@@ -18,6 +18,10 @@ public sealed record GvlkEntry(KmsFamily Family, string Version, string Edition,
 {
     public string Source => Family is KmsFamily.Windows or KmsFamily.WindowsServer ? KmsCatalog.WindowsSource : KmsCatalog.OfficeSource;
 
+    /// <summary>"Windows Server 2022 Standard", "Windows 11 / 10 Pro", "Office LTSC Professional Plus 2024": never the family twice.</summary>
+    public string Title => Family is not (KmsFamily.Windows or KmsFamily.WindowsServer) ? Edition
+        : Version.StartsWith(FamilyName, StringComparison.Ordinal) || Version.StartsWith("Windows", StringComparison.Ordinal) ? $"{Version} {Edition}" : $"{FamilyName} {Version} {Edition}";
+
     public string FamilyName => Family switch
     {
         KmsFamily.WindowsServer => "Windows Server",

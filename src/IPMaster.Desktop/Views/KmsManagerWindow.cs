@@ -68,6 +68,8 @@ internal sealed class KmsManagerWindow : Window
     private readonly Button _install;
     private readonly Button _activate;
     private Kms.ReportAttempt? _attempt;
+    private KmsDetectionResult _detected = new([], "");
+    private ConversionOption? _pendingConversion; // verified on the next licence read (Office and Server conversions finish outside IPMaster)
 
     public KmsManagerWindow(MainWindowViewModel vm, IKmsService service)
     {
@@ -101,6 +103,8 @@ internal sealed class KmsManagerWindow : Window
         ToolTip.SetTip(discover, "Looks up _vlmcs._tcp SRV records. Changes nothing.");
         var refresh = Ui.Button("Refresh", () => DetectAsync(null));
         var catalog = Ui.Button("Key Catalog…", () => new KmsCatalogWindow().ShowDialog(this));
+        var convert = Ui.Button("License Conversion…", ConvertAsync);
+        ToolTip.SetTip(convert, "Retail, OEM, MAK or Evaluation to Volume KMS, with official keys and Microsoft tools only. Previews every change.");
         ToolTip.SetTip(catalog, "Official Microsoft KMS client setup keys (offline copy).");
         var cancel = Ui.Button("Cancel", () =>
         {
@@ -108,8 +112,8 @@ internal sealed class KmsManagerWindow : Window
             return Task.CompletedTask;
         });
         cancel.IsEnabled = false;
-        var busyButtons = new[] { test, discover, refresh };
-        var actions = Ui.Row(test, discover, refresh, catalog, cancel);
+        var busyButtons = new[] { test, discover, refresh, convert };
+        var actions = Ui.Row(test, discover, refresh, catalog, convert, cancel);
 
         // ---- products ----
         _grid = new DataGrid
@@ -177,12 +181,16 @@ internal sealed class KmsManagerWindow : Window
 
     internal IReadOnlyList<Row> Rows => _rows;
 
+    /// <summary>Computer name in the details and reports (the website gallery shows a demo name).</summary>
+    internal string ComputerName { get; set; } = Environment.MachineName;
+
     private KmsProduct? Selected => (_grid.SelectedItem as Row)?.P;
 
     // ---------------- detection ----------------
     private Task DetectAsync(Func<IReadOnlyList<KmsProduct>, string>? after) => _runner.RunAsync("Detecting products", async ct =>
     {
         var r = await _service.DetectAsync(ct);
+        _detected = r;
         var text = r.Error.Length > 0 ? r.Error : "";
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -194,6 +202,13 @@ internal sealed class KmsManagerWindow : Window
             ShowSelected();
         });
         if (text.Length > 0) return text;
+        if (_pendingConversion is { } pending)
+        {
+            var ok = KmsConversion.Verified(pending, r.Products);
+            if (ok) _pendingConversion = null;
+            return ok ? $"License Conversion verified: {pending.Product} is now {pending.To}." : $"License Conversion of {pending.Product} not verified yet: {pending.To} is not reported. Finish the conversion, then Refresh.";
+        }
+
         var office = r.Products.Count(p => p.Family is not (KmsFamily.Windows or KmsFamily.WindowsServer));
         return $"Ready. {r.Products.Count} product(s){(office == 0 && _service.IsSupported ? "; no Office installation found" : "")}.";
     });
@@ -207,7 +222,7 @@ internal sealed class KmsManagerWindow : Window
         }
         else
         {
-            _details.Text = Kms.Report(Environment.MachineName, DateTimeOffset.Now, p, _attempt);
+            _details.Text = Kms.Report(ComputerName, DateTimeOffset.Now, p, _attempt);
             var plan = Kms.Plan(p);
             _plan.Text = plan.Reason;
             if (plan.Action == KmsAction.None) Styling.Theme.SetState(_plan, Styling.Theme.Classes.Warning);
@@ -227,7 +242,7 @@ internal sealed class KmsManagerWindow : Window
     private string Report(bool json)
     {
         if (Selected is not { } p) return "";
-        return json ? Kms.ReportJson(Environment.MachineName, DateTimeOffset.Now, p, _attempt) : Kms.Report(Environment.MachineName, DateTimeOffset.Now, p, _attempt);
+        return json ? Kms.ReportJson(ComputerName, DateTimeOffset.Now, p, _attempt) : Kms.Report(ComputerName, DateTimeOffset.Now, p, _attempt);
     }
 
     // ---------------- profiles ----------------
@@ -359,6 +374,34 @@ internal sealed class KmsManagerWindow : Window
         _status.Text = $"{chosen.Host}:{chosen.Port} selected. Not saved and not configured.";
     }
 
+    // ---------------- license conversion (D-123) ----------------
+    private async Task ConvertAsync()
+    {
+        if (_runner.IsBusy) return;
+        var d = new KmsConversionWindow(KmsConversion.Options(_detected.Products, _detected.ClickToRun, _detected.IsDomainController), _service.IsSupported);
+        await d.ShowDialog(this);
+        if (d.Chosen is not { } o) return;
+        switch (o.Kind)
+        {
+            case ConversionKind.InstallGvlk:
+                _grid.SelectedItem = _rows.FirstOrDefault(r => r.P == o.Source);
+                await ApplyAsync(KmsAction.InstallKey); // the same confirmed, elevated and verified path as Install KMS Key
+                break;
+            case ConversionKind.ServerEvaluation:
+                KmsEditionResult result = new(null, "");
+                await _runner.RunAsync("Converting the edition with DISM", async ct => (result = await _service.ConvertEditionAsync(o.TargetEdition, o.Key!.Key, ct)).Text);
+                _attempt = new Kms.ReportAttempt($"License Conversion: {o.From} to {o.To}", result.Succeeded ? KmsOutcome.KeyInstalled : result.ExitCode is null ? KmsOutcome.NotRun : KmsOutcome.Failed, []);
+                if (result.Succeeded) _pendingConversion = o;
+                _status.Text = result.Text;
+                break;
+            case ConversionKind.OfficeDeploymentTool:
+                await ToolKit.SaveTextAsync(this, KmsConversion.OfficeConfiguration(o), "configuration.xml");
+                _pendingConversion = o;
+                _status.Text = "Saved. Run the Office Deployment Tool as administrator: setup.exe /configure configuration.xml, then Refresh to verify.";
+                break;
+        }
+    }
+
     // ---------------- apply ----------------
     private async Task ApplyAsync(KmsAction wanted)
     {
@@ -409,7 +452,7 @@ internal sealed class KmsManagerWindow : Window
         d.MinHeight = 0;
         d.SizeToContent = SizeToContent.Height;
         var text = $"Product:  {p.Name}\nCurrent:  {Kms.ChannelText(p.Channel)}, {p.State}\nTarget:   Volume KMS\nServer:   {(host.Length > 0 ? $"{host}:{port} (this product only)" : "Automatic (DNS discovery)")}";
-        if (plan.Action == KmsAction.InstallKey) text += $"\nKey:      {p.Key!.FamilyName} {p.Key.Version} {p.Key.Edition} (official KMS client setup key)";
+        if (plan.Action == KmsAction.InstallKey) text += $"\nKey:      {p.Key!.Title} (official KMS client setup key)";
         var panel = new StackPanel { Spacing = Styling.Theme.SectionGap, Children = { new SelectableTextBlock { Text = text, Classes = { Styling.Theme.Classes.Mono } } } };
         var entitled = new CheckBox { Content = "I confirm that this computer has volume license entitlement for this product." };
         var activate = new CheckBox { Content = "Activate after the key is installed", IsChecked = true };
@@ -444,6 +487,128 @@ internal sealed class KmsManagerWindow : Window
     }
 }
 
+/// <summary>
+/// License Conversion (D-123): the possible conversions with a preview of every change. Nothing runs here: the chosen option goes
+/// back to <see cref="KmsManagerWindow"/>, which runs it and verifies the licence afterwards. Every option needs the entitlement
+/// confirmation.
+/// </summary>
+internal sealed class KmsConversionWindow : Window
+{
+    private readonly IReadOnlyList<ConversionOption> _options;
+    private readonly SelectableTextBlock _preview = new() { TextWrapping = TextWrapping.NoWrap, Classes = { Styling.Theme.Classes.Mono } };
+    private readonly TextBlock _reason = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = ToolKit.StatusLine();
+    private readonly CheckBox _entitled = new() { Content = "I confirm that this computer has volume license entitlement for the target product." };
+    private readonly Button _convert;
+    private readonly Button _odt;
+    private readonly bool _supported;
+
+    public KmsConversionWindow(IReadOnlyList<ConversionOption> options, bool supported)
+    {
+        _options = options;
+        _supported = supported;
+        Title = "License Conversion";
+        Width = 760;
+        Height = 560;
+        MinWidth = 640;
+        MinHeight = 460;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        List = new ListBox
+        {
+            ItemsSource = options.Select(o => o.IsPossible ? $"{o.Product}:  {o.From} → {o.To}" : $"{o.Product}:  {o.From} (not convertible)").ToList(),
+            MinHeight = 100,
+        };
+        AutomationProperties.SetName(List, "Conversion options");
+        AutomationProperties.SetName(_preview, "Preview of the changes");
+        _convert = Ui.Button("Convert…", () =>
+        {
+            Chosen = Selected;
+            Close();
+            return Task.CompletedTask;
+        }, accent: true);
+        _odt = Ui.Button("Get Office Deployment Tool", () =>
+        {
+            _status.Text = IPMaster.Infrastructure.Management.Shell.OpenUrl(KmsConversion.OfficeDeploymentToolDownload).Message; // Microsoft's download page; nothing is installed
+            return Task.CompletedTask;
+        });
+        var docs = Ui.Button("Microsoft Documentation", () =>
+        {
+            _status.Text = IPMaster.Infrastructure.Management.Shell.OpenUrl(Selected?.Kind == ConversionKind.OfficeDeploymentTool ? KmsConversion.OfficeLtscDeployDoc
+                : Selected?.Kind == ConversionKind.ServerEvaluation ? KmsConversion.ServerConversionDoc : KmsCatalog.WindowsSource).Message;
+            return Task.CompletedTask;
+        });
+        var close = Ui.Button("Close", () =>
+        {
+            Close();
+            return Task.CompletedTask;
+        });
+        close.IsCancel = true;
+        List.SelectionChanged += (_, _) => ShowSelected();
+        _entitled.IsCheckedChanged += (_, _) => UpdateButtons();
+
+        var top = new StackPanel
+        {
+            Spacing = Styling.Theme.TightGap,
+            Children =
+            {
+                Ui.Banner("Only Microsoft's documented conversions with official KMS client setup keys. A KMS client key is not a license: activation still needs your organization's KMS host.", Styling.Theme.Classes.Info),
+                List,
+            },
+        };
+        if (!supported) top.Children.Insert(0, Ui.Banner("Windows only. Conversions are unavailable on this system.", Styling.Theme.Classes.Warning));
+        var bottom = new StackPanel
+        {
+            Spacing = Styling.Theme.TightGap,
+            Children = { _reason, _entitled, Ui.Row(_convert, ToolKit.CopyButton(this, () => Selected is { } o ? KmsConversion.Preview(o) : "", "Copy Preview"), _odt, docs, close), _status },
+        };
+        var main = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+        void Put(Control c, int row)
+        {
+            Grid.SetRow(c, row);
+            main.Children.Add(c);
+        }
+
+        Put(top, 0);
+        Put(new TextBlock { Text = "Preview", Classes = { Styling.Theme.Classes.Section }, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, Styling.Theme.TightGap) }, 1);
+        Put(new ScrollViewer { Content = _preview, MinHeight = 80, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto }, 2);
+        Put(bottom, 3);
+        Content = new Border { Padding = Styling.Theme.Page, Child = main };
+        List.SelectedIndex = options.Count > 0 ? 0 : -1;
+        _status.Text = options.Any(o => o.IsPossible) ? "Select a conversion and review the preview." : options.Count == 0 ? "No products detected. Refresh first." : "No conversion is possible for the detected products.";
+        ShowSelected();
+    }
+
+    internal ListBox List { get; }
+
+    internal ConversionOption? Chosen { get; private set; }
+
+    internal string PreviewText => _preview.Text ?? "";
+
+    internal Button ConvertButton => _convert;
+
+    internal CheckBox Entitled => _entitled;
+
+    private ConversionOption? Selected => List.SelectedIndex >= 0 && List.SelectedIndex < _options.Count ? _options[List.SelectedIndex] : null;
+
+    private void ShowSelected()
+    {
+        var o = Selected;
+        _preview.Text = o is null ? "" : KmsConversion.Preview(o);
+        _reason.Text = o?.Reason ?? "";
+        Styling.Theme.SetState(_reason, o is { IsPossible: false } ? Styling.Theme.Classes.Warning : null);
+        _convert.Content = o?.Kind switch
+        {
+            ConversionKind.ServerEvaluation => "Convert with DISM…",
+            ConversionKind.OfficeDeploymentTool => "Save ODT Configuration…",
+            _ => "Install KMS Key…",
+        };
+        _odt.IsVisible = o?.Kind == ConversionKind.OfficeDeploymentTool;
+        _entitled.IsChecked = false; // confirmed per conversion
+        UpdateButtons();
+    }
+
+    private void UpdateButtons() => _convert.IsEnabled = _supported && Selected is { IsPossible: true } && _entitled.IsChecked == true;
+}
 /// <summary>Searchable offline list of the official GVLKs (secondary view; the main window never lists keys).</summary>
 internal sealed class KmsCatalogWindow : Window
 {

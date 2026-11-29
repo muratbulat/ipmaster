@@ -12,7 +12,8 @@ using IPMaster.Core.Tools;
 
 namespace IPMaster.Infrastructure.Tools;
 
-public sealed record KmsDetectionResult(IReadOnlyList<KmsProduct> Products, string Error);
+/// <summary>Detected products; <paramref name="ClickToRun"/> and <paramref name="IsDomainController"/> feed License Conversion (D-123).</summary>
+public sealed record KmsDetectionResult(IReadOnlyList<KmsProduct> Products, string Error, ClickToRunInfo? ClickToRun = null, bool IsDomainController = false);
 
 public sealed record KmsConnectionResult(bool Resolved, bool Connected, string Text);
 
@@ -25,6 +26,17 @@ public interface IKmsService
 
     /// <summary>Runs validated steps through the licensing service, elevated when needed (one UAC prompt).</summary>
     Task<KmsApplyResult> ApplyAsync(KmsRequest request, CancellationToken ct);
+
+    /// <summary>
+    /// License Conversion (D-123): Windows Server Evaluation → full edition with DISM /Set-Edition and the catalog GVLK, in a visible
+    /// elevated console (DISM asks for the restart itself). Exit code 0 or 3010 (restart required) is success.
+    /// </summary>
+    Task<KmsEditionResult> ConvertEditionAsync(string targetEdition, string key, CancellationToken ct);
+}
+
+public sealed record KmsEditionResult(int? ExitCode, string Text)
+{
+    public bool Succeeded => ExitCode is 0 or 3010;
 }
 
 /// <summary>
@@ -45,7 +57,8 @@ public sealed class WindowsKmsService : IKmsService
         {
             try
             {
-                return new KmsDetectionResult(OperatingSystem.IsWindows() ? Detect() : [], "");
+                if (!OperatingSystem.IsWindows()) return new KmsDetectionResult([], "");
+                return new KmsDetectionResult(Detect(), "", ReadClickToRun(), IsDomainController());
             }
             catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException)
             {
@@ -60,6 +73,53 @@ public sealed class WindowsKmsService : IKmsService
         if (Kms.ValidateRequest(request) is { } invalid) return new KmsApplyResult { Error = invalid };
         if (IsElevated()) return await Task.Run(() => OperatingSystem.IsWindows() ? KmsHelper.Apply(request) : new KmsApplyResult(), CancellationToken.None).ConfigureAwait(false); // licensing calls cannot be cancelled
         return await RunHelperAsync(request, ct).ConfigureAwait(false);
+    }
+
+    public async Task<KmsEditionResult> ConvertEditionAsync(string targetEdition, string key, CancellationToken ct)
+    {
+        if (!OperatingSystem.IsWindows()) return new(null, "Windows only.");
+        if (KmsConversion.ValidateEdition(targetEdition, key) is { } invalid) return new(null, invalid);
+        var dism = Path.Combine(Environment.SystemDirectory, "Dism.exe"); // full path: never a Dism.exe found on PATH
+        if (!File.Exists(dism)) return new(null, "DISM was not found in " + Environment.SystemDirectory + ".");
+        var psi = new ProcessStartInfo(dism) { UseShellExecute = true, Verb = "runas" };
+        foreach (var a in KmsConversion.DismArguments(targetEdition, KmsCatalog.All.First(e => e.Key == key))) psi.ArgumentList.Add(a);
+        Process? proc;
+        try
+        {
+            proc = Process.Start(psi);
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            return new(null, "Administrator access declined. Nothing was changed.");
+        }
+
+        if (proc is null) return new(null, "DISM did not start.");
+        using (proc)
+        {
+            try
+            {
+                await proc.WaitForExitAsync(ct).ConfigureAwait(false); // an edition change takes minutes; only the user stops waiting
+            }
+            catch (OperationCanceledException)
+            {
+                return new(null, "Stopped waiting. DISM keeps running in its window; restart and Refresh when it has finished.");
+            }
+
+            return proc.ExitCode switch
+            {
+                0 => new(0, "DISM finished. Restart the server, then Refresh to verify the edition."),
+                3010 => new(3010, "DISM finished; a restart is required. Restart, then Refresh to verify the edition."),
+                var c => new(c, $"DISM failed with exit code {c} (0x{c:X8}). The edition was not changed. Details: %WINDIR%\\Logs\\DISM\\dism.log"),
+            };
+        }
+    }
+
+    /// <summary>ProductType LanmanNT = domain controller (cannot leave an evaluation edition, Microsoft).</summary>
+    [SupportedOSPlatform("windows")]
+    private static bool IsDomainController()
+    {
+        using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\ProductOptions");
+        return string.Equals(k?.GetValue("ProductType")?.ToString(), "LanmanNT", StringComparison.OrdinalIgnoreCase);
     }
 
     [SupportedOSPlatform("windows")]
@@ -227,7 +287,7 @@ public sealed class WindowsKmsService : IKmsService
         using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Office\ClickToRun\Configuration");
         if (k is null) return null;
         var ids = (k.GetValue("ProductReleaseIds")?.ToString() ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return new ClickToRunInfo(ids, k.GetValue("VersionToReport")?.ToString() ?? "");
+        return new ClickToRunInfo(ids, k.GetValue("VersionToReport")?.ToString() ?? "", k.GetValue("Platform")?.ToString() ?? "");
     }
 }
 

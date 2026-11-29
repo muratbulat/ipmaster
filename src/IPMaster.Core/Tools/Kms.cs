@@ -390,7 +390,7 @@ public static class Kms
         L("Partial key:", p.PartialKey.Length == 0 ? "Not reported" : "*****-" + p.PartialKey);
         L("KMS configured:", Host(p.ConfiguredKmsHost, p.ConfiguredKmsPort));
         L("KMS last used:", Host(p.UsedKmsHost, p.UsedKmsPort));
-        L("KMS key:", p.Key is { } k ? $"{k.FamilyName} {k.Version} {k.Edition}" : "No matching KMS key");
+        L("KMS key:", p.Key is { } k ? $"{k.Title}" : "No matching KMS key");
         if (p.Note.Length > 0) L("Note:", p.Note);
         if (attempt is not null)
         {
@@ -418,7 +418,7 @@ public static class Kms
         partialKey = p.PartialKey,
         kmsConfigured = Host(p.ConfiguredKmsHost, p.ConfiguredKmsPort),
         kmsLastUsed = Host(p.UsedKmsHost, p.UsedKmsPort),
-        matchingKey = p.Key is { } k ? $"{k.FamilyName} {k.Version} {k.Edition}" : null,
+        matchingKey = p.Key is { } k ? $"{k.Title}" : null,
         note = p.Note,
         attempt = attempt is null ? null : new
         {

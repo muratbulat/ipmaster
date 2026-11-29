@@ -38,7 +38,7 @@ public sealed record LicenseRecord
 public sealed record WindowsInfo(string EditionId, string ProductName, int Build, string DisplayVersion, string InstallationType, string Architecture);
 
 /// <summary>Click-to-Run Office configuration (ProductReleaseIds, VersionToReport); null = not installed.</summary>
-public sealed record ClickToRunInfo(IReadOnlyList<string> ProductReleaseIds, string Version);
+public sealed record ClickToRunInfo(IReadOnlyList<string> ProductReleaseIds, string Version, string Platform = "");
 
 public static class KmsDetection
 {

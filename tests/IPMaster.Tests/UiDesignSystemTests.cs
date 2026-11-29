@@ -227,6 +227,7 @@ public class UiDesignSystemTests
         ["External Tools Manager"] = () => new ExternalToolsWindow(new ExternalToolsViewModel(HeadlessUi.Service<IPMaster.Infrastructure.Tools.ExternalToolDetector>(),
             HeadlessUi.Service<IPMaster.Infrastructure.Tools.ExternalToolInstaller>(), () => HeadlessUi.Vm.Settings, _ => Task.CompletedTask), checkOnOpen: false),
         // every tab: each has its own actions; NotificationCenterWindowTests drive them with seeded settings
+        ["License Conversion"] = () => new KmsConversionWindow(KmsConversionTests.SampleOptions(), true),
         ["Notification Center"] = () => NotificationCenter(0),
         ["Notification Center - Providers"] = () => NotificationCenter(1),
         ["Notification Center - Rules"] = () => NotificationCenter(2),

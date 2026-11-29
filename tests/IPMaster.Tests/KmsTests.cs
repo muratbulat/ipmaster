@@ -421,6 +421,14 @@ public class KmsWindowTests
             Applied++;
             return Task.FromResult(new KmsApplyResult());
         }
+
+        public int Converted;
+
+        public Task<KmsEditionResult> ConvertEditionAsync(string targetEdition, string key, CancellationToken ct)
+        {
+            Converted++;
+            return Task.FromResult(new KmsEditionResult(3010, "restart required"));
+        }
     }
 
     [Fact]
