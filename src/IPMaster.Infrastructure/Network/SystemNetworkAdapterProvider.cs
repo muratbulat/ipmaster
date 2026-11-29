@@ -6,12 +6,17 @@ namespace IPMaster.Infrastructure.Network;
 
 public sealed class SystemNetworkAdapterProvider : INetworkAdapterProvider
 {
-    public IReadOnlyList<NetworkAdapterInfo> GetAdapters()
+    public IReadOnlyList<NetworkAdapterInfo> GetAdapters() => Read(includeDown: false);
+
+    public IReadOnlyList<NetworkAdapterInfo> GetAllAdapters() => Read(includeDown: true);
+
+    private static List<NetworkAdapterInfo> Read(bool includeDown)
     {
         var result = new List<NetworkAdapterInfo>();
         foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
         {
-            if (nic.OperationalStatus != OperationalStatus.Up) continue;
+            var up = nic.OperationalStatus == OperationalStatus.Up;
+            if (!up && !includeDown) continue;
             if (nic.NetworkInterfaceType is NetworkInterfaceType.Loopback) continue;
 
             IPInterfaceProperties props;
@@ -72,7 +77,8 @@ public sealed class SystemNetworkAdapterProvider : INetworkAdapterProvider
                 mac,
                 addresses,
                 props.GatewayAddresses.Select(g => g.Address).Where(a => !a.Equals(System.Net.IPAddress.Any)).ToList(),
-                speed));
+                speed,
+                up));
         }
 
         return result;

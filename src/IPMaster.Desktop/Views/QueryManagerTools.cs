@@ -163,7 +163,7 @@ internal sealed partial class QueryKindPanel
         });
         ToolTip.SetTip(download, "Opens " + url + " in your browser. IPMaster does not download or install anything.");
         var actions = new DockPanel { LastChildFill = false };
-        var left = Ui.Row(choose, detected, download);
+        var left = Ui.Row(choose, detected, download, ExternalToolsWindow.OpenButton(_vm, _kind == QueryKind.Nmap ? IPMaster.Core.Tools.ExternalToolId.Nmap : IPMaster.Core.Tools.ExternalToolId.Python));
         DockPanel.SetDock(left, Dock.Left);
         actions.Children.Add(left);
         if (_kind == QueryKind.Nmap)

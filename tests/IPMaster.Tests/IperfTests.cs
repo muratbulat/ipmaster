@@ -357,7 +357,7 @@ internal sealed class FakeIperf(IperfEngine engine, string output, int exitCode 
     public readonly List<IReadOnlyList<string>> Started = [];
     public FakeProcess? Last { get; private set; }
 
-    public Task<IReadOnlyList<IperfEngine>> DetectAsync(string configuredPath, CancellationToken ct) => Task.FromResult<IReadOnlyList<IperfEngine>>([engine]);
+    public Task<IReadOnlyList<IperfEngine>> DetectAsync(IEnumerable<string> configuredPaths, CancellationToken ct) => Task.FromResult<IReadOnlyList<IperfEngine>>([engine]);
 
     public Task<IperfEngine?> ProbeAsync(string path, CancellationToken ct) => Task.FromResult<IperfEngine?>(engine);
 

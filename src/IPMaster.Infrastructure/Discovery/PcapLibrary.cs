@@ -62,6 +62,29 @@ public sealed class PcapLibrary(INetworkAdapterProvider adapters)
 
     private delegate void FreeCode(nint program);
 
+    /// <summary>
+    /// External Tools Manager check (D-117): whether the library loads and how many capture devices it lists
+    /// (<c>pcap_findalldevs</c> only: nothing is opened or captured). Zero devices with a loaded library usually means the
+    /// Npcap driver is stopped or restricted to administrators.
+    /// </summary>
+    public unsafe (bool Loaded, int Devices, string Error) Probe()
+    {
+        if (!EnsureLoaded()) return (false, 0, _loadError ?? "");
+        var err = stackalloc byte[256];
+        if (Fn<FindAllDevs>("pcap_findalldevs")(out var list, err) != 0) return (true, 0, Marshal.PtrToStringAnsi((nint)err) ?? "pcap_findalldevs failed.");
+        var count = 0;
+        try
+        {
+            for (var p = list; p != 0 && count < 1024; p = Marshal.ReadIntPtr(p)) count++;
+        }
+        finally
+        {
+            Fn<FreeAllDevs>("pcap_freealldevs")(list);
+        }
+
+        return (true, count, "");
+    }
+
     /// <summary>IPv4 adapters that libpcap can open (matched by adapter GUID on Windows, by name elsewhere).</summary>
     public unsafe IReadOnlyList<CaptureInterface> Interfaces()
     {

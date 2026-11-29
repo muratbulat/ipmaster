@@ -95,8 +95,12 @@ public sealed record ToolSettings
 
     public IReadOnlyList<KmsProfile> KmsProfiles { get; set; } = [];
 
-    /// <summary>iPerf executable chosen by the user (Tools → iPerf Network Performance); empty = search PATH.</summary>
+    /// <summary>iPerf executable chosen by the user (Tools → iPerf Network Performance); empty = search PATH. Since D-117 the iperf3
+    /// path; an older file may hold an iperf2 path here, which still works (the engine is identified by its version output).</summary>
     public string IperfExecutable { get; set; } = "";
+
+    /// <summary>iperf2 executable chosen in Options → External Tools Manager (D-117); empty = search PATH.</summary>
+    public string Iperf2Executable { get; set; } = "";
 }
 
 public enum SmtpOperation

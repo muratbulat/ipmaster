@@ -9,8 +9,8 @@ namespace IPMaster.Infrastructure.Tools;
 /// <summary>Tools → iPerf Network Performance (D-108). No engine is bundled or downloaded; installed ones are detected.</summary>
 public interface IIperfService
 {
-    /// <summary>Engines found: the configured executable first, then iperf3 / iperf / iperf2 on PATH (each probed with -v).</summary>
-    Task<IReadOnlyList<IperfEngine>> DetectAsync(string configuredPath, CancellationToken ct);
+    /// <summary>Engines found: the configured executables first (iperf3 and iperf2 paths, D-117), then iperf3 / iperf / iperf2 on PATH (each probed with -v).</summary>
+    Task<IReadOnlyList<IperfEngine>> DetectAsync(IEnumerable<string> configuredPaths, CancellationToken ct);
 
     /// <summary>The engine at <paramref name="path"/>, or null when it does not answer as iperf2/iperf3.</summary>
     Task<IperfEngine?> ProbeAsync(string path, CancellationToken ct);
@@ -33,10 +33,9 @@ public sealed class IperfService : IIperfService
 {
     private static readonly string[] Names = OperatingSystem.IsWindows() ? ["iperf3.exe", "iperf.exe", "iperf2.exe"] : ["iperf3", "iperf", "iperf2"];
 
-    public async Task<IReadOnlyList<IperfEngine>> DetectAsync(string configuredPath, CancellationToken ct)
+    public async Task<IReadOnlyList<IperfEngine>> DetectAsync(IEnumerable<string> configuredPaths, CancellationToken ct)
     {
-        var paths = new List<string>();
-        if (configuredPath.Trim().Length > 0) paths.Add(configuredPath.Trim());
+        var paths = configuredPaths.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             foreach (var n in Names)

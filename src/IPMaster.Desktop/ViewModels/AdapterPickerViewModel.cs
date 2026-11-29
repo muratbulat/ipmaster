@@ -20,16 +20,21 @@ public sealed record AdapterRange(string Adapter, AdapterAddress Address, string
 /// <summary>One address of an adapter: a scan range, IPv6 neighbour discovery, or disabled with the reason.</summary>
 public sealed partial class AdapterAddressItem : ObservableObject
 {
-    public AdapterAddressItem(string adapterId, AdapterAddress address)
+    public AdapterAddressItem(string adapterId, AdapterAddress address, bool adapterUp = true)
     {
         Address = address;
         Key = adapterId + "|" + address;
         var spec = address.ToSubnetSpec();
-        if (spec is not null)
+        if (!adapterUp)
+        {
+            Detail = "adapter disconnected";
+        }
+        else if (spec is not null)
         {
             Range = $"{spec.Start}/{address.PrefixLength}";
             Count = spec.RawCount;
-            Detail = string.Create(CultureInfo.CurrentCulture, $"scan range {spec.Start} – {spec.End} ({(decimal)spec.RawCount:N0} addresses)");
+            Detail = string.Create(CultureInfo.CurrentCulture, $"scan range {spec.Start} – {spec.End} ({(decimal)spec.RawCount:N0} addresses)")
+                     + (address.IsSelfAssigned ? "; self-assigned (APIPA): no DHCP server answered, never preselected" : "");
         }
         else if (address.IsLinkLocal && address.Address.ScopeId != 0)
         {
@@ -59,6 +64,10 @@ public sealed partial class AdapterAddressItem : ObservableObject
 
     public string Text => $"{Address}   {Detail}";
 
+    /// <summary>The compact line of the main list: address, then the range it gives (or why it gives none).</summary>
+    public string Line => Range is null ? $"{Address}  —  {Detail}" : string.Create(CultureInfo.CurrentCulture, $"{Address}  →  {Range}  ({(decimal)Count:N0})")
+                                                                       + (Address.IsSelfAssigned ? "  · self-assigned" : "");
+
     [ObservableProperty] public partial bool IsSelected { get; set; }
 
     /// <summary>False while the IPv4/IPv6 filter hides it (a hidden selection stays selected and is counted).</summary>
@@ -72,7 +81,10 @@ public sealed partial class AdapterGroupItem : ObservableObject
     {
         Adapter = adapter;
         Class = AdapterClassifier.Classify(adapter);
-        Addresses = [.. adapter.Addresses.Select(a => new AdapterAddressItem(adapter.Id, a))];
+        Addresses = [.. adapter.Addresses.Select(a => new AdapterAddressItem(adapter.Id, a, adapter.IsUp))];
+        Recommended = adapter.IsUp && Class.Physical == true && Class.Kind is AdapterKind.Ethernet or AdapterKind.WiFi && adapter.Gateways.Count > 0
+                      && Addresses.Any(a => a.Eligible && !a.Address.IsV6 && !a.Address.IsSelfAssigned);
+        Rank = Recommended ? 0 : !adapter.IsUp ? 5 : Class.Physical == true ? 1 : Class.Kind switch { AdapterKind.Virtual => 3, AdapterKind.Vpn => 4, _ => 2 };
         foreach (var a in Addresses) a.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AdapterAddressItem.IsSelected)) OnPropertyChanged(nameof(GroupChecked));
@@ -93,15 +105,25 @@ public sealed partial class AdapterGroupItem : ObservableObject
 
     public string Subtitle => $"{Class.Label} · {Adapter.Description}";
 
+    /// <summary>Active, likely physical Ethernet or Wi-Fi with a gateway and a usable IPv4 subnet: listed first and preselected.</summary>
+    public bool Recommended { get; }
+
+    /// <summary>List order: recommended, other physical, unknown, virtual, VPN, disconnected.</summary>
+    public int Rank { get; }
+
+    /// <summary>Why nothing (or not everything) of this adapter can be scanned; empty when every shown address is usable.</summary>
+    [ObservableProperty] public partial string Unavailable { get; set; } = "";
+
+    [ObservableProperty] public partial bool ShowDetails { get; set; }
+
     public string Details => string.Join("   ", new[]
     {
         Adapter.MacAddress is { Length: > 0 } m ? "MAC " + m : null,
         Adapter.Gateways.Count > 0 ? "Gateway " + string.Join(", ", Adapter.Gateways) : "No gateway",
         "Type: " + Class.Label + " (" + Class.Evidence + ")",
         Adapter.SpeedBitsPerSecond > 0 ? string.Create(CultureInfo.CurrentCulture, $"{Adapter.SpeedBitsPerSecond / 1e6:0.#} Mbit/s") : null,
+        Adapter.Description,
     }.OfType<string>());
-
-    [ObservableProperty] public partial bool IsExpanded { get; set; }
 
     [ObservableProperty] public partial bool IsShown { get; set; } = true;
 
@@ -125,9 +147,10 @@ public sealed partial class AdapterGroupItem : ObservableObject
 }
 
 /// <summary>
-/// The Auto Detect Local IP Range picker (D-101): search, kind and IP-family filters, grouped adapters, selection that
-/// survives filtering and refresh (keyed by adapter id and address), deduplicated ranges and a large-range warning.
-/// Range semantics are unchanged: IPv4 subnets, small IPv6 subnets, IPv6 neighbour discovery on link-local addresses.
+/// Detect Local IP Range (D-101, simplified in D-117): recommended adapters first and preselected, several addresses per adapter,
+/// unavailable adapters and addresses with a short reason, and the advanced search, kind and IP-family filters. Selection survives
+/// filtering and refresh (keyed by adapter id and address); ranges are deduplicated; large selections warn. Range semantics are
+/// unchanged: IPv4 subnets, small IPv6 subnets, IPv6 neighbour discovery on link-local addresses.
 /// </summary>
 public sealed partial class AdapterPickerViewModel : ObservableObject
 {
@@ -139,7 +162,6 @@ public sealed partial class AdapterPickerViewModel : ObservableObject
         _largeThreshold = largeThreshold;
         Groups = Build(adapters);
         DefaultNote = SelectDefaults();
-        foreach (var g in Groups) g.IsExpanded = Groups.Count <= 3 || g.Addresses.Any(a => a.IsSelected);
         Apply();
     }
 
@@ -154,7 +176,12 @@ public sealed partial class AdapterPickerViewModel : ObservableObject
 
     [ObservableProperty] public partial bool ShowIPv4 { get; set; } = true;
 
-    [ObservableProperty] public partial bool ShowIPv6 { get; set; }
+    [ObservableProperty] public partial bool ShowIPv6 { get; set; } = true;
+
+    /// <summary>Lists addresses that give no range (too large, disconnected) one by one instead of one reason line per adapter.</summary>
+    [ObservableProperty] public partial bool ShowUnavailable { get; set; }
+
+    [ObservableProperty] public partial bool ShowDetails { get; set; }
 
     [ObservableProperty] public partial string Summary { get; set; } = "";
 
@@ -175,11 +202,19 @@ public sealed partial class AdapterPickerViewModel : ObservableObject
 
     partial void OnShowIPv6Changed(bool value) => Apply();
 
+    partial void OnShowUnavailableChanged(bool value) => Apply();
+
+    partial void OnShowDetailsChanged(bool value)
+    {
+        foreach (var g in Groups) g.ShowDetails = value;
+    }
+
     private List<AdapterGroupItem> Build(IReadOnlyList<NetworkAdapterInfo> adapters)
     {
-        var groups = adapters.Select(a => new AdapterGroupItem(a)).ToList();
+        var groups = adapters.Select(a => new AdapterGroupItem(a)).OrderBy(g => g.Rank).ToList(); // stable: OS order within a rank
         foreach (var g in groups)
         {
+            g.ShowDetails = ShowDetails;
             foreach (var a in g.Addresses) a.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(AdapterAddressItem.IsSelected)) UpdateSummary();
@@ -190,22 +225,20 @@ public sealed partial class AdapterPickerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Preselects only when one adapter is clearly the primary one: a likely physical Ethernet or Wi-Fi adapter with a
-    /// gateway. Several such adapters, or only virtual/VPN/unknown ones, leave the choice to the user.
+    /// Preselects the usable IPv4 subnets of every recommended adapter (active, likely physical Ethernet or Wi-Fi with a gateway).
+    /// VPN, virtual, disconnected, unknown-origin and self-assigned (APIPA) addresses are never preselected; IPv6 neither.
     /// </summary>
     private string SelectDefaults()
     {
-        var primary = Groups.Where(g => g.Class.Physical == true && g.Class.Kind is AdapterKind.Ethernet or AdapterKind.WiFi && g.Adapter.Gateways.Count > 0
-                                        && g.Addresses.Any(a => a.Eligible && !a.Address.IsV6)).ToList();
-        if (primary.Count == 1)
+        var primary = Groups.Where(g => g.Recommended).ToList();
+        foreach (var a in primary.SelectMany(g => g.Addresses).Where(a => a.Eligible && !a.Address.IsV6 && !a.Address.IsSelfAssigned)) a.IsSelected = true;
+        if (primary.Count > 0)
         {
-            foreach (var a in primary[0].Addresses.Where(a => a.Eligible && !a.Address.IsV6)) a.IsSelected = true;
-            return $"Preselected: {primary[0].Adapter.Name} ({primary[0].Class.Label} with a gateway). Virtual and VPN adapters are never preselected.";
+            return $"Preselected: {string.Join(", ", primary.Select(g => g.Adapter.Name))} (active physical adapter with a gateway). "
+                   + "VPN, virtual and disconnected adapters are never preselected.";
         }
 
-        return primary.Count > 1
-            ? "Several connected adapters could be the main one: choose the networks to scan."
-            : Groups.Count == 0 ? "" : "No physical adapter with a gateway was found: choose the networks to scan.";
+        return Groups.Count == 0 ? "" : "No active physical adapter with a gateway was found: choose the networks to scan.";
     }
 
     private bool Matches(AdapterGroupItem g)
@@ -223,13 +256,20 @@ public sealed partial class AdapterPickerViewModel : ObservableObject
         return kindOk && (q.Length == 0 || q.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(t => g.SearchText.Contains(t, StringComparison.Ordinal)));
     }
 
+    private bool FamilyShown(AdapterAddressItem a) => a.Address.IsV6 ? ShowIPv6 : ShowIPv4;
+
     /// <summary>Applies search and filters by visibility only: no selection changes and no controls rebuilt.</summary>
     private void Apply()
     {
         foreach (var g in Groups)
         {
-            foreach (var a in g.Addresses) a.IsShown = a.Address.IsV6 ? ShowIPv6 : ShowIPv4;
-            g.IsShown = Matches(g) && g.Addresses.Any(a => a.IsShown);
+            foreach (var a in g.Addresses) a.IsShown = FamilyShown(a) && (a.Eligible || ShowUnavailable);
+            g.IsShown = Matches(g) && g.Addresses.Any(FamilyShown);
+            var hidden = g.Addresses.Where(a => FamilyShown(a) && !a.IsShown).ToList();
+            g.Unavailable = hidden.Count == 0 ? ""
+                : !g.Adapter.IsUp ? "Disconnected: not available for scanning."
+                : hidden.Count == 1 ? $"{hidden[0].Address}: {hidden[0].Detail}"
+                : $"{hidden.Count} addresses give no scan range (subnet too large).";
             g.RaiseGroupChecked();
         }
 
@@ -257,20 +297,18 @@ public sealed partial class AdapterPickerViewModel : ObservableObject
         foreach (var g in Groups) g.RaiseGroupChecked();
     }
 
-    /// <summary>Re-reads the adapters; selections whose adapter and address still exist are kept, the others reported.</summary>
+    /// <summary>Re-reads the adapters; selections whose adapter and address still exist and are usable are kept, the others reported.</summary>
     public void Refresh(IReadOnlyList<NetworkAdapterInfo> adapters)
     {
         ArgumentNullException.ThrowIfNull(adapters);
         var selected = Groups.SelectMany(g => g.Addresses).Where(a => a.IsSelected).Select(a => a.Key).ToHashSet(StringComparer.Ordinal);
-        var expanded = Groups.Where(g => g.IsExpanded).Select(g => g.Adapter.Id).ToHashSet(StringComparer.Ordinal);
         var oldNames = Groups.ToDictionary(g => g.Adapter.Id, g => g.Adapter.Name, StringComparer.Ordinal);
         Groups = Build(adapters);
         foreach (var a in Groups.SelectMany(g => g.Addresses)) a.IsSelected = selected.Contains(a.Key) && a.Eligible;
-        foreach (var g in Groups) g.IsExpanded = expanded.Contains(g.Adapter.Id) || g.Addresses.Any(a => a.IsSelected);
-        var now = Groups.SelectMany(g => g.Addresses).Select(a => a.Key).ToHashSet(StringComparer.Ordinal);
+        var now = Groups.SelectMany(g => g.Addresses).Where(a => a.Eligible).Select(a => a.Key).ToHashSet(StringComparer.Ordinal);
         var gone = selected.Where(k => !now.Contains(k)).Select(k => k.Split('|') is [var id, var addr] ? $"{oldNames.GetValueOrDefault(id, id)} {addr}" : k).ToList();
         var goneAdapters = oldNames.Keys.Where(id => Groups.All(g => g.Adapter.Id != id)).Select(id => oldNames[id]).ToList();
-        RefreshNote = (gone.Count > 0 ? "No longer present (deselected): " + string.Join(", ", gone) + ". " : "")
+        RefreshNote = (gone.Count > 0 ? "No longer available (deselected): " + string.Join(", ", gone) + ". " : "")
                       + (goneAdapters.Count > 0 ? "Adapters gone: " + string.Join(", ", goneAdapters) + "." : "")
                       + (gone.Count == 0 && goneAdapters.Count == 0 ? $"Refreshed: {Groups.Count} adapter(s)." : "");
         OnPropertyChanged(nameof(Groups));
@@ -290,7 +328,7 @@ public sealed partial class AdapterPickerViewModel : ObservableObject
         var total = ranges.Aggregate(UInt128.Zero, (s, r) => s + r.Count);
         var c = CultureInfo.CurrentCulture;
         Summary = chosen.Count == 0 ? "Nothing selected."
-            : string.Create(c, $"Selected: {chosen.Count} address(es) from {chosen.Select(x => x.g).Distinct().Count()} adapter(s) → {ranges.Count} range(s), {(decimal)total:N0} addresses")
+            : string.Create(c, $"Selected: {ranges.Count} range(s) from {chosen.Select(x => x.g).Distinct().Count()} adapter(s), {(decimal)total:N0} addresses")
               + (ranges.Count < chosen.Count ? $" ({chosen.Count - ranges.Count} duplicate subnet(s) merged)" : "")
               + (hidden > 0 ? $" · {hidden} selected address(es) hidden by the filters" : "");
         IsLarge = total > _largeThreshold;

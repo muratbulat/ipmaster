@@ -42,7 +42,7 @@ public partial class MainWindow
     private void OnDuplicateIp(object? sender, RoutedEventArgs e)
     {
         if (Vm is null) return;
-        new DuplicateIpWindow(Service<DuplicateIpScanner>(), mac => Vm.Oui.Capability.Available ? Vm.Oui.Lookup(mac) ?? "" : "").Show(this);
+        new DuplicateIpWindow(Service<DuplicateIpScanner>(), mac => Vm.Oui.Capability.Available ? Vm.Oui.Lookup(mac) ?? "" : "", Vm).Show(this);
     }
 
     // ---------------- Wake-on-LAN ----------------

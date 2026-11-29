@@ -314,7 +314,7 @@ internal sealed class DuplicateIpWindow : Window
 {
     public sealed record Row(string Address, string Mac, string Vendor);
 
-    public DuplicateIpWindow(DuplicateIpScanner scanner, Func<System.Net.NetworkInformation.PhysicalAddress, string> vendor)
+    public DuplicateIpWindow(DuplicateIpScanner scanner, Func<System.Net.NetworkInformation.PhysicalAddress, string> vendor, ViewModels.MainWindowViewModel? vm = null)
     {
         Title = "Find Duplicate IP Addresses";
         Width = 720;
@@ -351,7 +351,7 @@ internal sealed class DuplicateIpWindow : Window
         var copy = Ui.Button("Copy", () => Ui.CopyAsync(this, string.Join(Environment.NewLine,
             ((grid.ItemsSource as IEnumerable<Row>) ?? []).Select(r => $"{r.Address}\t{r.Mac}\t{r.Vendor}"))));
         Content = Ui.Layout(Ui.Row(new TextBlock { Text = "Interface:", VerticalAlignment = VerticalAlignment.Center }, combo, go, progress), grid,
-            new StackPanel { Spacing = 6, Children = { status, copy } });
+            new StackPanel { Spacing = 6, Children = { status, cap.Available ? copy : Ui.Row(copy, ExternalToolsWindow.OpenButton(vm, IPMaster.Core.Tools.ExternalToolId.Npcap)) } });
     }
 }
 

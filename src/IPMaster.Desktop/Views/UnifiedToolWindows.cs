@@ -72,14 +72,14 @@ internal sealed class IpAddressToolsWindow : ToolTabsWindow
     public const int ExternalIpTab = 2;
 
     public IpAddressToolsWindow(MainWindowViewModel vm, int tab = LocalRangeTab)
-        : base("IP Address Tools", 800, 620, 560, 400)
+        : base("IP Address Tools", 760, 580, 560, 400) // fits 1366x768 at 125 % (1093x614 DIP)
     {
-        var local = Dialogs.AdapterPicker(vm.Adapters.GetAdapters, vm.Settings.ConfirmationThreshold, (chosen, append) =>
+        var local = Dialogs.AdapterPicker(vm.Adapters.GetAllAdapters, vm.Settings.ConfirmationThreshold, (chosen, append) =>
         {
             if (chosen.Count == 0) return "No range selected.";
             vm.SetRanges(chosen.Select(c => new RangeEntryViewModel { Target = c.Range, Comment = c.Adapter }), append);
             return $"{(append ? "Added" : "Set")} {chosen.Count} range(s) in the main window.";
-        });
+        }, Close);
         AddTabs(tab, ("Local Range", local), ("From Host Name", new HostRangeView(vm)), ("External IP", new ExternalIpView(vm, lookUpAtOnce: tab == ExternalIpTab)));
     }
 }

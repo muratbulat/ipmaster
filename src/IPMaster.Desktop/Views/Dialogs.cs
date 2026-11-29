@@ -121,23 +121,95 @@ internal static partial class Dialogs
     public sealed record AdapterChoice(string Adapter, AdapterAddress Address, string Range);
 
     /// <summary>
-    /// Local IP range detection (D-101; IP Address Tools → Local Range, D-111): searchable, filterable adapter groups
-    /// (<see cref="AdapterPickerViewModel"/>). <paramref name="add"/> receives the chosen, deduplicated ranges and whether to append,
-    /// after the large-scan confirmation; what it returns is shown on the status line.
+    /// Detect Local IP Range (D-101, D-117; IP Address Tools → Local Range): a compact list of adapters, recommended ones first and
+    /// preselected, with the filters under a collapsed Advanced section (<see cref="AdapterPickerViewModel"/>). <paramref name="add"/>
+    /// receives the chosen, deduplicated ranges and whether to append, after the large-scan confirmation; what it returns is shown on
+    /// the status line. <paramref name="close"/> (Cancel, and after the ranges were used) closes the host window. Nothing is scanned.
     /// </summary>
-    public static Control AdapterPicker(Func<IReadOnlyList<NetworkAdapterInfo>> adapters, ulong largeThreshold, Func<IReadOnlyList<AdapterChoice>, bool, string> add)
+    public static Control AdapterPicker(Func<IReadOnlyList<NetworkAdapterInfo>> adapters, ulong largeThreshold, Func<IReadOnlyList<AdapterChoice>, bool, string> add,
+        Action? close = null)
     {
         var vm = new AdapterPickerViewModel(adapters(), largeThreshold);
         var panel = new DockPanel { Margin = Styling.Theme.Page };
         var status = new TextBlock { Classes = { "status" }, TextWrapping = TextWrapping.Wrap };
 
+        TextBlock Line(string path, string cls, object? source = null)
+        {
+            var t = new TextBlock { Classes = { cls }, TextWrapping = TextWrapping.Wrap };
+            t.Bind(TextBlock.TextProperty, new ReflectionBinding(path) { Source = source ?? vm });
+            t.Bind(Visual.IsVisibleProperty, new ReflectionBinding(path) { Source = source ?? vm, Converter = Avalonia.Data.Converters.StringConverters.IsNotNullOrEmpty });
+            return t;
+        }
+
+        CheckBox Toggle(string text, string path, string tip)
+        {
+            var cb = new CheckBox { Content = text };
+            cb.Bind(ToggleButton.IsCheckedProperty, new ReflectionBinding(path) { Source = vm, Mode = BindingMode.TwoWay });
+            ToolTip.SetTip(cb, tip);
+            return cb;
+        }
+
+        // ---------------- list ----------------
+        var list = new StackPanel { Spacing = Styling.Theme.FormRowGap };
+        void BuildList()
+        {
+            list.Children.Clear();
+            if (vm.Groups.Count == 0) list.Children.Add(new TextBlock { Text = "No network adapters with IP addresses were found. Connect a network, then press Refresh.", Classes = { "description" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 8) });
+            foreach (var g in vm.Groups)
+            {
+                var header = new DockPanel();
+                var kind = new TextBlock { Text = g.Adapter.IsUp ? g.Class.Label : g.Class.Label + " · disconnected", Classes = { "label" }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Styling.Theme.ControlGap, 0, 0, 0) };
+                DockPanel.SetDock(kind, Dock.Right);
+                header.Children.Add(kind);
+                if (g.Recommended)
+                {
+                    var tag = new TextBlock { Text = "Recommended", Classes = { Styling.Theme.Classes.Success }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Styling.Theme.ControlGap, 0, 0, 0) };
+                    ToolTip.SetTip(tag, "Active, likely physical Ethernet or Wi-Fi adapter with a gateway.");
+                    DockPanel.SetDock(tag, Dock.Right);
+                    header.Children.Add(tag);
+                }
+
+                var name = new TextBlock { Text = g.Title, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+                ToolTip.SetTip(name, g.Title + " — " + g.Subtitle);
+                header.Children.Add(name);
+
+                var item = new StackPanel { Spacing = 2 };
+                item.Children.Add(header);
+                var details = new TextBlock { Text = g.Details, Classes = { "hint" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(Styling.Theme.ControlGap, 0, 0, 0) };
+                details.Bind(Visual.IsVisibleProperty, new ReflectionBinding(nameof(AdapterGroupItem.ShowDetails)) { Source = g });
+                item.Children.Add(details);
+                foreach (var a in g.Addresses)
+                {
+                    var cb = new CheckBox
+                    {
+                        Content = new TextBlock { Text = a.Line, TextTrimming = TextTrimming.CharacterEllipsis }, IsEnabled = a.Eligible,
+                        Margin = new Thickness(Styling.Theme.ControlGap, 0, 0, 0),
+                    };
+                    cb.Bind(ToggleButton.IsCheckedProperty, new ReflectionBinding(nameof(AdapterAddressItem.IsSelected)) { Source = a, Mode = BindingMode.TwoWay });
+                    cb.Bind(Visual.IsVisibleProperty, new ReflectionBinding(nameof(AdapterAddressItem.IsShown)) { Source = a });
+                    ToolTip.SetTip(cb, $"{g.Title}: {a.Address} — {a.Detail}");
+                    Avalonia.Automation.AutomationProperties.SetName(cb, $"{g.Title} {a.Address} {a.Range ?? a.Detail}");
+                    item.Children.Add(cb);
+                }
+
+                var reason = Line(nameof(AdapterGroupItem.Unavailable), "hint", g);
+                reason.Margin = new Thickness(Styling.Theme.ControlGap, 0, 0, 0);
+                item.Children.Add(reason);
+                item.Bind(Visual.IsVisibleProperty, new ReflectionBinding(nameof(AdapterGroupItem.IsShown)) { Source = g });
+                list.Children.Add(item);
+            }
+        }
+
+        BuildList();
+
+        // ---------------- advanced (collapsed) ----------------
         var search = ToolKit.Text("Search adapters", "name, description, MAC, address, gateway or type");
         search.Bind(TextBox.TextProperty, new ReflectionBinding(nameof(AdapterPickerViewModel.Search)) { Source = vm, Mode = BindingMode.TwoWay });
-        var filters = new WrapPanel { ItemSpacing = Styling.Theme.TightGap, LineSpacing = Styling.Theme.TightGap };
+        var filters = new WrapPanel { ItemSpacing = Styling.Theme.ControlGap, LineSpacing = Styling.Theme.TightGap };
         foreach (var (label, filter) in new[] { ("All", AdapterFilter.All), ("Likely physical", AdapterFilter.Physical), ("Ethernet", AdapterFilter.Ethernet),
                      ("Wi-Fi", AdapterFilter.WiFi), ("Virtual", AdapterFilter.Virtual), ("VPN", AdapterFilter.Vpn) })
         {
-            var rb = new RadioButton { Content = label, GroupName = "adapterFilter", IsChecked = filter == AdapterFilter.All, Margin = new Thickness(0, 0, 6, 0) };
+            var rb = new RadioButton { Content = label, GroupName = "adapterFilter", IsChecked = filter == AdapterFilter.All };
             rb.IsCheckedChanged += (_, _) =>
             {
                 if (rb.IsChecked == true) vm.Filter = filter;
@@ -145,88 +217,18 @@ internal static partial class Dialogs
             filters.Children.Add(rb);
         }
 
-        CheckBox Family(string text, string path)
-        {
-            var cb = new CheckBox { Content = text, Margin = new Thickness(8, 0, 0, 0) };
-            cb.Bind(ToggleButton.IsCheckedProperty, new ReflectionBinding(path) { Source = vm, Mode = BindingMode.TwoWay });
-            return cb;
-        }
-
-        filters.Children.Add(Family("IPv4", nameof(AdapterPickerViewModel.ShowIPv4)));
-        filters.Children.Add(Family("IPv6", nameof(AdapterPickerViewModel.ShowIPv6)));
-
-        TextBlock Line(string path, string cls)
-        {
-            var t = new TextBlock { Classes = { cls }, TextWrapping = TextWrapping.Wrap };
-            t.Bind(TextBlock.TextProperty, new ReflectionBinding(path) { Source = vm });
-            t.Bind(Visual.IsVisibleProperty, new ReflectionBinding(path) { Source = vm, Converter = Avalonia.Data.Converters.StringConverters.IsNotNullOrEmpty });
-            return t;
-        }
-
-        var summary = Line(nameof(AdapterPickerViewModel.Summary), "status");
-        Avalonia.Automation.AutomationProperties.SetLiveSetting(summary, Avalonia.Automation.AutomationLiveSetting.Polite);
-        var notes = new StackPanel
-        {
-            Spacing = 2,
-            Children = { new TextBlock { Text = vm.DefaultNote, Classes = { "hint" }, IsVisible = vm.DefaultNote.Length > 0 }, Line(nameof(AdapterPickerViewModel.RefreshNote), "hint"), summary,
-                Line(nameof(AdapterPickerViewModel.Warning), "warning") },
-        };
-
-        var list = new StackPanel { Spacing = 0 };
-        void BuildList()
-        {
-            list.Children.Clear();
-            if (vm.Groups.Count == 0) list.Children.Add(new TextBlock { Text = "No active network adapters with IP addresses were found.", Classes = { "description" }, Margin = new Thickness(4, 8) });
-            foreach (var g in vm.Groups)
-            {
-                var groupBox = new CheckBox { IsThreeState = true, VerticalAlignment = VerticalAlignment.Center };
-                groupBox.Bind(ToggleButton.IsCheckedProperty, new ReflectionBinding(nameof(AdapterGroupItem.GroupChecked)) { Source = g, Mode = BindingMode.TwoWay });
-                Avalonia.Automation.AutomationProperties.SetName(groupBox, "Select all addresses of " + g.Title);
-                var header = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal, Spacing = 6,
-                    Children =
-                    {
-                        groupBox, new TextBlock { Text = g.Title, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
-                        new TextBlock { Text = g.Subtitle, Classes = { "label" }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
-                    },
-                };
-                var body = new StackPanel { Spacing = 2, Margin = new Thickness(28, 0, 0, 4) };
-                body.Children.Add(new TextBlock { Text = g.Details, Classes = { "hint" } });
-                foreach (var a in g.Addresses)
-                {
-                    var cb = new CheckBox { Content = a.Text, IsEnabled = a.Eligible };
-                    cb.Bind(ToggleButton.IsCheckedProperty, new ReflectionBinding(nameof(AdapterAddressItem.IsSelected)) { Source = a, Mode = BindingMode.TwoWay });
-                    cb.Bind(Visual.IsVisibleProperty, new ReflectionBinding(nameof(AdapterAddressItem.IsShown)) { Source = a });
-                    if (!a.Eligible) ToolTip.SetTip(cb, a.Detail);
-                    body.Children.Add(cb);
-                }
-
-                var expander = new Expander { Header = header, Content = body, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(4, 0), Margin = new Thickness(0, 0, 0, 2) };
-                expander.Bind(Expander.IsExpandedProperty, new ReflectionBinding(nameof(AdapterGroupItem.IsExpanded)) { Source = g, Mode = BindingMode.TwoWay });
-                expander.Bind(Visual.IsVisibleProperty, new ReflectionBinding(nameof(AdapterGroupItem.IsShown)) { Source = g });
-                Avalonia.Automation.AutomationProperties.SetName(expander, g.Title);
-                list.Children.Add(expander);
-            }
-        }
-
-        BuildList();
-        var append = new CheckBox { Content = "Append to the current ranges instead of replacing them" };
-        var addButton = new Button { Content = "Add Selected Ranges", Classes = { "accent" } };
-        addButton.Bind(Avalonia.Input.InputElement.IsEnabledProperty, new ReflectionBinding(nameof(AdapterPickerViewModel.CanSubmit)) { Source = vm });
-        addButton.Click += async (_, _) =>
-        {
-            if (!vm.CanSubmit || TopLevel.GetTopLevel(panel) is not Window owner) return;
-            if (vm.IsLarge && !await MessageAsync(owner, "Large scan", vm.Warning + "\n\nAdd these ranges anyway?", confirm: true)) return;
-            status.Text = add(vm.Result().Select(r => new AdapterChoice(r.Adapter, r.Address, r.Range)).ToList(), append.IsChecked == true);
-        };
-        var tools = Ui.Row(
-            Ui.Button("Select Visible", () =>
+        var options = Ui.Row(
+            Toggle("IPv4", nameof(AdapterPickerViewModel.ShowIPv4), "Show IPv4 addresses."),
+            Toggle("IPv6", nameof(AdapterPickerViewModel.ShowIPv6), "Show IPv6 addresses (link-local ones scan by neighbour discovery)."),
+            Toggle("Show unavailable addresses", nameof(AdapterPickerViewModel.ShowUnavailable), "List each address that gives no scan range, with the reason."),
+            Toggle("Details", nameof(AdapterPickerViewModel.ShowDetails), "MAC, gateway, type evidence, speed and description of each adapter."));
+        var selection = Ui.Row(
+            Ui.Button("Select All Shown", () =>
             {
                 vm.SelectVisible();
                 return Task.CompletedTask;
             }),
-            Ui.Button("Clear Visible", () =>
+            Ui.Button("Clear Shown", () =>
             {
                 vm.ClearVisible();
                 return Task.CompletedTask;
@@ -235,22 +237,61 @@ internal static partial class Dialogs
             {
                 vm.ClearAll();
                 return Task.CompletedTask;
-            }),
-            Ui.Button("Refresh", () =>
-            {
-                vm.Refresh(adapters());
-                BuildList();
-                return Task.CompletedTask;
             }));
+        var advanced = new Expander
+        {
+            Header = "Advanced: search, filters and selection", HorizontalAlignment = HorizontalAlignment.Stretch,
+            Content = new StackPanel { Spacing = Styling.Theme.FormRowGap, Children = { search, filters, options, selection } },
+        };
 
-        var top = new StackPanel { Spacing = Styling.Theme.FormRowGap, Children = { search, filters, notes } };
-        var bottom = new StackPanel { Spacing = Styling.Theme.FormRowGap, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0), Children = { tools, append, Buttons(addButton), status } };
+        // ---------------- actions ----------------
+        var summary = Line(nameof(AdapterPickerViewModel.Summary), "status");
+        Avalonia.Automation.AutomationProperties.SetLiveSetting(summary, Avalonia.Automation.AutomationLiveSetting.Polite);
+        var replace = new RadioButton { Content = "Replace the current ranges", GroupName = "rangeMode", IsChecked = true };
+        var append = new RadioButton { Content = "Add to the current ranges", GroupName = "rangeMode" };
+        ToolTip.SetTip(replace, "The main window's range list becomes the selected ranges.");
+        ToolTip.SetTip(append, "The selected ranges are added after the ranges already in the main window.");
+        var use = new Button { Content = "Use Selected Ranges", Classes = { "accent" }, IsDefault = true };
+        ToolTip.SetTip(use, "Puts the ranges in the main window. Nothing is scanned until you start a scan.");
+        use.Bind(Avalonia.Input.InputElement.IsEnabledProperty, new ReflectionBinding(nameof(AdapterPickerViewModel.CanSubmit)) { Source = vm });
+        use.Click += async (_, _) =>
+        {
+            if (!vm.CanSubmit || TopLevel.GetTopLevel(panel) is not Window owner) return;
+            if (vm.IsLarge && !await MessageAsync(owner, "Large scan", vm.Warning + "\n\nUse these ranges anyway?", confirm: true)) return;
+            status.Text = add(vm.Result().Select(r => new AdapterChoice(r.Adapter, r.Address, r.Range)).ToList(), append.IsChecked == true);
+            close?.Invoke();
+        };
+        var refresh = Ui.Button("Refresh", () =>
+        {
+            vm.Refresh(adapters());
+            BuildList();
+            return Task.CompletedTask;
+        });
+        ToolTip.SetTip(refresh, "Reads the adapters again; selections that still exist are kept.");
+        var cancel = Ui.Button("Cancel", () =>
+        {
+            close?.Invoke();
+            return Task.CompletedTask;
+        });
+        cancel.IsCancel = true;
+        cancel.IsVisible = close is not null;
+        var right = Buttons(cancel, use);
+        right.Margin = default;
+        DockPanel.SetDock(right, Dock.Right);
+        var buttons = new DockPanel { Children = { right, refresh } };
+
+        var notes = new StackPanel { Spacing = 2, Children = { new TextBlock { Text = vm.DefaultNote, Classes = { "hint" }, TextWrapping = TextWrapping.Wrap, IsVisible = vm.DefaultNote.Length > 0 }, Line(nameof(AdapterPickerViewModel.RefreshNote), "hint") } };
+        var bottom = new StackPanel
+        {
+            Spacing = Styling.Theme.FormRowGap, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0),
+            Children = { advanced, summary, Line(nameof(AdapterPickerViewModel.Warning), "warning"), Ui.Row(replace, append), buttons, status },
+        };
         var scroller = new ScrollViewer { Content = list, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        var surface = new Border { Child = scroller, BorderThickness = new Thickness(1), Padding = new Thickness(4), Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
+        var surface = new Border { Child = scroller, BorderThickness = new Thickness(1), Padding = new Thickness(6), Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
         surface.Bind(Border.BorderBrushProperty, surface.GetResourceObservable("IpmBorder"));
-        DockPanel.SetDock(top, Dock.Top);
+        DockPanel.SetDock(notes, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
-        panel.Children.Add(top);
+        panel.Children.Add(notes);
         panel.Children.Add(bottom);
         panel.Children.Add(surface);
         return panel;

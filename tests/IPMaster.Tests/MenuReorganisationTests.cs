@@ -147,7 +147,8 @@ public class MenuRegistryTests
     public Task Options_holds_configuration_only_and_Actions_is_unchanged() => HeadlessUi.Run(() =>
     {
         var c = Catalog(out _);
-        Assert.Equal(["Options/Scan Options", "Options/Ignored IP Addresses", "Options/Detect Local IP Range", "Options/Friendly Names / Comments", "Options/Virtual Columns"],
+        Assert.Equal(["Options/Scan Options", "Options/Ignored IP Addresses", "Options/Detect Local IP Range", "Options/External Tools Manager", "Options/Friendly Names / Comments",
+                "Options/Virtual Columns"],
             c.Where(x => x.Id.StartsWith("Options/", StringComparison.Ordinal)).Select(x => x.Id));
         foreach (var id in new[] { "Actions/DHCP Server Discovery", "Actions/UPnP Device Discovery", "Actions/mDNS Device Discovery", "Actions/WSD Device Discovery",
                      "Actions/ONVIF Device Discovery", "Actions/Find Duplicate IP Addresses", "Actions/Remote Shutdown", "Actions/Send Message" })

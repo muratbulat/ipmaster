@@ -9,6 +9,9 @@ public sealed record AdapterAddress(IPAddress Address, int PrefixLength)
 
     public bool IsLinkLocal => IsV6 && Address.IsIPv6LinkLocal;
 
+    /// <summary>IPv4 169.254.0.0/16: self-assigned (APIPA) because no DHCP server answered.</summary>
+    public bool IsSelfAssigned => !IsV6 && Address.GetAddressBytes() is [169, 254, ..];
+
     /// <summary>Scan range for this address: the whole IPv4 subnet, or for IPv6 the subnet when it is
     /// small enough (prefix ≥ 104); /64 subnets need neighbour discovery instead.</summary>
     public TargetSpec? ToSubnetSpec(int minIPv6Prefix = 104)
@@ -29,7 +32,8 @@ public sealed record NetworkAdapterInfo(
     string? MacAddress,
     IReadOnlyList<AdapterAddress> Addresses,
     IReadOnlyList<IPAddress> Gateways,
-    long SpeedBitsPerSecond)
+    long SpeedBitsPerSecond,
+    bool IsUp = true)
 {
     public IEnumerable<AdapterAddress> IPv4 => Addresses.Where(a => !a.IsV6);
 
@@ -40,6 +44,10 @@ public interface INetworkAdapterProvider
 {
     /// <summary>Operational, non-loopback adapters with at least one unicast address.</summary>
     IReadOnlyList<NetworkAdapterInfo> GetAdapters();
+
+    /// <summary>As <see cref="GetAdapters"/> plus adapters that are not up (<see cref="NetworkAdapterInfo.IsUp"/> false) but still
+    /// hold an address: the range picker lists them as unavailable with the reason (D-117).</summary>
+    IReadOnlyList<NetworkAdapterInfo> GetAllAdapters() => GetAdapters();
 }
 
 public static class LocalNetworks

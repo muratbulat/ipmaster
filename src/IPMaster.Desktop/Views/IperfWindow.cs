@@ -260,7 +260,8 @@ internal sealed class IperfWindow : Window
             Spacing = Styling.Theme.SectionGap,
             Children =
             {
-                Ui.Row(new TextBlock { Text = "Engine", VerticalAlignment = VerticalAlignment.Center }, _engine, browse),
+                Ui.Row(new TextBlock { Text = "Engine", VerticalAlignment = VerticalAlignment.Center }, _engine, browse,
+                    ExternalToolsWindow.OpenButton(_vm, OperatingSystem.IsWindows() ? ExternalToolId.Iperf2 : ExternalToolId.Iperf3)),
                 _engineNote,
                 Ui.Row(new TextBlock { Text = "Mode", VerticalAlignment = VerticalAlignment.Center }, _client, _server),
                 _clientPanel, _serverPanel, _error,
@@ -348,7 +349,7 @@ internal sealed class IperfWindow : Window
     private async Task DetectAsync()
     {
         _engineNote.Text = "Detecting iperf…";
-        var list = await Task.Run(() => _service.DetectAsync(_vm?.Settings.Tools.IperfExecutable ?? "", CancellationToken.None));
+        var list = await Task.Run(() => _service.DetectAsync(_vm is null ? [] : [_vm.Settings.Tools.IperfExecutable, _vm.Settings.Tools.Iperf2Executable], CancellationToken.None));
         SetEngines(list);
     }
 
@@ -362,7 +363,7 @@ internal sealed class IperfWindow : Window
         _engine.SelectedIndex = _engines.Count == 0 ? -1 : Math.Max(0, preferred);
         if (_engines.Count == 0)
         {
-            _engineNote.Text = "No iperf3 or iperf2 found. Install one, then choose its executable with Browse.";
+            _engineNote.Text = "No iperf3 or iperf2 found: tests are unavailable. Install one, then choose its executable with Browse (or use the External Tools Manager).";
             Styling.Theme.SetState(_engineNote, Styling.Theme.Classes.Warning);
         }
 
@@ -412,7 +413,7 @@ internal sealed class IperfWindow : Window
         }
 
         _error.Text = "";
-        if (_vm is not null) await _vm.UpdateSettingsAsync(s => s with { Tools = s.Tools with { IperfExecutable = path } });
+        if (_vm is not null) await _vm.UpdateSettingsAsync(s => ExternalTools.WithPath(s, e.Kind == IperfEngineKind.Iperf3 ? ExternalToolId.Iperf3 : ExternalToolId.Iperf2, path));
         SetEngines([e, .. _engines.Where(x => x.Path != e.Path)]);
     }
 

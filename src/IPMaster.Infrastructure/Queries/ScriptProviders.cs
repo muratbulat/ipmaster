@@ -285,6 +285,9 @@ public sealed class PythonQueryProvider(Func<string> configuredPath) : IRemoteQu
 
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(1);
 
+    /// <summary>Forgets cached detections after a path was saved or a tool installed (External Tools Manager, D-117).</summary>
+    public static void ResetDetectionCache() => Cache.Clear();
+
     public QueryKind Kind => QueryKind.Python;
 
     public CapabilityStatus Capability
@@ -486,6 +489,9 @@ public sealed partial class NmapQueryProvider(Func<NmapSettings> settings) : IRe
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (CapabilityStatus Status, DateTime At)> DetectCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Forgets cached detections after a path was saved or a tool installed (External Tools Manager, D-117).</summary>
+    public static void ResetDetectionCache() => DetectCache.Clear();
 
     /// <summary>Validates an nmap executable with <c>nmap --version</c> (5 s limit). "Not found" only when there is no file to run.</summary>
     public static async Task<CapabilityStatus> DetectAsync(string? path, CancellationToken cancellationToken)

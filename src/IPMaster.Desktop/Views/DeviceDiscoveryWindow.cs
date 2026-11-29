@@ -190,7 +190,7 @@ internal sealed class DeviceDiscoveryWindow : Window
         }, accent: true);
         passiveStop.IsEnabled = false;
         var passiveForm = new Form();
-        passiveForm.Full(Ui.Row(listenDhcp, listenCapture));
+        passiveForm.Full(_capture.Capability.Available ? Ui.Row(listenDhcp, listenCapture) : Ui.Row(listenDhcp, listenCapture, ExternalToolsWindow.OpenButton(vm, IPMaster.Core.Tools.ExternalToolId.Npcap)));
         passiveForm.Full(Visible("Listens only: nothing is sent. Finds devices that talk: DHCP clients (MAC, host name, the address they ask for), ARP and "
                                  + "IP traffic. An IP seen this way is reported as observed, requested or probing; IPMaster never claims it is static."));
         passiveForm.Full(Ui.Row(passiveStart, passiveStop));

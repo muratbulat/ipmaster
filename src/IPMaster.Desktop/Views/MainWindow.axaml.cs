@@ -1011,6 +1011,12 @@ public partial class MainWindow : Window, IDialogs
         if (Vm is not null) new IpAddressToolsWindow(Vm).Show(this);
     }
 
+    /// <summary>Options → External Tools Manager (D-117): external programs, drivers and components, their paths and installs.</summary>
+    private void OnExternalTools(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not null) ExternalToolsWindow.Open(this, Vm);
+    }
+
     private async void OnOptions(object? sender, RoutedEventArgs e) => await ShowOptionsAsync(null);
 
     private async Task ShowOptionsAsync(Action<OptionsWindow>? prepare)

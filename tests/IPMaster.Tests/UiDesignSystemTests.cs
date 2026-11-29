@@ -223,6 +223,9 @@ public class UiDesignSystemTests
         ["WMI Query Examples"] = () => new QueryExamplesWindow(IPMaster.Core.Queries.QueryKind.Wmi),
         ["PowerShell Query Examples"] = () => new QueryExamplesWindow(IPMaster.Core.Queries.QueryKind.PowerShell),
         ["WinGet Install Packages"] = () => new WinGetInstallWindow(new FakeWinGet(), new Dictionary<string, string>(), _ => { }),
+        // no detection on open here (it would run the real version checks); ExternalToolsWindowTests drive it with a scripted machine
+        ["External Tools Manager"] = () => new ExternalToolsWindow(new ExternalToolsViewModel(HeadlessUi.Service<IPMaster.Infrastructure.Tools.ExternalToolDetector>(),
+            HeadlessUi.Service<IPMaster.Infrastructure.Tools.ExternalToolInstaller>(), () => HeadlessUi.Vm.Settings, _ => Task.CompletedTask), checkOnOpen: false),
     };
 
     public static TheoryData<string> OtherWindowNames() => [.. OtherWindows.Keys];
