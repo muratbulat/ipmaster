@@ -193,6 +193,9 @@ public sealed class ScanSession : IDisposable
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
                 await SettleAsync(started).ConfigureAwait(false); // stopped: let the workers see the cancellation first
+                // a part that faulted while stopping (e.g. the sink) is still the result, whichever exception surfaced first
+                error = started.Where(t => t.IsFaulted).SelectMany(t => t.Exception!.InnerExceptions)
+                    .FirstOrDefault(e => e is not OperationCanceledException)?.Message;
             }
             catch (Exception ex)
             {
