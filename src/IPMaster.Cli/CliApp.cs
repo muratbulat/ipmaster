@@ -380,14 +380,22 @@ public sealed class CliApp
         return ExitCodes.Ok;
     }
 
-    /// <summary>/httpserve[:port] (CLI-12): an HTTP server that prints every received request to stdout until Ctrl+C; exit 0 on Ctrl+C.</summary>
+    /// <summary>/httpserve[:port][:root] (CLI-12): an HTTP file server that serves a directory over HTTP, like MobaXterm's built-in HTTP
+    /// server. Serves the current working directory by default; Ctrl+C stops it. Exit 0 on Ctrl+C.</summary>
     private async Task<int> HttpServeAsync(CommandLineOptions o, CancellationToken ct)
     {
         var port = o.HttpServePort ?? 8080;
-        HttpServerReceiver receiver;
+        var root = string.IsNullOrEmpty(o.HttpServeRoot) ? Directory.GetCurrentDirectory() : o.HttpServeRoot;
+        if (!Directory.Exists(root))
+        {
+            await _err.WriteLineAsync($"error: root directory '{root}' does not exist.");
+            return ExitCodes.Usage;
+        }
+
+        HttpFileServerReceiver receiver;
         try
         {
-            receiver = HttpServerReceiver.Start(new HttpServerListenOptions { Address = IPAddress.Any, Port = port });
+            receiver = HttpFileServerReceiver.Start(new HttpFileServerOptions { RootDirectory = root, Port = port, AllowDirectoryListing = true });
         }
         catch (SocketException ex)
         {
@@ -395,29 +403,19 @@ public sealed class CliApp
             return ExitCodes.Usage;
         }
 
-        if (!o.Quiet) await _err.WriteLineAsync($"HTTP server listening on all interfaces, port {receiver.Port}. Requests on stdout; Ctrl+C stops.");
-        await using (receiver)
+        if (!o.Quiet) await _err.WriteLineAsync($"HTTP file server serving '{root}' on all interfaces, port {receiver.Port}. Open http://127.0.0.1:{receiver.Port} in a browser; Ctrl+C stops.");
+        try
         {
-            while (true)
-            {
-                HttpRequestReceived req;
-                try
-                {
-                    req = await receiver.Requests.ReadAsync(ct);
-                }
-                catch (OperationCanceledException)
-                {
-                    break; // Ctrl+C ends /httpserve normally
-                }
-
-                await _out.WriteLineAsync($"{req.ReceivedUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} {req.Method} {req.Target} {req.Version}  from {req.Client}");
-                foreach (var (n, v) in req.Headers) await _out.WriteLineAsync($"  {n}: {v}");
-                if (req.HasBody) await _out.WriteLineAsync("  " + req.BodyText);
-                await _out.WriteLineAsync();
-            }
+            await Task.Delay(Timeout.Infinite, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // Ctrl+C ends /httpserve normally
         }
 
-        if (!o.Quiet) await _err.WriteLineAsync("Stopped.");
+        await receiver.DisposeAsync();
+        var s = receiver.Stats;
+        if (!o.Quiet) await _err.WriteLineAsync($"Stopped. {s.Requests} requests, {s.Served} served, {s.NotFound} not found, {s.Forbidden} forbidden, {s.MethodNotAllowed} bad method.");
         return ExitCodes.Ok;
     }
 

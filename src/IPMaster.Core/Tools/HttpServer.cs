@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Web;
 
 namespace IPMaster.Core.Tools;
 
@@ -178,5 +179,163 @@ public sealed class HttpRequestDecoder(int maxBodyBytes = 1024 * 1024)
         if (end < 0) end = s.Length;
         var value = s[start..end].Trim();
         return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : -1;
+    }
+}
+
+/// <summary>
+/// One response produced by the HTTP file server: the status line, the response headers (in order) and the body bytes.
+/// </summary>
+public sealed record HttpFileResponse(int Status, string Reason, IReadOnlyList<(string Name, string Value)> Headers, byte[] Body);
+
+/// <summary>The options of the HTTP file server (what MobaXterm's HTTP server does: serve a directory over HTTP).</summary>
+public sealed record HttpFileServerOptions
+{
+    public string RootDirectory { get; init; } = "";
+
+    public int Port { get; init; } = 8080;
+
+    /// <summary>GET on a directory renders an index.html if present, otherwise a directory listing.</summary>
+    public bool AllowDirectoryListing { get; init; } = true;
+
+    /// <summary>Serve only over the loopback address (127.0.0.1) so other computers cannot reach it.</summary>
+    public bool LoopbackOnly { get; init; }
+
+    /// <summary>The server stops itself after this many idle minutes; 0 = run until stopped.</summary>
+    public int AutoStopAfterMinutes { get; init; }
+
+    /// <summary>The largest file served; larger requests get a 413-equivalent 500 and are counted.</summary>
+    public long MaxFileBytes { get; init; } = 2L * 1024 * 1024 * 1024;
+}
+
+/// <summary>
+/// The HTTP file server (D-124): serves <see cref="HttpFileServerOptions.RootDirectory"/> over HTTP, exactly like MobaXterm's
+/// built-in HTTP server. A GET is resolved to a file (with directory-traversal protection) or a directory (index.html, then a
+/// generated listing when allowed). Only GET and HEAD are answered; everything else is a 405. Paths are URL-decoded; a request
+/// that escapes the root is a 403. The response carries Content-Length and the correct Content-Type.
+/// </summary>
+public static class HttpFileServer
+{
+    public static readonly string ServerToken = "IPMaster/0.9";
+
+    public static readonly (int Status, string Reason)[] ReasonByStatus =
+    [
+        (200, "OK"), (206, "Partial Content"), (301, "Moved Permanently"), (302, "Found"), (304, "Not Modified"),
+        (400, "Bad Request"), (403, "Forbidden"), (404, "Not Found"), (405, "Method Not Allowed"),
+        (414, "URI Too Long"), (416, "Range Not Satisfiable"), (500, "Internal Server Error"), (501, "Not Implemented"),
+    ];
+
+    public static (int Status, string Reason) ReasonFor(int status) => ReasonByStatus.FirstOrDefault(r => r.Status == status) is { } r && r.Status == status ? r : (500, "Internal Server Error");
+
+    /// <summary>Resolve a request target to a file inside the root. Returns the path and whether it is a directory; null escapes the root.</summary>
+    public static (string Path, bool IsDirectory)? Resolve(string root, string target)
+    {
+        if (target.Length == 0 || target[0] != '/') return null;
+        var raw = target.Split('?', 2)[0].Split('#', 2)[0];
+        var path = HttpUtility.UrlDecode(raw, Encoding.UTF8);
+        if (path.Contains('\0')) return null;
+        // normalize: collapse ./ and ../ segments, keeping absolute form
+        var segments = new List<string>();
+        foreach (var part in path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            switch (part)
+            {
+                case ".": break;
+                case "..":
+                    if (segments.Count == 0) return null; // climbed above the root
+                    segments.RemoveAt(segments.Count - 1);
+                    break;
+                default: segments.Add(part); break;
+            }
+        }
+
+        var joined = "/" + string.Join('/', segments);
+        var full = Path.GetFullPath(Path.Combine(root, joined.TrimStart('/')));
+        var rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        if (full != rootFull && !full.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.Ordinal)) return null;
+        return (full, Directory.Exists(full));
+    }
+
+    /// <summary>The Content-Type for a file extension (a small fixed table; unknown extensions are application/octet-stream).</summary>
+    public static string ContentType(string path)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        return ext switch
+        {
+            ".html" or ".htm" => "text/html; charset=utf-8",
+            ".css" => "text/css; charset=utf-8",
+            ".js" or ".mjs" => "text/javascript; charset=utf-8",
+            ".json" => "application/json; charset=utf-8",
+            ".xml" => "application/xml; charset=utf-8",
+            ".txt" or ".log" or ".md" or ".csv" => "text/plain; charset=utf-8",
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".gif" => "image/gif",
+            ".svg" => "image/svg+xml",
+            ".ico" => "image/x-icon",
+            ".pdf" => "application/pdf",
+            ".zip" => "application/zip",
+            ".gz" => "application/gzip",
+            ".tar" => "application/x-tar",
+            ".mp3" => "audio/mpeg",
+            ".mp4" => "video/mp4",
+            ".woff" => "font/woff",
+            ".woff2" => "font/woff2",
+            _ => "application/octet-stream",
+        };
+    }
+
+    /// <summary>Render a directory listing (HTML) for the generated index page.</summary>
+    public static string DirectoryListing(string displayPath, IEnumerable<(string Name, bool IsDirectory, long Size, DateTime ModifiedUtc)> entries)
+    {
+        var sb = new StringBuilder();
+        sb.Append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Index of ");
+        sb.Append(Escape(displayPath));
+        sb.Append("</title></head><body><h1>Index of ");
+        sb.Append(Escape(displayPath));
+        sb.AppendLine("</h1><table border=\"0\"><tr><th>Name</th><th>Size</th><th>Modified</th></tr>");
+        foreach (var e in entries)
+        {
+            sb.Append("<tr><td><a href=\"");
+            sb.Append(Escape(e.Name + (e.IsDirectory ? "/" : "")));
+            sb.Append("\">");
+            sb.Append(Escape(e.Name + (e.IsDirectory ? "/" : "")));
+            sb.Append("</a></td><td>");
+            sb.Append(e.IsDirectory ? "-" : e.Size.ToString("N0", CultureInfo.InvariantCulture));
+            sb.Append("</td><td>");
+            sb.Append(e.ModifiedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+            sb.AppendLine("</td></tr>");
+        }
+
+        sb.Append("</table><hr><p>");
+        sb.Append(ServerToken);
+        sb.AppendLine("</p></body></html>");
+        return sb.ToString();
+    }
+
+    private static string Escape(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
+
+    /// <summary>Build the HTTP response bytes (status line + headers + CRLF + body) for a served file or listing.</summary>
+    public static byte[] BuildResponse(HttpFileResponse r)
+    {
+        var head = new StringBuilder();
+        head.Append("HTTP/1.1 ");
+        head.Append(r.Status.ToString(CultureInfo.InvariantCulture));
+        head.Append(' ');
+        head.Append(r.Reason);
+        head.AppendLine("\r");
+        foreach (var (n, v) in r.Headers)
+        {
+            head.Append(n);
+            head.Append(": ");
+            head.Append(v);
+            head.AppendLine("\r");
+        }
+
+        head.AppendLine("\r");
+        var headBytes = Encoding.ASCII.GetBytes(head.ToString());
+        var full = new byte[headBytes.Length + r.Body.Length];
+        Buffer.BlockCopy(headBytes, 0, full, 0, headBytes.Length);
+        Buffer.BlockCopy(r.Body, 0, full, headBytes.Length, r.Body.Length);
+        return full;
     }
 }

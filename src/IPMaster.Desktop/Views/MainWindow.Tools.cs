@@ -28,6 +28,7 @@ public partial class MainWindow
     private const string Discovery = "Discovery";
     private const string Diagnostics = "Network Diagnostics";
     private const string Services = "Network Services";
+    private const string Servers = "Servers";
     private const string Remote = "Remote Management";
     private const string Administration = "System Administration";
 
@@ -50,11 +51,15 @@ public partial class MainWindow
         new(Diagnostics, "NT_P Time Checker…", (_, _) => new NtpCheckerWindow()),
         new(Diagnostics, "_TCP Connection Tester…", (_, _) => new TcpTesterWindow()),
         new(Diagnostics, "TLS C_ertificate Inspector…", (_, _) => new TlsInspectorWindow()),
-        new(Services, "HTTP _Query Server…", (_, _) => new HttpServerWindow()),
+        new(Diagnostics, "Connection Inspector (netstat, _X) …", (_, _) => new NetstatWindow()),
+        new(Services, "FTP Client (_quick transfer)…", (_, _) => new FtpClientWindow()),
         new(Services, "LDAP / Acti_ve Directory Tester…", (_, _) => new LdapTesterWindow()),
+        new(Services, "Port Forwarding (SSH tunnels, _jump host)…", (_, vm) => new PortForwardingWindow(vm.Services.GetRequiredService<IPMaster.Infrastructure.Tools.PortForwardingService>())),
         new(Services, "_SMTP Client Tester…", (_, vm) => new SmtpTesterWindow(new SmtpTesterViewModel(vm, vm.Services.GetRequiredService<ISmtpTester>()))),
         new(Services, "SN_MP Tools…", (_, vm) => new SnmpToolsWindow(vm)),
         new(Services, "S_yslog Receiver…", (_, _) => new SyslogReceiverWindow()),
+        new(Servers, "HTTP Server (file server & _browse)…", (_, _) => new HttpServerWindow()),
+        new(Servers, "Servers (_TFTP, Telnet, FTP & Cron)…", (_, _) => new ServersWindow()),
         new(Remote, "_Credential Manager…", (_, vm) => CredentialManagerWindow.Create(vm), Modal: true),
         new(Remote, "_Remote Query Manager…", (_, vm) => new QueryManagerWindow(vm, QueryKind.Wmi), Gesture: "Ctrl+W"), // Ctrl+W: Remote WMI before D-111
         new(Remote, "Wake-on-L_AN Manager…", (_, vm) => WolWindow(vm)),

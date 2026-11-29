@@ -22,10 +22,13 @@ public sealed class CommandLineOptions
 
     public string? LivePath { get; set; }
 
-    /// <summary>/httpserve[:port]: an HTTP server that prints every received request to stdout until Ctrl+C (CLI-12).</summary>
+    /// <summary>/httpserve[:port][:root]: an HTTP file server that serves a directory over HTTP, like MobaXterm's built-in HTTP server (CLI-12).</summary>
     public bool HttpServe { get; set; }
 
     public int? HttpServePort { get; set; }
+
+    /// <summary>The directory /httpserve serves; null = the current working directory.</summary>
+    public string? HttpServeRoot { get; set; }
 
     public bool IsHttpServe => HttpServe;
 
@@ -163,8 +166,10 @@ public static class CommandLineParser
                     var hpText = (value ?? "").Trim().Trim('"');
                     if (hpText.Length > 0)
                     {
-                        if (int.TryParse(hpText, NumberStyles.None, CultureInfo.InvariantCulture, out var hp) && hp is > 0 and <= 65535) o.HttpServePort = hp;
+                        var parts = hpText.Split(':', 2);
+                        if (int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var hp) && hp is > 0 and <= 65535) o.HttpServePort = hp;
                         else o.Errors.Add("/httpserve takes a port 1-65535 (e.g. /httpserve:8080).");
+                        if (parts.Length > 1 && parts[1].Length > 0) o.HttpServeRoot = parts[1].Trim().Trim('"');
                     }
                     break;
                 case "mpass":
@@ -275,9 +280,9 @@ public static class CommandLineParser
           /wakeall         Wake every device in the WOL manager and exit.
           /live[:file]     Background scanning (Browsing tab mode and delay) until Ctrl+C; the file
                            is rewritten after every complete round. Events go to stderr.
-           /httpserve[:port] HTTP server on all interfaces (port, default 8080): every received
-                            request line, its headers and body are printed to stdout; events go to
-                            stderr. Nothing is answered. Ctrl+C stops it (exit 0).
+           /httpserve[:port][:root] HTTP file server on all interfaces (port, default 8080; root, default
+                            the current directory): serves the folder over HTTP like MobaXterm's HTTP server.
+                            Open http://127.0.0.1:<port> in a browser; Ctrl+C stops it (exit 0).
           /mpass:-         Read the master password of an encrypted configuration from stdin (first line).
                            /mpass:secret also works but exposes the password to other local users; the
                            IPMASTER_MPASS environment variable is used when /mpass is absent.

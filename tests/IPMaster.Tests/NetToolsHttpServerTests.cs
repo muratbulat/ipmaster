@@ -105,100 +105,336 @@ public class NetToolsHttpServerFramingTests
     }
 }
 
-public class NetToolsHttpServerReceiverTests
+/// <summary>The HTTP file server core (D-124): path resolution with traversal protection, content types, directory listings.</summary>
+public class NetToolsHttpFileServerTests
+{
+    [Fact]
+    public void Resolve_maps_targets_inside_the_root()
+    {
+        var root = Path.GetTempPath();
+        var r = HttpFileServer.Resolve(root, "/a/b.txt");
+        Assert.NotNull(r);
+        Assert.False(r!.Value.IsDirectory);
+        Assert.EndsWith(Path.Combine("a", "b.txt"), r.Value.Path);
+    }
+
+    [Fact]
+    public void Resolve_refuses_paths_that_climb_above_the_root()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ipmaster-http-test-root");
+        Directory.CreateDirectory(root);
+        try
+        {
+            Assert.Null(HttpFileServer.Resolve(root, "/../../etc/passwd"));
+            Assert.Null(HttpFileServer.Resolve(root, "/a/../../../etc/passwd"));
+            Assert.Null(HttpFileServer.Resolve(root, ""));
+            Assert.Null(HttpFileServer.Resolve(root, "no-leading-slash"));
+            // a normal subdirectory is fine
+            Assert.NotNull(HttpFileServer.Resolve(root, "/"));
+            Assert.True(HttpFileServer.Resolve(root, "/")!.Value.IsDirectory);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void Resolve_collapses_dot_and_dotdot_segments()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ipmaster-http-test-root2");
+        Directory.CreateDirectory(Path.Combine(root, "a", "b"));
+        try
+        {
+            var r = HttpFileServer.Resolve(root, "/a/b/../c.txt");
+            Assert.NotNull(r);
+            Assert.EndsWith(Path.Combine("a", "c.txt"), r!.Value.Path);
+            // .. that climbs out of the root is refused
+            Assert.Null(HttpFileServer.Resolve(root, "/a/../.."));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("/x.html", "text/html; charset=utf-8")]
+    [InlineData("/x.css", "text/css; charset=utf-8")]
+    [InlineData("/x.png", "image/png")]
+    [InlineData("/x.json", "application/json; charset=utf-8")]
+    [InlineData("/x.zip", "application/zip")]
+    [InlineData("/x.unknownext", "application/octet-stream")]
+    public void ContentType_maps_known_extensions(string path, string expected) =>
+        Assert.Equal(expected, HttpFileServer.ContentType(path));
+
+    [Fact]
+    public void Directory_listing_renders_entries_as_html()
+    {
+        var html = HttpFileServer.DirectoryListing("/docs",
+            [("sub/", true, 0, DateTime.UtcNow), ("readme.txt", false, 123, DateTime.UtcNow)]);
+        Assert.Contains("Index of /docs", html);
+        Assert.Contains("sub/", html);
+        Assert.Contains("readme.txt", html);
+        Assert.Contains("123", html);
+    }
+}
+
+/// <summary>Serving one request (the pure Serve function): files, listings, and the 404/403/405 errors.</summary>
+public class NetToolsHttpFileServeTests
+{
+    private static HttpRequestReceived Req(string method, string target) =>
+        HttpRequestParser.Parse(Encoding.UTF8.GetBytes($"{method} {target} HTTP/1.1\r\nHost: a\r\n\r\n"), DateTime.UtcNow, "127.0.0.1");
+
+    private static (HttpFileServerOptions O, string Root) Fixture()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ipmaster-http-serve-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, "hello.txt"), "hello world");
+        Directory.CreateDirectory(Path.Combine(root, "sub"));
+        File.WriteAllText(Path.Combine(root, "sub", "index.html"), "<h1>sub index</h1>");
+        var o = new HttpFileServerOptions { RootDirectory = root, Port = 0, AllowDirectoryListing = true };
+        return (o, root);
+    }
+
+    private static void Cleanup(string root)
+    {
+        if (Directory.Exists(root)) Directory.Delete(root, true);
+    }
+
+    [Fact]
+    public void Get_serves_a_file_with_content_type_and_length()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/hello.txt"));
+            Assert.Equal(HttpFileServeOutcome.Served, outcome);
+            var text = Encoding.ASCII.GetString(response);
+            Assert.StartsWith("HTTP/1.1 200 OK", text);
+            Assert.Contains("Content-Type: text/plain; charset=utf-8", text);
+            Assert.Contains("Content-Length: 11", text);
+            Assert.Contains("hello world", text);
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void Head_serves_headers_without_a_body()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("HEAD", "/hello.txt"));
+            Assert.Equal(HttpFileServeOutcome.Served, outcome);
+            var text = Encoding.ASCII.GetString(response);
+            Assert.StartsWith("HTTP/1.1 200 OK", text);
+            Assert.Contains("Content-Length: 11", text);
+            // the body is empty for HEAD: nothing after the blank line
+            Assert.EndsWith("\r\n\r\n", text);
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void Get_on_a_directory_serves_index_html_when_present()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/sub/"));
+            Assert.Equal(HttpFileServeOutcome.Served, outcome);
+            var text = Encoding.UTF8.GetString(response);
+            Assert.Contains("sub index", text);
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void Get_on_a_directory_without_index_renders_a_listing()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/"));
+            Assert.Equal(HttpFileServeOutcome.Served, outcome);
+            var text = Encoding.UTF8.GetString(response);
+            Assert.Contains("hello.txt", text);
+            Assert.Contains("Index of", text);
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void Listing_disabled_returns_403_for_a_bare_directory()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            var noList = o with { AllowDirectoryListing = false };
+            var (_, outcome) = HttpFileServerReceiver.Serve(noList, root, Req("GET", "/"));
+            Assert.Equal(HttpFileServeOutcome.Forbidden, outcome);
+            // but index.html is still served when present
+            var (_, ok) = HttpFileServerReceiver.Serve(noList, root, Req("GET", "/sub/"));
+            Assert.Equal(HttpFileServeOutcome.Served, ok);
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void Missing_file_is_404()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/nope.txt"));
+            Assert.Equal(HttpFileServeOutcome.NotFound, outcome);
+            Assert.StartsWith("HTTP/1.1 404 Not Found", Encoding.ASCII.GetString(response));
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void Traversal_above_the_root_is_403()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/../../etc/passwd"));
+            Assert.Equal(HttpFileServeOutcome.Forbidden, outcome);
+            Assert.StartsWith("HTTP/1.1 403 Forbidden", Encoding.ASCII.GetString(response));
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void Non_get_methods_are_405_with_an_allow_header()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("POST", "/hello.txt"));
+            Assert.Equal(HttpFileServeOutcome.MethodNotAllowed, outcome);
+            var text = Encoding.ASCII.GetString(response);
+            Assert.StartsWith("HTTP/1.1 405 Method Not Allowed", text);
+            Assert.Contains("Allow: GET, HEAD", text);
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+}
+
+/// <summary>The file server listener over loopback: serving, counting, and releasing the port.</summary>
+public class NetToolsHttpFileServerReceiverTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static HttpServerListenOptions Loopback(int capacity = 1000) => new() { Address = IPAddress.Loopback, Port = 0, QueueCapacity = capacity };
-
-    private static async Task<List<HttpRequestReceived>> Take(HttpServerReceiver r, int count)
-    {
-        var list = new List<HttpRequestReceived>();
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        cts.CancelAfter(TimeSpan.FromSeconds(5));
-        while (list.Count < count) list.Add(await r.Requests.ReadAsync(cts.Token));
-        return list;
-    }
-
-    private static async Task SendAsync(HttpServerReceiver r, string request)
+    private static async Task<string> GetAsync(int port, string path)
     {
         using var tcp = new TcpClient();
-        await tcp.ConnectAsync(IPAddress.Loopback, r.Port, Ct);
+        await tcp.ConnectAsync(IPAddress.Loopback, port, Ct);
         var s = tcp.GetStream();
-        await s.WriteAsync(Encoding.UTF8.GetBytes(request), Ct);
-    }
-
-    [Fact]
-    public async Task Get_and_post_arrive_parsed_with_client_and_body()
-    {
-        await using var r = HttpServerReceiver.Start(Loopback());
-        await SendAsync(r, "GET /one HTTP/1.1\r\nHost: a\r\n\r\n");
-        await SendAsync(r, "POST /two HTTP/1.1\r\nHost: a\r\nContent-Length: 4\r\n\r\nbody");
-        var got = await Take(r, 2);
-        Assert.Contains(got, q => q is { Method: "GET", Target: "/one", Client: "127.0.0.1", Version: "HTTP/1.1" });
-        Assert.Contains(got, q => q is { Method: "POST", Target: "/two", HasBody: true } && q.BodyText == "body");
-        Assert.Equal(2, r.Stats.Received);
-    }
-
-    [Fact]
-    public async Task Full_queue_drops_and_counts_instead_of_growing()
-    {
-        await using var r = HttpServerReceiver.Start(Loopback(capacity: 5));
-        for (var i = 0; i < 20; i++) await SendAsync(r, $"GET /{i} HTTP/1.1\r\nHost: a\r\n\r\n");
+        await s.WriteAsync(Encoding.UTF8.GetBytes($"GET {path} HTTP/1.1\r\nHost: a\r\n\r\n"), Ct);
+        using var ms = new MemoryStream();
+        var buf = new byte[8192];
         var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (r.Stats.Received < 20 && DateTime.UtcNow < deadline) await Task.Delay(20, Ct);
-        Assert.Equal(20, r.Stats.Received);
-        Assert.Equal(15, r.Stats.Dropped);
-        Assert.Equal(5, r.Requests.Count);
+        while (DateTime.UtcNow < deadline)
+        {
+            var n = await s.ReadAsync(buf, Ct);
+            if (n == 0) break;
+            ms.Write(buf, 0, n);
+            if (ms.Length > 0 && Encoding.ASCII.GetString(ms.ToArray()).Contains("\r\n\r\n", StringComparison.Ordinal))
+            {
+                // read a little more to capture the body up to Content-Length
+                await Task.Delay(30, Ct);
+                break;
+            }
+        }
+
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    [Fact]
+    public async Task Get_serves_a_file_over_loopback()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ipmaster-http-loop-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, "hi.txt"), "loopback body");
+        try
+        {
+            await using var r = HttpFileServerReceiver.Start(new HttpFileServerOptions { RootDirectory = root, Port = 0, LoopbackOnly = true });
+            var resp = await GetAsync(r.Port, "/hi.txt");
+            Assert.StartsWith("HTTP/1.1 200 OK", resp);
+            Assert.Contains("loopback body", resp);
+            Assert.Equal(1, r.Stats.Served);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
     }
 
     [Fact]
     public async Task Stop_releases_the_port_immediately()
     {
-        var r = HttpServerReceiver.Start(Loopback());
-        var p = r.Port;
-        using var tcp = new TcpClient();
-        await tcp.ConnectAsync(IPAddress.Loopback, p, Ct); // an open connection must not keep the port
-        await r.DisposeAsync();
-        await using var again = HttpServerReceiver.Start(new HttpServerListenOptions { Address = IPAddress.Loopback, Port = p });
-        Assert.Equal(p, again.Port);
+        var root = Path.Combine(Path.GetTempPath(), "ipmaster-http-loop2-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var r = HttpFileServerReceiver.Start(new HttpFileServerOptions { RootDirectory = root, Port = 0, LoopbackOnly = true });
+            var p = r.Port;
+            await r.DisposeAsync();
+            await using var again = HttpFileServerReceiver.Start(new HttpFileServerOptions { RootDirectory = root, Port = p, LoopbackOnly = true });
+            Assert.Equal(p, again.Port);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+        }
     }
 
     [Fact]
     public async Task Port_in_use_fails_with_nothing_left_bound()
     {
-        var blocker = new TcpListener(IPAddress.Loopback, 0);
-        blocker.Start();
-        var port = ((IPEndPoint)blocker.LocalEndpoint).Port;
-        var ex = Assert.Throws<SocketException>(() => HttpServerReceiver.Start(new HttpServerListenOptions { Address = IPAddress.Loopback, Port = port }));
-        Assert.Equal(SocketError.AddressAlreadyInUse, ex.SocketErrorCode);
-        blocker.Stop();
-        await using var ok = HttpServerReceiver.Start(new HttpServerListenOptions { Address = IPAddress.Loopback, Port = port }); // not left bound
-        Assert.Equal(port, ok.Port);
-    }
-
-    [Fact]
-    public async Task Connections_beyond_the_limit_are_rejected()
-    {
-        await using var r = HttpServerReceiver.Start(Loopback() with { MaxConnections = 2 });
-        var clients = new List<TcpClient>();
+        var root = Path.Combine(Path.GetTempPath(), "ipmaster-http-loop3-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
         try
         {
-            for (var i = 0; i < 4; i++)
-            {
-                var c = new TcpClient();
-                await c.ConnectAsync(IPAddress.Loopback, r.Port, Ct);
-                clients.Add(c);
-            }
-
-            var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (r.Stats.RejectedConnections < 2 && DateTime.UtcNow < deadline) await Task.Delay(20, Ct);
-            Assert.Equal(2, r.Stats.RejectedConnections);
-            Assert.Equal(2, r.Stats.Connections);
+            var blocker = new TcpListener(IPAddress.Loopback, 0);
+            blocker.Start();
+            var port = ((IPEndPoint)blocker.LocalEndpoint).Port;
+            var ex = Assert.Throws<SocketException>(() => HttpFileServerReceiver.Start(new HttpFileServerOptions { RootDirectory = root, Port = port, LoopbackOnly = true }));
+            Assert.Equal(SocketError.AddressAlreadyInUse, ex.SocketErrorCode);
+            blocker.Stop();
+            await using var ok = HttpFileServerReceiver.Start(new HttpFileServerOptions { RootDirectory = root, Port = port, LoopbackOnly = true });
+            Assert.Equal(port, ok.Port);
         }
         finally
         {
-            clients.ForEach(c => c.Dispose());
+            if (Directory.Exists(root)) Directory.Delete(root, true);
         }
     }
 }

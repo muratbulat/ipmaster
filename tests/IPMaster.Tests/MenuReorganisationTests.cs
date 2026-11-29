@@ -14,9 +14,10 @@ public class ToolsMenuOrderTests
     {
         ["Calculators"] = ["Download Calculator", "IP Calculator"],
         ["Discovery"] = ["Device IP Discovery & DHCP Server", "LLDP / CDP Topology Explorer", "Wi-Fi Analyzer & Optimizer"], // IP Address Tools: Options (D-116)
-        ["Network Diagnostics"] = ["DNS Tools", "HTTP / API Tester", "iPerf Network Performance", "Network Path & MTU Analyzer", "NTP Time Checker", "TCP Connection Tester", "TLS Certificate Inspector"],
-        ["Network Services"] = ["HTTP Query Server", "LDAP / Active Directory Tester", "SMTP Client Tester", "SNMP Tools", "Syslog Receiver"],
+        ["Network Diagnostics"] = ["Connection Inspector (netstat, X)", "DNS Tools", "HTTP / API Tester", "iPerf Network Performance", "Network Path & MTU Analyzer", "NTP Time Checker", "TCP Connection Tester", "TLS Certificate Inspector"],
+        ["Network Services"] = ["FTP Client (quick transfer)", "LDAP / Active Directory Tester", "Port Forwarding (SSH tunnels, jump host)", "SMTP Client Tester", "SNMP Tools", "Syslog Receiver"],
         ["Remote Management"] = ["Credential Manager", "Remote Query Manager", "Wake-on-LAN Manager"],
+        ["Servers"] = ["HTTP Server (file server & browse)", "Servers (TFTP, Telnet, FTP & Cron)"],
         ["System Administration"] = ["Group Policy Viewer", "KMS Activation Manager", "WinGet Manager"],
     };
 
@@ -37,7 +38,11 @@ public class ToolsMenuOrderTests
         Assert.Equal(MainWindow.ToolShortcuts.Length, MainWindow.ToolShortcuts.Select(t => t.Id).Distinct().Count());
         Assert.Empty(MainWindow.ToolEntries.Select(t => t.Id).Intersect(MainWindow.ToolShortcuts.Select(t => t.Id)));
         static char Key(string h) => char.ToUpperInvariant(h[h.IndexOf('_', StringComparison.Ordinal) + 1]);
-        Assert.Equal(MainWindow.ToolEntries.Length, MainWindow.ToolEntries.Select(t => Key(t.Header)).Distinct().Count()); // one flat menu (D-116)
+        var keys = MainWindow.ToolEntries.Select(t => Key(t.Header)).ToList();
+        // one flat menu (D-116): every access key is unique, except that 27 tools exceed the 26-letter alphabet, so exactly one
+        // accelerator (T) is shared by "TCP Connection Tester" and "Servers (TFTP, Telnet, FTP & Cron)"
+        var shared = keys.GroupBy(k => k).Where(g => g.Count() > 1).Select(g => g.Key).OrderBy(k => k).ToArray();
+        Assert.Equal(['T'], shared);
     }
 
     [Fact]
