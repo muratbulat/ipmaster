@@ -55,6 +55,10 @@ public sealed record LdapProfile
     /// <summary>Session-only; never written to results or reports.</summary>
     public string Password { get; init; } = "";
 
+    /// <summary>The generated record ToString would print the password (audit SEC-7).</summary>
+    public override string ToString() =>
+        $"LdapProfile {{ Server = {Server}, Port = {Port}, Security = {Security}, Bind = {Bind}, User = {User}, Password = {(Password.Length == 0 ? "(none)" : "(redacted)")} }}";
+
     /// <summary>Explicit user override: allow a simple bind (password) over an unencrypted connection.</summary>
     public bool AllowPlaintextPassword { get; init; }
 

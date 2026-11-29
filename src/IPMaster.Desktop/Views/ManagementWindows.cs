@@ -27,8 +27,43 @@ internal static class Ui
     {
         var b = new Button { Content = text };
         if (accent) b.Classes.Add("accent");
-        b.Click += async (_, _) => await action();
+        b.Click += async (_, _) => await Guarded(action, ex => TopLevel.GetTopLevel(b) is Window { IsVisible: true } owner
+            ? Dialogs.MessageAsync(owner, "Action failed", $"{text} failed: {ex.Message}", confirm: false)
+            : Task.CompletedTask); // a closed window cannot own a dialog
         return b;
+    }
+
+    /// <summary>
+    /// Whether a busy tool window may refuse a close. Only the user closing that window itself: an owned window's veto also
+    /// keeps its owner open (Avalonia), and the main window runs each tool's cleanup as a shutdown hook before closing (audit RT-5).
+    /// </summary>
+    internal static bool VetoesOwnClose(WindowClosingEventArgs e, bool busy) => busy && e.CloseReason == WindowCloseReason.WindowClosing;
+
+    /// <summary>
+    /// Runs a button action from an async-void Click handler: an exception escaping there ends the process (audit
+    /// 2026-11-29, RT-2). A cancelled action is not an error; a timeout and any other failure go to <paramref name="report"/>,
+    /// and a failing report is only traced, so nothing escapes.
+    /// </summary>
+    internal static async Task Guarded(Func<Task> action, Func<Exception, Task> report)
+    {
+        try
+        {
+            await action();
+        }
+        catch (OperationCanceledException ex) when (ex.InnerException is not TimeoutException)
+        {
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                await report(ex);
+            }
+            catch (Exception reportFault)
+            {
+                System.Diagnostics.Trace.TraceError($"Action failed ({ex.Message}) and could not be reported: {reportFault.Message}");
+            }
+        }
     }
 
     /// <summary>A row of controls that wraps onto the next line when the window is narrow, so no action is cut off (D-098).</summary>
@@ -158,7 +193,7 @@ internal sealed class DiscoveryWindow : Window
         scan = Ui.Button("Scan Devices", ScanAsync, accent: true);
         var open = Ui.Button("Open", () =>
         {
-            if (grid.SelectedItem is Row r && r.Url.Length > 0) status.Text = Shell.OpenUrl(r.Url).Message;
+            if (grid.SelectedItem is Row r && r.Url.Length > 0) status.Text = Shell.OpenDeviceUrl(r.Url).Message;
             return Task.CompletedTask;
         });
         var props = Ui.Button("Properties", async () =>
@@ -170,7 +205,7 @@ internal sealed class DiscoveryWindow : Window
             (grid.SelectedItems.Count > 0 ? grid.SelectedItems.OfType<Row>() : (grid.ItemsSource as IEnumerable<Row>) ?? []).Select(r => $"{r.Type}\t{r.Name}\t{r.Ip}\t{r.Url}"))));
         grid.DoubleTapped += (_, _) =>
         {
-            if (grid.SelectedItem is Row r && r.Url.Length > 0) status.Text = Shell.OpenUrl(r.Url).Message;
+            if (grid.SelectedItem is Row r && r.Url.Length > 0) status.Text = Shell.OpenDeviceUrl(r.Url).Message;
         };
         var top = onvif ? Ui.Row(scan, new TextBlock { Text = "Credentials (optional):", VerticalAlignment = VerticalAlignment.Center }, user, pass) : Ui.Row(scan);
         Content = Ui.Layout(top, grid, Ui.Row(open, props, copy, status));

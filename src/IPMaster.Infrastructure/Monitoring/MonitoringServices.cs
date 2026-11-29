@@ -195,9 +195,11 @@ public sealed partial class NotificationDispatcher(ISecretSource secrets)
         {
             try
             {
-                await PostWebhookAsync(new Uri(a.WebhookUrl), Payload(e, columns, format), ct).ConfigureAwait(false);
+                // stored vault-protected (audit SEC-8); an older plain URL passes through Reveal unchanged
+                await PostWebhookAsync(new Uri(secrets.Reveal(a.WebhookUrl)), Payload(e, columns, format), ct).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is HttpRequestException or UriFormatException or TaskCanceledException or InvalidOperationException)
+            catch (Exception ex) when (ex is HttpRequestException or UriFormatException or TaskCanceledException or InvalidOperationException
+                                           or System.Security.Cryptography.CryptographicException or FormatException)
             {
                 errors.Add("Webhook: " + ex.Message);
             }

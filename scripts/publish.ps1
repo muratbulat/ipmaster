@@ -25,6 +25,7 @@
   Refuses to replace a release folder that holds settings or history written by running the portable build there,
   unless -DiscardUserData is given. User data is never packaged.
 #>
+#Requires -Version 7.0
 param(
     [string[]] $Runtimes = @('win-x64', 'win-arm64'),
     [switch] $All,

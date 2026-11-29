@@ -156,6 +156,27 @@ public class ScanAndMonitoringWorkflowTests
     });
 
     [Fact]
+    public Task A_failing_or_hanging_shutdown_hook_is_reported_and_shutdown_still_finishes() => HeadlessUi.RunAsync(async () =>
+    {
+        // audit RT-3: a throwing hook used to escape ShutdownAsync and leave the main window disabled for good
+        var vm = NewVm(new FakeIcmp());
+        vm.ShutdownStepTimeout = TimeSpan.FromMilliseconds(200);
+        var later = false;
+        vm.AddShutdownHook(() => throw new InvalidOperationException("adapter gone"));
+        vm.AddShutdownHook(() => new TaskCompletionSource<string?>().Task); // never ends
+        vm.AddShutdownHook(() =>
+        {
+            later = true;
+            return Task.FromResult<string?>(null);
+        });
+        var error = await vm.ShutdownAsync(null).WaitAsync(Cap);
+        Assert.NotNull(error);
+        Assert.Contains("adapter gone", error, StringComparison.Ordinal);
+        Assert.Contains("did not finish", error, StringComparison.Ordinal);
+        Assert.True(later); // the hooks after the failing ones still ran
+    });
+
+    [Fact]
     public Task A_stopped_scan_is_not_shown_as_completed() => HeadlessUi.RunAsync(async () =>
     {
         var icmp = new FakeIcmp { SilentDelay = TimeSpan.FromSeconds(1) }; // every address waits: the scan is still running when stopped

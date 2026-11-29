@@ -409,6 +409,33 @@ public class BackgroundScanTests
         Assert.Contains("Round 2 completed", log, StringComparison.Ordinal);
         Assert.Contains("Background scanning stopped.", log, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Cli_live_exits_when_the_background_loop_ends_by_itself()
+    {
+        // Audit 2026-11-29 (RT-1): a range that cannot be planned ends the loop at once; /live used to wait for Ctrl+C forever.
+        var dir = Directory.CreateTempSubdirectory("ipm-live-").FullName;
+        var services = new ServiceCollection().AddIPMaster(dir);
+        services.AddSingleton(new ScanProbes(new FakeIcmp(), new FakeArp(), new FakeDns()));
+        services.AddSingleton<INetworkAdapterProvider>(new FakeAdapters());
+        var err = new StringWriter();
+        using var cts = new CancellationTokenSource();
+        await using (var sp = services.BuildServiceProvider())
+        {
+            var run = new CliApp(sp, new StringWriter(), err).RunAsync(["/live", "/range:2001:db8::/64"], cts.Token);
+            try
+            {
+                Assert.Equal(ExitCodes.ScanFailed, await run.WaitAsync(TimeSpan.FromSeconds(30)));
+            }
+            finally
+            {
+                await cts.CancelAsync(); // never leave a /live session running if the assert fails
+            }
+        }
+
+        Assert.Contains("Background round not started", err.ToString(), StringComparison.Ordinal);
+        Directory.Delete(dir, recursive: true);
+    }
 }
 
 public class DuplicateMacChangeTests

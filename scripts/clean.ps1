@@ -10,6 +10,7 @@
   ./scripts/clean.ps1 -WhatIf       # show what would be removed
   ./scripts/clean.ps1
 #>
+#Requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess)]
 param([switch] $DiscardUserData)
 $ErrorActionPreference = 'Stop'

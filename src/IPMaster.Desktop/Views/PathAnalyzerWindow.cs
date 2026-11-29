@@ -78,9 +78,9 @@ internal sealed class PathAnalyzerWindow : Window
             {
                 return (await Dns.GetHostAddressesAsync(name, ct)).OrderBy(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1).FirstOrDefault();
             }
-            catch (System.Net.Sockets.SocketException)
+            catch (Exception ex) when (ex is System.Net.Sockets.SocketException or ArgumentException or OperationCanceledException)
             {
-                return null;
+                return null; // not found, an invalid name, or Stop pressed while resolving
             }
         }
 
@@ -122,7 +122,7 @@ internal sealed class PathAnalyzerWindow : Window
             var destination = await Resolve(name, ct);
             if (destination is null)
             {
-                status.Text = $"Host not found: '{name}'. Check the name.";
+                status.Text = ct.IsCancellationRequested ? "Stopped." : $"Host not found: '{name}'. Check the name.";
                 _stop = null;
                 cts.Dispose();
                 start.IsEnabled = true;

@@ -161,6 +161,12 @@ public partial class MainWindow
     private async Task MapDriveAsync(ResultRow share)
     {
         if (Vm is null || !await ConfirmReachableAsync(share.Node)) return;
+        if (!Shell.IsSafeShareName(share.Share!.Name))
+        {
+            await ShowMessageAsync("Map Network Drive", $"Not mapped: the share name '{share.Share.Name}' contains characters Windows does not allow in share names.");
+            return;
+        }
+
         var letters = Shell.FreeDriveLetters();
         if (letters.Count == 0)
         {

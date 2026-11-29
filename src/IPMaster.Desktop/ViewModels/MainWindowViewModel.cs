@@ -863,6 +863,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
         return settings with { Scan = ScanSecrets.Protect(settings.Scan, Vault) };
     }
 
+    /// <summary>Background event actions for the Events dialog: webhook URLs revealed for editing (audit SEC-8).</summary>
+    public Core.Monitoring.BackgroundSettings BackgroundForEditing() => ScanSecrets.RevealWebhooks(Settings.Background, Vault);
+
+    /// <summary>Saves the Events dialog: webhook URLs vault-protected like the SNMP communities; without a possible key they stay as typed.</summary>
+    public async Task SaveBackgroundAsync(Core.Monitoring.BackgroundSettings background)
+    {
+        var settings = Settings with { Background = ScanSecrets.KeepUnreadableWebhooks(background, Settings.Background, Vault) };
+        try
+        {
+            if (!Vault.CanReveal) settings = Vault.EnsureKey(settings);
+        }
+        catch (InvalidOperationException)
+        {
+            // no OS key store and no master password: nothing to protect with
+        }
+
+        Settings = settings with { Background = ScanSecrets.ProtectWebhooks(settings.Background, Vault) };
+        await PersistAsync();
+        MenusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Settings for the Options dialog: secrets revealed for editing.</summary>
     public AppSettings SettingsForEditing() => Settings with { Scan = ScanSecrets.Reveal(Settings.Scan, Vault) };
 
@@ -1014,6 +1035,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
         }
     }
 
+    /// <summary>How long each shutdown step (background scanning, monitoring, one tool window's cleanup) may take (audit RT-3).</summary>
+    public TimeSpan ShutdownStepTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
     /// <summary>
     /// Stops the scan, background scanning and monitoring and waits for them, then saves settings and the auto-save
     /// results file. Returns why saving failed, or null (D-086). No new scan or background session starts afterwards.
@@ -1032,13 +1056,28 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
         }
 
         _timer.Stop();
-        if (_ops is not null) await _ops.StopAsync();
-        if (_monitor is not null) await _monitor.StopAsync();
         var hookErrors = new List<string>();
-        foreach (var hook in _shutdownHooks.ToList())
+        // Each step is guarded and time-bounded: one that throws or hangs is reported and the rest still run (audit RT-3).
+        async Task Step(string what, Func<Task<string?>> step)
         {
-            if (await hook() is { Length: > 0 } e) hookErrors.Add(e); // e.g. a temporary adapter address that could not be removed
+            try
+            {
+                if (await step().WaitAsync(ShutdownStepTimeout) is { Length: > 0 } e) hookErrors.Add(e); // e.g. a temporary adapter address that could not be removed
+            }
+            catch (TimeoutException)
+            {
+                // it keeps running: closing now may cut it short (e.g. unsaved history), so the close dialog lets the user wait
+                hookErrors.Add($"{what} did not finish within {ShutdownStepTimeout.TotalSeconds:0.#} s and is still running. Closing now may cut it short; choose No and close again later to wait.");
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                hookErrors.Add($"{what} failed: {ex.Message}");
+            }
         }
+
+        if (_ops is not null) await Step("Stopping background scanning", async () => { await _ops.StopAsync(); return null; });
+        if (_monitor is not null) await Step("Stopping monitoring", async () => { await _monitor.StopAsync(); return null; });
+        foreach (var hook in _shutdownHooks.ToList()) await Step("A tool window's cleanup", hook);
         Settings = Settings with { Ranges = Ranges.Where(r => r.Target.Trim().Length > 0).Select(r => r.ToModel()).ToList() };
         if (layout is not null) Settings = Settings with { View = Settings.View with { Columns = layout } };
         var hookText = hookErrors.Count > 0 ? string.Join('\n', hookErrors) : null;

@@ -100,7 +100,7 @@ public partial class MainWindow
     private async void OnBackgroundEvents(object? sender, RoutedEventArgs e)
     {
         if (Vm is null) return;
-        if (await ContinuousDialogs.EventsAsync(this, Vm, Vm.Settings.Background) is { } b) await Vm.UpdateSettingsAsync(s => s with { Background = b });
+        if (await ContinuousDialogs.EventsAsync(this, Vm, Vm.BackgroundForEditing()) is { } b) await Vm.SaveBackgroundAsync(b); // webhook URLs protected (SEC-8)
     }
 
     private async void OnFileOutput(object? sender, RoutedEventArgs e)

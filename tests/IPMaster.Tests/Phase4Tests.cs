@@ -368,7 +368,11 @@ public class VaultTests
         var viaStdin = await Run(["/mpass:-", "/wakeall"], "pw-123456");
         Assert.Equal(ExitCodes.Targets, viaStdin.Code); // unlocked; the WOL list is just empty
         Assert.DoesNotContain("pw-123456", viaStdin.Err, StringComparison.Ordinal);
-        Assert.Equal(ExitCodes.Targets, (await Run(["/mpass:pw-123456", "/wakeall"])).Code);
+        Assert.DoesNotContain("visible to other", viaStdin.Err, StringComparison.Ordinal); // stdin is the safe form
+        var inline = await Run(["/mpass:pw-123456", "/wakeall"]);
+        Assert.Equal(ExitCodes.Targets, inline.Code);
+        Assert.Contains("warning: /mpass:<password> is visible to other", inline.Err, StringComparison.Ordinal); // audit SEC-9
+        Assert.DoesNotContain("pw-123456", inline.Err, StringComparison.Ordinal);
     }
 }
 

@@ -197,8 +197,22 @@ public static class CommandTemplate
         {
             if (token is null)
             {
-                sb.Append(literal.Replace("%0", ip, StringComparison.Ordinal).Replace("%1", BatchFile.SafeArgument(hostName), StringComparison.Ordinal)
-                    .Replace("%2", BatchFile.SafeArgument(mac), StringComparison.Ordinal)); // device-supplied (review C-07)
+                // one pass: device text is never re-scanned for %n; each value stays one argument (review C-07, audit N-3)
+                for (var i = 0; i < literal.Length; i++)
+                {
+                    if (literal[i] == '%' && i + 1 < literal.Length && literal[i + 1] is '0' or '1' or '2')
+                    {
+                        var quoted = BatchFile.InsideQuotes(sb);
+                        var closes = i + 2 < literal.Length && literal[i + 2] == '"';
+                        sb.Append(literal[i + 1] switch { '0' => ip, '1' => BatchFile.Argument(hostName, quoted, closes), _ => BatchFile.Argument(mac, quoted, closes) });
+                        i++;
+                    }
+                    else
+                    {
+                        sb.Append(literal[i]);
+                    }
+                }
+
                 continue;
             }
 
@@ -329,6 +343,44 @@ public static class BatchFile
     /// expands. The template itself is the user's and is left as written (review C-07).
     /// </summary>
     public static string Safe(string? value) => SafeArgument(value).Replace("%", "%%", StringComparison.Ordinal);
+
+    /// <summary>
+    /// A device value for a launched command line: <see cref="SafeArgument"/>, and quoted when the template leaves it unquoted
+    /// and it holds whitespace, so a host name like <c>x --config=\\evil\s</c> stays one argument (audit N-3). Trailing
+    /// backslashes are doubled before a closing quote (the added one, or the template's when <paramref name="followedByQuote"/>),
+    /// so they cannot escape it; elsewhere backslashes are literal and stay as they are.
+    /// </summary>
+    public static string Argument(string? value, bool insideQuotes, bool followedByQuote = false)
+    {
+        var safe = SafeArgument(value);
+        var trailing = new string('\\', safe.Length - safe.TrimEnd('\\').Length);
+        if (insideQuotes) return followedByQuote ? safe + trailing : safe;
+        return safe.Any(char.IsWhiteSpace) ? "\"" + safe + trailing + "\"" : safe;
+    }
+
+    /// <summary>
+    /// True when the text so far has an open double quote (the next character is inside a quoted argument). An escaped
+    /// <c>\"</c> (odd number of backslashes before it) is a literal quote and does not count.
+    /// </summary>
+    public static bool InsideQuotes(StringBuilder text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var open = false;
+        var backslashes = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\\')
+            {
+                backslashes++;
+                continue;
+            }
+
+            if (text[i] == '"' && backslashes % 2 == 0) open = !open;
+            backslashes = 0;
+        }
+
+        return open;
+    }
 
     /// <summary>The same for a launched command line (no cmd.exe variable expansion): device text cannot close the
     /// template's quotes, chain a command or start a new line.</summary>

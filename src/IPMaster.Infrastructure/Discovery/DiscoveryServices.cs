@@ -352,6 +352,16 @@ public sealed class WsdDiscovery
 /// information and the first profile's RTSP stream URI (WS-UsernameToken digest when credentials are given).</summary>
 public sealed class OnvifDiscovery
 {
+    /// <summary>True when <paramref name="target"/> is an IP literal of the device that answered the probe (IPv4-mapped forms equal).</summary>
+    public static bool IsResponder(Uri target, System.Net.IPAddress responder)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(responder);
+        if (!System.Net.IPAddress.TryParse(target.Host.Trim('[', ']'), out var host)) return false; // a name could point anywhere
+        static System.Net.IPAddress Plain(System.Net.IPAddress a) => a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a;
+        return Plain(host).Equals(Plain(responder)) || (host.IsIPv6LinkLocal && responder.IsIPv6LinkLocal && host.GetAddressBytes().AsSpan().SequenceEqual(responder.GetAddressBytes()));
+    }
+
     public async Task<IReadOnlyList<DiscoveredDevice>> DiscoverAsync(string? user, string? password, TimeSpan duration, CancellationToken ct)
     {
         var matches = await WsdDiscovery.ProbeAsync("dn:NetworkVideoTransmitter", duration, ct).ConfigureAwait(false);
@@ -362,10 +372,19 @@ public sealed class OnvifDiscovery
             var scopes = WsDiscovery.OnvifScopes(m.Match.Scopes);
             var details = new Dictionary<string, string>(scopes.ToDictionary(p => "Scope " + p.Key, p => p.Value)) { ["XAddrs"] = string.Join(" ", m.Match.XAddrs) };
             string manufacturer = "", model = scopes.GetValueOrDefault("hardware") ?? "", firmware = "", serial = "", stream = "";
-            var xaddr = m.Match.XAddrs.FirstOrDefault(u => u.Scheme is "http" or "https");
+            // the responder's own address first; credentials go only to the host that answered the probe (audit SEC-2)
+            var xaddr = m.Match.XAddrs.Where(u => u.Scheme is "http" or "https").OrderByDescending(u => IsResponder(u, m.From)).FirstOrDefault();
             if (xaddr is not null)
             {
-                var info = await CallAsync(http, xaddr, OnvifSoap.GetDeviceInformation, user, password, t).ConfigureAwait(false);
+                (string? User, string? Password) For(Uri target)
+                {
+                    if (IsResponder(target, m.From)) return (user, password);
+                    if (!string.IsNullOrEmpty(user)) details["Credentials"] = $"not sent to {target.Host}: it is not the device that answered ({m.From})";
+                    return (null, null);
+                }
+
+                var (du, dp) = For(xaddr);
+                var info = await CallAsync(http, xaddr, OnvifSoap.GetDeviceInformation, du, dp, t).ConfigureAwait(false);
                 if (info.Doc is { } d)
                 {
                     manufacturer = OnvifSoap.Value(d, "Manufacturer") ?? "";
@@ -378,12 +397,13 @@ public sealed class OnvifDiscovery
                     details["Device information"] = "authentication required";
                 }
 
-                var caps = await CallAsync(http, xaddr, OnvifSoap.GetCapabilities, user, password, t).ConfigureAwait(false);
-                var media = caps.Doc is { } c && OnvifSoap.MediaXAddr(c) is { } mx && Uri.TryCreate(mx, UriKind.Absolute, out var mu) ? mu : xaddr;
-                var profiles = await CallAsync(http, media, OnvifSoap.GetProfiles, user, password, t).ConfigureAwait(false);
+                var caps = await CallAsync(http, xaddr, OnvifSoap.GetCapabilities, du, dp, t).ConfigureAwait(false);
+                var media = caps.Doc is { } c && OnvifSoap.MediaXAddr(c) is { } mx && Uri.TryCreate(mx, UriKind.Absolute, out var mu) && mu.Scheme is "http" or "https" ? mu : xaddr;
+                var (mu2, mp2) = For(media); // the media address comes from the device's reply: same rule
+                var profiles = await CallAsync(http, media, OnvifSoap.GetProfiles, mu2, mp2, t).ConfigureAwait(false);
                 if (profiles.Doc is { } p && OnvifSoap.FirstProfileToken(p) is { } token)
                 {
-                    var uri = await CallAsync(http, media, OnvifSoap.GetStreamUri(token), user, password, t).ConfigureAwait(false);
+                    var uri = await CallAsync(http, media, OnvifSoap.GetStreamUri(token), mu2, mp2, t).ConfigureAwait(false);
                     stream = uri.Doc is { } u ? OnvifSoap.Value(u, "Uri") ?? "" : "";
                 }
                 else if (profiles.Auth)

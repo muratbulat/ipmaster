@@ -76,7 +76,12 @@ public static class ServiceRegistration
         services.AddSingleton<Tools.IIperfService, Tools.IperfService>();
         services.AddSingleton(sp => Tools.ExternalToolEnvironment.System(sp.GetRequiredService<Discovery.PcapLibrary>()));
         services.AddSingleton<Tools.ExternalToolDetector>();
-        services.AddSingleton<Tools.ExternalToolInstaller>();
+        services.AddSingleton(sp =>
+        {
+            var winget = sp.GetRequiredService<Tools.IWinGetService>();
+            var installer = new Tools.ExternalToolInstaller(winget, sp.GetRequiredService<Tools.ExternalToolEnvironment>());
+            return winget is Tools.WinGetService service ? installer.ShareGateWith(service) : installer; // one install at a time across both
+        });
         services.AddSingleton<Monitoring.ContinuousOperations>();
         services.AddSingleton(sp => new Core.Monitoring.LiveMonitor(sp.GetRequiredService<IIcmpProbe>(), sp.GetRequiredService<TimeProvider>()));
         return services;

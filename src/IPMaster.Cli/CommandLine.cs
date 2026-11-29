@@ -67,6 +67,9 @@ public sealed class CommandLineOptions
 
     public List<string> Errors { get; } = [];
 
+    /// <summary>How many of <see cref="Errors"/> are unparsable targets (exit code 2 when they are the only errors).</summary>
+    public int TargetErrorCount { get; set; }
+
     /// <summary>Redacted echo of the command line for logs (D-008: secrets never printed).</summary>
     public List<string> Redacted { get; } = [];
 }
@@ -228,7 +231,11 @@ public static class CommandLineParser
             var octet = part.EndsWith("#N", StringComparison.OrdinalIgnoreCase);
             var text = octet ? part[..^2] : part;
             if (TargetParser.TryParse(text, octet, out var spec, out var error)) o.Ranges.Add(spec);
-            else o.Errors.Add($"/range: {error}");
+            else
+            {
+                o.Errors.Add($"/range: {error}");
+                o.TargetErrorCount++;
+            }
         }
     }
 

@@ -64,8 +64,19 @@ public partial class MainWindow : Window, IDialogs
             if (_closing) return;
             _closing = true;
             IsEnabled = false;
-            var error = await Vm.ShutdownAsync(CurrentLayout());
-            IsEnabled = true;
+            string? error;
+            try
+            {
+                error = await Vm.ShutdownAsync(CurrentLayout());
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                error = "Shutting down failed: " + ex.Message; // never leave the window disabled and un-closable (audit RT-3)
+            }
+            finally
+            {
+                IsEnabled = true;
+            }
             if (error is not null && !await ConfirmAsync("Closing IPMaster", error + "\n\nClose anyway? Unsaved changes will be lost."))
             {
                 _closing = false; // stay open; the user can fix the cause and close again
@@ -588,6 +599,12 @@ public partial class MainWindow : Window, IDialogs
     private void OpenShare(ResultRow share)
     {
         if (!OperatingSystem.IsWindows()) return;
+        if (!Infrastructure.Management.Shell.IsSafeShareName(share.Share!.Name))
+        {
+            _ = ShowMessageAsync("Explore", $"Not opened: the share name '{share.Share.Name}' contains characters Windows does not allow in share names.");
+            return;
+        }
+
         try
         {
             Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { SharePath(share) }, UseShellExecute = false });

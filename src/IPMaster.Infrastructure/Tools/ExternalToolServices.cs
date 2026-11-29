@@ -87,8 +87,7 @@ public sealed class ExternalToolEnvironment
         return new() { Npcap = () => ReadNpcap(pcap) };
     }
 
-    public static IReadOnlyList<string> Split(string? path) =>
-        (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(d => d.Trim('"')).Where(d => d.Length > 0).ToList();
+    public static IReadOnlyList<string> Split(string? path) => Queries.ProcessRunner.PathDirectories(path); // relative entries dropped (SEC-6)
 
     private static async Task<ProcessResult?> RunVersionAsync(string path, IReadOnlyList<string> args, CancellationToken ct)
     {
@@ -295,6 +294,16 @@ public sealed class ExternalToolDetector(IIperfService iperf, IWinGetService win
         void Add(string path, string source)
         {
             if (candidates.Count < MaxCandidates && env.FileExists(path) && !candidates.Any(c => string.Equals(c.Path, path, StringComparison.OrdinalIgnoreCase))) candidates.Add((path, source));
+        }
+
+        // The copy reported must be the copy the feature runs (audit ETM-2): Nmap queries and the Python engine look on PATH
+        // before any known folder, taking the first PATH hit of each name in their name order (python3, python, py).
+        if (spec.Id is ExternalToolId.Nmap or ExternalToolId.Python)
+        {
+            foreach (var n in spec.Executables)
+            {
+                if (OnPath(spec with { Executables = [n] }, processPath).FirstOrDefault(env.FileExists) is { } first) Add(first, "PATH");
+            }
         }
 
         foreach (var p in env.KnownLocations(spec.Id)) Add(p, InDirectories(p, processPath) ? "PATH" : "Known location");
@@ -563,8 +572,22 @@ public sealed class ExternalToolInstaller(IWinGetService winget, ExternalToolEnv
 {
     private readonly VerifiedDownloader _downloader = downloader ?? new VerifiedDownloader();
     private volatile bool _running;
+    private int _installing; // 1 from the start of a download until InstallAsync returns: one install at a time, download included
 
-    public bool InstallerRunning => winget.InstallerRunning || _running;
+    public bool InstallerRunning => winget.InstallerRunning || OwnInstallRunning;
+
+    private bool OwnInstallRunning => _running || Volatile.Read(ref _installing) == 1;
+
+    /// <summary>True while this installer's own download or official installer runs (not a WinGet install it handed over).</summary>
+    public Func<bool> Gate => () => OwnInstallRunning;
+
+    /// <summary>Lets the WinGet service (WinGet Manager, package installs) see this installer's download and official installer.</summary>
+    public ExternalToolInstaller ShareGateWith(WinGetService service)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        service.OtherInstallerRunning = Gate;
+        return this;
+    }
 
     /// <summary>
     /// Chooses the route (read-only) so the confirmation can show the real version and source. <paramref name="current"/> is the
@@ -618,9 +641,28 @@ public sealed class ExternalToolInstaller(IWinGetService winget, ExternalToolEnv
         ArgumentNullException.ThrowIfNull(offer);
         ArgumentNullException.ThrowIfNull(progress);
         if (!offer.CanInstall) return new(false, offer.Problem);
-        if (offer.Package is not null) return ExternalTools.InterpretInstall(await winget.InstallAsync(offer.Package, acceptAgreements, progress, ct).ConfigureAwait(false));
-        if (InstallerRunning) return new(false, WinGet.StillRunning);
+        if (offer.Package is not null)
+        {
+            // WinGet's own gate covers this route; claiming ours too would make WinGet see "another installer" (review of D-120)
+            if (InstallerRunning) return new(false, WinGet.StillRunning);
+            return ExternalTools.InterpretInstall(await winget.InstallAsync(offer.Package, acceptAgreements, progress, ct).ConfigureAwait(false));
+        }
 
+        // check, then claim. Claiming first would make the shared gate see our own claim through winget.InstallerRunning.
+        // Residual (accepted, review of D-121): a WinGet start in the same microseconds between the two is not excluded.
+        if (InstallerRunning || Interlocked.CompareExchange(ref _installing, 1, 0) != 0) return new(false, WinGet.StillRunning);
+        try
+        {
+            return await DownloadAndInstallAsync(offer, progress, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            Volatile.Write(ref _installing, 0); // an installer still running after the wait is covered by _running
+        }
+    }
+
+    private async Task<ExternalInstallOutcome> DownloadAndInstallAsync(ExternalToolOffer offer, Action<string> progress, CancellationToken ct)
+    {
         var d = offer.Download!;
         var folder = d.RunsInstaller ? Path.Combine(env.ManagedDirectory, "downloads") : env.ManagedFolder(offer.Spec.Id);
         string file;

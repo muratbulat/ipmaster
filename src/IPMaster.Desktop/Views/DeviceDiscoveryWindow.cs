@@ -428,6 +428,15 @@ internal sealed class DeviceDiscoveryWindow : Window
         Closing += async (_, e) =>
         {
             if (_closingDone) return;
+            if (!Ui.VetoesOwnClose(e, busy: true))
+            {
+                // The app is closing. Owned windows are asked before the main window's Closing handler runs
+                // (OwnedWindowCloseTests), so the shutdown hook must stay: ShutdownAsync runs StopAllAsync next (DHCP server,
+                // temporary address). Only the UI timer stops here (RT-5, review of D-120).
+                timer.Stop();
+                return;
+            }
+
             e.Cancel = true;
             runner.Cancel();
             var problems = await StopAllAsync();

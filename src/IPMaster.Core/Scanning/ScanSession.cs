@@ -170,42 +170,83 @@ public sealed class ScanSession : IDisposable
     {
         var ct = _cts.Token;
         string? error = null;
+        var started = new List<Task>();
         try
         {
-            await WarmUpIPv6NeighborsAsync(ct).ConfigureAwait(false);
-            var producer = Task.Run(() => ProduceAsync(ct), CancellationToken.None);
-            var workers = new Task[_s.MaxConcurrency];
-            for (var i = 0; i < workers.Length; i++) workers[i] = Task.Run(() => LivenessWorkerAsync(ct), CancellationToken.None);
-            var enrichers = new Task[_s.EnrichmentConcurrency];
-            for (var i = 0; i < enrichers.Length; i++) enrichers[i] = Task.Run(() => EnrichmentWorkerAsync(ct), CancellationToken.None);
+            try
+            {
+                await WarmUpIPv6NeighborsAsync(ct).ConfigureAwait(false);
+                var producer = Task.Run(() => ProduceAsync(ct), CancellationToken.None);
+                started.Add(producer);
+                var workers = new Task[_s.MaxConcurrency];
+                for (var i = 0; i < workers.Length; i++) workers[i] = Task.Run(() => LivenessWorkerAsync(ct), CancellationToken.None);
+                started.AddRange(workers);
+                var enrichers = new Task[_s.EnrichmentConcurrency];
+                for (var i = 0; i < enrichers.Length; i++) enrichers[i] = Task.Run(() => EnrichmentWorkerAsync(ct), CancellationToken.None);
+                started.AddRange(enrichers);
 
-            await producer.ConfigureAwait(false);
-            await Task.WhenAll(workers).ConfigureAwait(false);
-            _enrich.Writer.TryComplete();
-            await Task.WhenAll(enrichers).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            // stopped
-        }
-        catch (Exception ex)
-        {
-            error = ex.Message;
-            _logger.LogError(ex, "Scan failed");
+                await producer.ConfigureAwait(false);
+                await Task.WhenAll(workers).ConfigureAwait(false);
+                _enrich.Writer.TryComplete();
+                await Task.WhenAll(enrichers).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                await SettleAsync(started).ConfigureAwait(false); // stopped: let the workers see the cancellation first
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                _logger.LogError(ex, "Scan failed");
+                // a fault in one part stops the others; none may still run once the session reports its end (audit RT-6)
+                _cts.Cancel();
+                await SettleAsync(started).ConfigureAwait(false);
+            }
+            finally
+            {
+                _enrich.Writer.TryComplete();
+                // Items still queued after cancellation are finalised as Cancelled so no row stays "pending"; a sink error on
+                // one item does not leave the rest pending (review of D-121).
+                while (_enrich.Reader.TryRead(out var leftover))
+                {
+                    try
+                    {
+                        Finalize(leftover, ObservationState.Cancelled, countedPending: true);
+                    }
+                    catch (Exception ex)
+                    {
+                        error ??= ex.Message;
+                        _logger.LogError(ex, "Scan failed while finishing queued results");
+                    }
+                }
+            }
         }
         finally
         {
-            _enrich.Writer.TryComplete();
-            // Items still queued after cancellation are finalised as Cancelled so no row stays "pending".
-            while (_enrich.Reader.TryRead(out var leftover)) Finalize(leftover, ObservationState.Cancelled, countedPending: true);
+            // always completes, whatever failed above: callers (shutdown, background rounds) await it (audit RT-6)
+            Interlocked.Exchange(ref _endTimestamp, _time.GetTimestamp());
+            _finalState = error is not null ? ScanState.Faulted
+                : ct.IsCancellationRequested ? ScanState.Cancelled
+                : ScanState.Completed;
+            var p = Progress;
+            _completion.TrySetResult(new ScanSummary(_finalState, p.Processed, p.Online, p.Elapsed, error));
         }
+    }
 
-        Interlocked.Exchange(ref _endTimestamp, _time.GetTimestamp());
-        _finalState = error is not null ? ScanState.Faulted
-            : ct.IsCancellationRequested ? ScanState.Cancelled
-            : ScanState.Completed;
-        var p = Progress;
-        _completion.TrySetResult(new ScanSummary(_finalState, p.Processed, p.Online, p.Elapsed, error));
+    /// <summary>
+    /// Waits for the cancelled workers to end, bounded: a probe stuck in the OS (a resolver that ignores cancellation) must not
+    /// turn Stop into a hang. Their errors are not the session's result (review of D-120).
+    /// </summary>
+    private static async Task SettleAsync(IReadOnlyList<Task> started)
+    {
+        try
+        {
+            await Task.WhenAll(started).WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // cancelled, faulted or still stuck after the bound
+        }
     }
 
     /// <summary>Resolving IPv6 addresses of IPv4 devices needs them in the neighbour cache: one multicast echo to
@@ -571,8 +612,8 @@ public sealed class ScanSession : IDisposable
         }
 
         final = final.FinalizePending(ObservationState.Failed, now) with { IsComplete = true, Revision = NextRevision() };
-        Interlocked.Decrement(ref _pendingEnrichment);
         if (item.Published || final.Status == DeviceStatus.Online || FoundSomething(final)) _sink.OnDevice(final);
+        Interlocked.Decrement(ref _pendingEnrichment); // after publishing: a sink error is finalised (and counted) once by the caller (RT-9)
     }
 
     private static bool FoundSomething(DeviceResult d) =>

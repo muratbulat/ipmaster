@@ -304,7 +304,9 @@ public static class OfflineClearer
                 var col = columns.FirstOrDefault(c => string.Equals(c.Header, name, StringComparison.OrdinalIgnoreCase) || string.Equals(c.Id, name, StringComparison.OrdinalIgnoreCase));
                 if (col is not null)
                 {
-                    sb.Append(e.Device is null ? (col.Id == "ip" ? e.Address.ToString() : "") : Management.BatchFile.SafeArgument(col.Text(e.Device, format))); // review C-07
+                    sb.Append(e.Device is null ? (col.Id == "ip" ? e.Address.ToString() : "")
+                        : Management.BatchFile.Argument(col.Text(e.Device, format), Management.BatchFile.InsideQuotes(sb),
+                            close + 1 < template.Length && template[close + 1] == '"')); // review C-07, audit N-3
                     i = close;
                     continue;
                 }

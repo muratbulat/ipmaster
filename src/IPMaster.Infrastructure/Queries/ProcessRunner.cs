@@ -142,6 +142,18 @@ public static class ProcessRunner
         {
             // pipe closed after the kill
         }
+        finally
+        {
+            // the stderr reader ends before the process is disposed; after a kill its pipe closes (RT-8)
+            try
+            {
+                await errTask.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException or InvalidOperationException or TimeoutException)
+            {
+                // a reader cut short by the kill or the cancellation
+            }
+        }
 
         string err;
         lock (error) err = error.ToString();
@@ -160,18 +172,28 @@ public static class ProcessRunner
         }
     }
 
+    /// <summary>
+    /// PATH directories without quotes. Relative entries (".", "bin") are dropped: they resolve against the current directory,
+    /// so a file planted there would be found and run (audit 2026-11-29, SEC-6). Every PATH lookup goes through this.
+    /// </summary>
+    public static IReadOnlyList<string> PathDirectories(string? path) =>
+        (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(d => d.Trim('"')).Where(d => d.Length > 0 && Path.IsPathFullyQualified(d)).ToList();
+
     /// <summary>Finds an executable on PATH (Windows: also tries .exe).</summary>
-    public static string? FindOnPath(string name)
+    public static string? FindOnPath(string name) => FindOnPath(name, Environment.GetEnvironmentVariable("PATH"));
+
+    /// <summary>Finds an executable in the rooted directories of <paramref name="path"/> (Windows: also tries .exe).</summary>
+    public static string? FindOnPath(string name, string? path)
     {
-        var dirs = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
         var names = OperatingSystem.IsWindows() && !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? new[] { name + ".exe", name } : [name];
-        foreach (var d in dirs)
+        foreach (var d in PathDirectories(path))
         {
             foreach (var n in names)
             {
                 try
                 {
-                    var full = Path.Combine(d.Trim('"'), n);
+                    var full = Path.Combine(d, n);
                     if (File.Exists(full)) return full;
                 }
                 catch (ArgumentException)

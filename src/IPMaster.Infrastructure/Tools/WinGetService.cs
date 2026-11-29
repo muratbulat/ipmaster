@@ -48,7 +48,21 @@ public sealed class WinGetService : IWinGetService
 {
     public static readonly TimeSpan ListTimeout = TimeSpan.FromMinutes(3);
     public static readonly TimeSpan UpgradeTimeout = TimeSpan.FromMinutes(60);
-    private const string Exe = "winget.exe";
+    private static readonly Lazy<string> s_exe = new(() => ResolveExe(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetEnvironmentVariable("PATH")));
+
+    private static string Exe => s_exe.Value;
+
+    /// <summary>
+    /// winget by full path (audit 2026-11-29, SEC-5): a bare name makes CreateProcess search the app folder and the current
+    /// directory before PATH. The App Installer alias first, then rooted PATH entries; when neither exists the alias path is
+    /// still returned, so a start fails as "not found" instead of searching.
+    /// </summary>
+    internal static string ResolveExe(string localAppData, string? path)
+    {
+        var alias = Path.Combine(localAppData, "Microsoft", "WindowsApps", "winget.exe");
+        return File.Exists(alias) ? alias : ProcessRunner.FindOnPath("winget", path) ?? alias;
+    }
 
     public bool IsSupported => OperatingSystem.IsWindows();
 
@@ -140,11 +154,17 @@ public sealed class WinGetService : IWinGetService
     }
 
     private volatile Process? _unfinished;
+    private readonly Lock _installGate = new();
+    private volatile bool _installing; // an installer being waited for (audit 2026-11-29, ETM-1: it used to count only after the timeout)
+
+    /// <summary>Another installer in this app (the External Tools Manager's download or official installer) is busy: one install at a time.</summary>
+    public Func<bool>? OtherInstallerRunning { get; set; }
 
     public bool InstallerRunning
     {
         get
         {
+            if (_installing || OtherInstallerRunning?.Invoke() == true) return true;
             var p = _unfinished;
             if (p is null) return false;
             if (!p.HasExited) return true;
@@ -157,27 +177,37 @@ public sealed class WinGetService : IWinGetService
     /// <summary>Runs an installing command to the end (never killed); null when waiting stopped after <see cref="UpgradeTimeout"/>.</summary>
     private async Task<int?> RunInstallerAsync(IReadOnlyList<string> args, Action<string> progress)
     {
-        if (InstallerRunning) throw new InvalidOperationException(WinGet.StillRunning);
         var psi = Start(args);
         var p = new Process { StartInfo = psi };
         var left = false;
-        try
+        lock (_installGate)
         {
-            p.Start();
-        }
-        catch (Win32Exception ex)
-        {
-            p.Dispose();
-            throw new InvalidOperationException("WinGet is unavailable: " + ex.Message, ex);
+            if (InstallerRunning)
+            {
+                p.Dispose();
+                throw new InvalidOperationException(WinGet.StillRunning);
+            }
+
+            try
+            {
+                p.Start();
+            }
+            catch (Win32Exception ex)
+            {
+                p.Dispose();
+                throw new InvalidOperationException("WinGet is unavailable: " + ex.Message, ex);
+            }
+
+            _installing = true;
         }
 
-        p.StandardInput.Close();
-        var err = p.StandardError.ReadToEndAsync(CancellationToken.None);
-        var buffer = new char[2048];
-        var line = new StringBuilder();
-        using var timeout = new CancellationTokenSource(UpgradeTimeout);
         try
         {
+            var buffer = new char[2048];
+            var line = new StringBuilder();
+            using var timeout = new CancellationTokenSource(UpgradeTimeout);
+            p.StandardInput.Close();
+            var err = p.StandardError.ReadToEndAsync(CancellationToken.None);
             int n;
             while ((n = await p.StandardOutput.ReadAsync(buffer, timeout.Token).ConfigureAwait(false)) > 0)
             {
@@ -206,11 +236,28 @@ public sealed class WinGetService : IWinGetService
             // still running: the installer is left alone, and remembered so nothing new starts beside it
             _unfinished = p;
             left = true;
+            _ = DrainAsync(p.StandardOutput); // stderr keeps draining through its ReadToEndAsync (audit RT-4)
             return null;
         }
         finally
         {
             if (!left) p.Dispose();
+            _installing = false; // a timed-out installer stays visible through _unfinished
+        }
+    }
+
+    /// <summary>
+    /// Reads a left installer's output to the end so a full pipe never blocks it (audit RT-4). The process may be disposed
+    /// meanwhile; a closed pipe then simply ends the drain.
+    /// </summary>
+    internal static async Task DrainAsync(StreamReader output)
+    {
+        try
+        {
+            await output.BaseStream.CopyToAsync(Stream.Null).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException or NotSupportedException)
+        {
         }
     }
 

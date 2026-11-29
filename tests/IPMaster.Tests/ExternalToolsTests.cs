@@ -34,9 +34,13 @@ internal sealed class ToolsWinGet : IWinGetService
 
     public Task<int?> UpgradeAsync(WinGetPackage package, bool acceptAgreements, Action<string> progress, CancellationToken ct) => throw new InvalidOperationException("not used");
 
+    /// <summary>Like <see cref="WinGetService.OtherInstallerRunning"/>: an install is refused while the other installer is busy.</summary>
+    public Func<bool>? OtherInstallerRunning { get; set; }
+
     public Task<int?> InstallAsync(WinGetSearchHit hit, bool acceptAgreements, Action<string> progress, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        if (OtherInstallerRunning?.Invoke() == true) throw new InvalidOperationException(WinGet.StillRunning);
         Installed.Add($"{hit.Id}|{hit.Source}");
         Agreements.Add(acceptAgreements);
         progress("Starting package install...");
@@ -338,9 +342,24 @@ public class ExternalToolDetectorTests
         var onPath = lab.File(@"bin\nmap.exe", "Nmap version 7.95 ( https://nmap.org )");
         lab.PathDirs.Add(Path.GetDirectoryName(onPath)!);
         var s = await lab.DetectAsync(ExternalToolId.Nmap);
-        Assert.Equal((ExternalToolStatus.Ready, "7.80", "Known location"), (s.Status, s.Version, s.Source)); // Nmap's feature searches known folders too
-        Assert.Equal([$"7.95 ({onPath})"], s.Others);
+        // audit ETM-2: the copy reported is the one Nmap queries run — NmapQueryProvider.Find looks on PATH before known folders
+        Assert.Equal((ExternalToolStatus.Ready, "7.95", onPath, "PATH"), (s.Status, s.Version, s.Path, s.Source));
+        Assert.Equal([$"7.80 ({known})"], s.Others);
         Assert.Contains("also installed", s.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Python_is_reported_in_the_order_the_script_engine_uses()
+    {
+        // audit ETM-2: the Python engine takes python3, then python, then py (first PATH hit of each), whatever the folder order
+        using var lab = new ToolsLab();
+        var python = lab.File(@"a\python.exe", "Python 3.14.10");
+        var python3 = lab.File(@"b\python3.exe", "Python 3.11.9");
+        lab.PathDirs.Add(Path.GetDirectoryName(python)!);
+        lab.PathDirs.Add(Path.GetDirectoryName(python3)!);
+        var s = await lab.DetectAsync(ExternalToolId.Python);
+        Assert.Equal((ExternalToolStatus.Ready, "3.11.9", python3), (s.Status, s.Version, s.Path));
+        Assert.Equal([$"3.14.10 ({python})"], s.Others);
     }
 
     [Fact]
@@ -785,6 +804,83 @@ public class ExternalToolsViewModelTests
         var until = DateTime.UtcNow.AddSeconds(10);
         while (installer.InstallerRunning && DateTime.UtcNow < until) await Task.Delay(10, Ct);
         Assert.False(installer.InstallerRunning);
+    }
+
+    [Fact]
+    public async Task A_second_install_is_refused_while_the_first_is_still_downloading()
+    {
+        // Audit 2026-11-29 (ETM-1): the gate used to close only once the installer started, after a download of minutes.
+        using var lab = new ToolsLab();
+        var bytes = lab.Serve(ExternalToolId.Nmap);
+        lab.Serve(ExternalToolId.Iperf2);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var installer = new ExternalToolInstaller(lab.WinGet, lab.Env, new VerifiedDownloader(async (uri, _) =>
+        {
+            if (uri.ToString() == ExternalTools.Get(ExternalToolId.Nmap).Download!.Url) await release.Task; // a slow download
+            return new MemoryStream(lab.Served[uri.ToString()]);
+        }));
+        var nmap = await installer.PrepareAsync(ExternalTools.Get(ExternalToolId.Nmap), null, Ct);
+        var iperf = await installer.PrepareAsync(ExternalTools.Get(ExternalToolId.Iperf2), null, Ct);
+        var first = installer.InstallAsync(nmap, false, _ => { }, Ct);
+        try
+        {
+            Assert.True(installer.InstallerRunning);
+            var second = await installer.InstallAsync(iperf, false, _ => { }, Ct);
+            Assert.False(second.Finished);
+            Assert.Equal(WinGet.StillRunning, second.Message);
+        }
+        finally
+        {
+            release.SetResult();
+        }
+
+        Assert.True((await first).Finished);
+        Assert.False(installer.InstallerRunning);
+        Assert.NotEmpty(bytes);
+    }
+
+    [Fact]
+    public async Task A_winget_route_install_is_not_refused_by_its_own_shared_gate()
+    {
+        // review of D-120: the installer claimed its gate before handing the install to WinGet, which then saw "another installer"
+        using var lab = new ToolsLab();
+        var installer = lab.Installer;
+        lab.WinGet.OtherInstallerRunning = installer.Gate; // wired as ServiceRegistration does for the real WinGetService
+        var offer = await installer.PrepareAsync(ExternalTools.Get(ExternalToolId.Python), null, Ct);
+        Assert.NotNull(offer.Package); // Python is always the WinGet route
+        var outcome = await installer.InstallAsync(offer, false, _ => { }, Ct);
+        Assert.True(outcome.Finished, outcome.Message);
+        Assert.Single(lab.WinGet.Installed);
+    }
+
+    [Fact]
+    public async Task WinGet_installs_see_the_external_tools_download_through_the_shared_gate()
+    {
+        // Review of D-119: WinGet Manager checks only WinGetService; it must also see the External Tools Manager's install.
+        using var lab = new ToolsLab();
+        lab.Serve(ExternalToolId.Nmap);
+        var service = new WinGetService();
+        Assert.False(service.InstallerRunning);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var installer = new ExternalToolInstaller(service, lab.Env, new VerifiedDownloader(async (uri, _) =>
+        {
+            await release.Task;
+            return new MemoryStream(lab.Served[uri.ToString()]);
+        })).ShareGateWith(service);
+        // the download route directly (no PrepareAsync, which would query the real winget)
+        var offer = new ExternalToolOffer(ExternalTools.Get(ExternalToolId.Nmap), null, "", lab.Pinned[ExternalToolId.Nmap], "");
+        var run = installer.InstallAsync(offer, false, _ => { }, Ct);
+        try
+        {
+            Assert.True(service.InstallerRunning);
+        }
+        finally
+        {
+            release.SetResult();
+        }
+
+        Assert.True((await run).Finished);
+        Assert.False(service.InstallerRunning);
     }
 
     [Fact]

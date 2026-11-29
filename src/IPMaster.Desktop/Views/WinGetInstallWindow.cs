@@ -125,7 +125,8 @@ internal sealed class WinGetInstallWindow : Window
         _status.Text = "Search by name, id, moniker or tag.";
         UpdateButtons();
         Opened += (_, _) => _query.Focus();
-        Closing += (_, e) => e.Cancel = _busy && _cts is not null; // an installer is running: the queue must report its result
+        // an installer is running: the queue must report its result; never when the app closes (RT-5: winget is never killed)
+        Closing += (_, e) => e.Cancel = Ui.VetoesOwnClose(e, _busy && _cts is not null);
     }
 
     /// <summary>True once any package was installed, so the owner refreshes its inventory.</summary>

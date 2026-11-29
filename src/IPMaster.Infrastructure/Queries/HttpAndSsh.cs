@@ -45,10 +45,12 @@ public sealed class HttpQueryProvider(QueryKind kind) : IRemoteQueryProvider
         req.Headers.Accept.ParseAdd("application/json, application/xml, text/xml, text/html;q=0.8, */*;q=0.5");
         if (basic is not null)
         {
-            if (uri.Scheme != Uri.UriSchemeHttps && !IPAddress.TryParse(uri.Host.Trim('[', ']'), out _))
+            if ((uri.Scheme != Uri.UriSchemeHttps || acceptInvalidCertificates) && !IPAddress.TryParse(uri.Host.Trim('[', ']'), out _))
             {
-                // never send Basic credentials in clear text to a name we did not scan
-                throw new InvalidOperationException("Basic authentication over HTTP is only sent to scanned IP addresses.");
+                // never send Basic credentials in clear text, or over an unchecked certificate (no safer: audit SEC-3), to a name we did not scan
+                throw new InvalidOperationException(uri.Scheme == Uri.UriSchemeHttps
+                    ? "Basic authentication without certificate checking is only sent to scanned IP addresses. Turn certificate checking on, or use the IP address."
+                    : "Basic authentication over HTTP is only sent to scanned IP addresses.");
             }
 
             req.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{basic.UserName}:{basic.Password}")));
@@ -224,6 +226,23 @@ public sealed class SshQueryProvider(KnownHostStore knownHosts) : IRemoteQueryPr
 {
     public const int MaxOutput = 1024 * 1024;
 
+    /// <summary>Reads text up to <paramref name="max"/> characters; true when more was coming (the rest is never buffered: audit RT-7).</summary>
+    public static async Task<(string Text, bool Truncated)> ReadCappedAsync(Stream output, int max, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        using var reader = new StreamReader(output, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true);
+        var text = new StringBuilder();
+        var buffer = new char[4096];
+        int n;
+        while ((n = await reader.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, max - text.Length + 1)), ct).ConfigureAwait(false)) > 0)
+        {
+            text.Append(buffer, 0, n);
+            if (text.Length > max) return (text.ToString(0, max), true);
+        }
+
+        return (text.ToString(), false);
+    }
+
     public QueryKind Kind => QueryKind.Ssh;
 
     public CapabilityStatus Capability { get; } = CapabilityStatus.Yes("SSH (SSH.NET).");
@@ -300,9 +319,41 @@ public sealed class SshQueryProvider(KnownHostStore knownHosts) : IRemoteQueryPr
             await client.ConnectAsync(ct).ConfigureAwait(false);
             using var cmd = client.CreateCommand(command);
             cmd.CommandTimeout = timeout;
-            await cmd.ExecuteAsync(ct).ConfigureAwait(false);
-            var text = cmd.Result ?? "";
-            if (text.Length > MaxOutput) text = text[..MaxOutput];
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var run = cmd.ExecuteAsync(stop.Token);
+            // read while it runs and stop the remote command at the cap, instead of buffering everything first (audit RT-7)
+            using var readStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var read = ReadCappedAsync(cmd.OutputStream, MaxOutput, readStop.Token);
+            if (await Task.WhenAny(read, run).ConfigureAwait(false) == run && !run.IsCompletedSuccessfully)
+            {
+                await readStop.CancelAsync().ConfigureAwait(false);
+                _ = read.ContinueWith(static t => t.Exception, TaskScheduler.Default); // observed; the run's own error is reported
+                await run.ConfigureAwait(false); // timeout, cancellation or connection error, as before
+            }
+
+            // the output must end soon after the command does; never wait on it without a bound (review of D-120)
+            if (run.IsCompleted) readStop.CancelAfter(TimeSpan.FromSeconds(5));
+            string text;
+            bool truncated;
+            try
+            {
+                (text, truncated) = await read.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                return Observation<string>.Of(ObservationState.Failed, DateTimeOffset.UtcNow, "The command finished, but its output did not end within 5 s.");
+            }
+
+            if (truncated) await stop.CancelAsync().ConfigureAwait(false);
+            try
+            {
+                await run.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (truncated && !ct.IsCancellationRequested)
+            {
+                // stopped at the output cap; the text read so far is the result
+            }
+
             var clean = AnsiText.Strip(text);
             var now = DateTimeOffset.UtcNow;
             if (clean.Length == 0 && cmd.ExitStatus is { } code && code != 0)

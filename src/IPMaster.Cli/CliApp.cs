@@ -62,7 +62,7 @@ public sealed class CliApp
         {
             foreach (var e in o.Errors) await _err.WriteLineAsync("error: " + e);
             await _err.WriteLineAsync("Run 'IPMaster --cli /help' for usage.");
-            return ExitCodes.Usage;
+            return o.TargetErrorCount == o.Errors.Count ? ExitCodes.Targets : ExitCodes.Usage; // only bad targets: 2, as /help says (CLI-1)
         }
 
         if (o.NotImplemented.Count > 0)
@@ -361,25 +361,28 @@ public sealed class CliApp
         }
 
         if (!o.Quiet) ops.Log.Changed += (_, _) => Flush();
+        // A loop that ends by itself (no plan, fault) tears the session down and raises Stopped: /live must exit then too.
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ops.Stopped += (_, _) => stopped.TrySetResult();
         ops.Start(() => settings, null, null);
-        try
-        {
-            await Task.Delay(Timeout.Infinite, ct);
-        }
-        catch (OperationCanceledException)
-        {
-            // Ctrl+C ends /live normally
-        }
+        await Task.WhenAny(stopped.Task, Task.Delay(Timeout.Infinite, ct)).ConfigureAwait(false);
+        var endedByItself = !ct.IsCancellationRequested; // otherwise Ctrl+C ends /live normally
 
         await ops.StopAsync();
         if (!o.Quiet) Flush();
-        return ExitCodes.Ok;
+        return endedByItself ? ExitCodes.ScanFailed : ExitCodes.Ok;
     }
 
     /// <summary>Loads the saved settings, unlocking an encrypted file with /mpass, stdin (/mpass:-) or IPMASTER_MPASS (SEC-02, D-008).</summary>
     private async Task<(AppSettings? Settings, int Exit)> LoadSettingsAsync(CommandLineOptions o)
     {
         var store = _services.GetRequiredService<SettingsStore>();
+        if (o.MasterPassword is { Length: > 0 } inline && inline != "-")
+        {
+            // audit SEC-9: the help text warns, but scripts copy the inline form; say so every time it is used
+            await _err.WriteLineAsync("warning: /mpass:<password> is visible to other local users in the process list. Use /mpass:- (stdin) or IPMASTER_MPASS.");
+        }
+
         var load = store.Load();
         if (load.Status == SettingsLoadStatus.PasswordRequired)
         {

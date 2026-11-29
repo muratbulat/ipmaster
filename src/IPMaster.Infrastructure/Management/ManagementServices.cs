@@ -191,6 +191,27 @@ public static partial class Shell
 {
     private static readonly string[] AllowedSchemes = ["http", "https", "ftp", "ssh", "telnet", "rtsp", "file"];
 
+    /// <summary>
+    /// True for an http or https URL. A URL a device reports about itself (SSDP presentationURL, mDNS adminurl, WSD) is
+    /// attacker-controlled: a <c>file://</c> or UNC path there would make ShellExecute run or fetch a remote file (audit SEC-1).
+    /// </summary>
+    public static bool IsDeviceWebUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    /// <summary>
+    /// True for a share name Windows can have: no <c>" / \ [ ] : | &lt; &gt; + = ; , ? *</c> or control characters, not "." or "..".
+    /// A target reports its share names; explorer.exe parses commas and switches inside its one argument (audit SEC-4).
+    /// </summary>
+    public static bool IsSafeShareName(string name) =>
+        !string.IsNullOrWhiteSpace(name) && name is not ("." or "..") && !name.AsSpan().ContainsAny(ShareNameForbidden) && !name.Any(char.IsControl);
+
+    private static readonly System.Buffers.SearchValues<char> ShareNameForbidden = System.Buffers.SearchValues.Create("\"/\\[]:|<>+=;,?*");
+
+    /// <summary>Opens a URL that a discovered device reported, only when it is a web page (<see cref="IsDeviceWebUrl"/>).</summary>
+    public static OperationResult OpenDeviceUrl(string url) => IsDeviceWebUrl(url)
+        ? OpenUrl(url)
+        : new OperationResult(url, false, "Not opened: a device-reported address is opened only when it is an http or https web page.");
+
     public static OperationResult OpenUrl(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !AllowedSchemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase))

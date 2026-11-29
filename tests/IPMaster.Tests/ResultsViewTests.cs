@@ -14,6 +14,31 @@ public class ResultsViewTests
     private static List<string> Ips(ResultsView v) => v.Rows.Select(r => r.IsShare ? "  " + r.Share!.Name : r.Result.Key.ToString()).ToList();
 
     [Fact]
+    public void A_slash_16_of_results_inserts_sorts_and_filters_in_bounded_time()
+    {
+        // audit TST-7: 65,536 rows (a /16 scan); the bound catches quadratic work, not small slowdowns
+        var v = View();
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var rows = Enumerable.Range(0, 65_536).Select(i => D($"10.1.{i / 256}.{i % 256}", i % 7 == 0 ? $"host-{i % 997}" : null, i % 500)).ToList();
+        foreach (var d in rows.OrderBy(_ => Random.Shared.Next())) v.Upsert(d, false); // arrival order is random in a real scan
+        var insert = sw.Elapsed;
+        v.SetSort("hostName", descending: false);
+        v.Rebuild();
+        v.SetSort("rtt", descending: true);
+        v.Rebuild();
+        var f = CompiledFilter.Compile(new FilterDefinition { Conditions = [new FilterCondition { ColumnId = "hostName", Value = "host-1" }] }, out _);
+        v.SetFilter(f, FilterMode.Highlight);
+        v.Rebuild();
+        sw.Stop();
+
+        Assert.Equal(65_536, v.Rows.Count(r => !r.IsShare));
+        Assert.Equal(TimeSpan.FromMilliseconds(499), v.Rows[0].Result.RoundTrip); // descending response time
+        Assert.Contains(v.Rows, r => r.IsFilterMatch);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(30), $"insert {insert.TotalSeconds:0.0} s, total {sw.Elapsed.TotalSeconds:0.0} s");
+        TestContext.Current.TestOutputHelper?.WriteLine($"65,536 rows: insert {insert.TotalMilliseconds:0} ms, total {sw.Elapsed.TotalMilliseconds:0} ms");
+    }
+
+    [Fact]
     public void Incremental_insert_keeps_address_order()
     {
         var v = View();

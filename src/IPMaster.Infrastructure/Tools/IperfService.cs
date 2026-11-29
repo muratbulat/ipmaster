@@ -36,14 +36,14 @@ public sealed class IperfService : IIperfService
     public async Task<IReadOnlyList<IperfEngine>> DetectAsync(IEnumerable<string> configuredPaths, CancellationToken ct)
     {
         var paths = configuredPaths.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var dir in Queries.ProcessRunner.PathDirectories(Environment.GetEnvironmentVariable("PATH"))) // rooted entries only (SEC-6)
         {
             foreach (var n in Names)
             {
                 string full;
                 try
                 {
-                    full = Path.Combine(dir.Trim('"'), n);
+                    full = Path.Combine(dir, n);
                 }
                 catch (ArgumentException)
                 {

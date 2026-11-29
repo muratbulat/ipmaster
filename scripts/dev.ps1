@@ -11,6 +11,7 @@
   ./scripts/dev.ps1 -Cli /help      # build and run the command line
   ./scripts/dev.ps1 -Configuration Release -Runtime linux-x64
 #>
+#Requires -Version 7.0
 param(
     [string] $Configuration = 'Debug',
     [string] $Runtime = ([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier -replace '^(win|linux|osx)[^-]*-', '$1-'),

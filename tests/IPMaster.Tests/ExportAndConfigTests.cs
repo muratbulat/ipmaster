@@ -349,6 +349,8 @@ public class CliExitCodeTests
     [Theory]
     [InlineData(new[] { "/auto", "/range:10.0.0.0/8" }, ExitCodes.Targets)]           // needs /yes
     [InlineData(new[] { "/auto", "/range:2001:db8::/64" }, ExitCodes.Targets)]        // too large
+    [InlineData(new[] { "/auto", "/range:999.1.1.1" }, ExitCodes.Targets)]           // unparsable target: 2, as /help says (audit CLI-1)
+    [InlineData(new[] { "/auto", "/range:999.1.1.1", "/bogus" }, ExitCodes.Usage)]   // another usage error still wins
     [InlineData(new[] { "/live:out.pdf", "/range:10.0.0.1" }, ExitCodes.Usage)]
     [InlineData(new[] { "/auto:out.pdf", "/range:10.0.0.1" }, ExitCodes.Usage)]
     [InlineData(new[] { "/wol:not-a-mac" }, ExitCodes.Usage)]

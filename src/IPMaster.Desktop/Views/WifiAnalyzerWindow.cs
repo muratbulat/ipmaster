@@ -195,7 +195,10 @@ internal sealed class WifiAnalyzerWindow : Window
         Closing += (_, _) =>
         {
             runner.Dispose();
-            _ = _monitor.StopAsync(); // the loop ends at its next await; nothing touches the window afterwards
+            // the loop ends at its next await; nothing touches the window afterwards. A fault is observed, not lost (RT-10);
+            // a restart cannot overlap: WifiMonitor.Start refuses while the previous run is still stopping.
+            _ = _monitor.StopAsync().ContinueWith(static t => System.Diagnostics.Trace.TraceWarning("Wi-Fi monitoring stopped with an error: " + t.Exception?.GetBaseException().Message),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
         };
     }
 

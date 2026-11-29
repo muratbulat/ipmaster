@@ -96,6 +96,7 @@ public sealed class WindowsKmsService : IKmsService
             }
 
             if (proc is null) return new KmsApplyResult { Error = "The elevated helper did not start." };
+            int exitCode;
             using (proc)
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -109,11 +110,11 @@ public sealed class WindowsKmsService : IKmsService
                     // the elevated helper cannot be stopped from here; its changes are read back on refresh
                     return new KmsApplyResult { Error = "Stopped waiting. The elevated operation may still finish; refresh to see the license state." };
                 }
+
+                exitCode = proc.ExitCode;
             }
 
-            var res = Path.Combine(dir.FullName, KmsHelper.ResultFile);
-            if (!File.Exists(res)) return new KmsApplyResult { Error = "The elevated helper returned no result." };
-            return JsonSerializer.Deserialize<KmsApplyResult>(await File.ReadAllTextAsync(res, CancellationToken.None).ConfigureAwait(false)) ?? new KmsApplyResult { Error = "Unreadable helper result." };
+            return await ReadHelperResultAsync(exitCode, Path.Combine(dir.FullName, KmsHelper.ResultFile)).ConfigureAwait(false);
         }
         finally
         {
@@ -125,6 +126,21 @@ public sealed class WindowsKmsService : IKmsService
             {
             }
         }
+    }
+
+    /// <summary>
+    /// The elevated helper's answer. Exit <see cref="KmsHelper.ResultNotWritten"/> means it refused to write result.json, so any
+    /// file there was not written by it and is not read (review of D-121); the changes may still have been applied.
+    /// </summary>
+    internal static async Task<KmsApplyResult> ReadHelperResultAsync(int exitCode, string resultPath)
+    {
+        if (exitCode == KmsHelper.ResultNotWritten)
+        {
+            return new KmsApplyResult { Error = "The elevated helper could not write its result safely (its folder was changed). It may have applied the changes: refresh to see the license state." };
+        }
+
+        if (!File.Exists(resultPath)) return new KmsApplyResult { Error = "The elevated helper returned no result." };
+        return JsonSerializer.Deserialize<KmsApplyResult>(await File.ReadAllTextAsync(resultPath, CancellationToken.None).ConfigureAwait(false)) ?? new KmsApplyResult { Error = "Unreadable helper result." };
     }
 
     [SupportedOSPlatform("windows")]
@@ -225,6 +241,9 @@ public static class KmsHelper
     public const string RequestFile = "request.json";
     public const string ResultFile = "result.json";
 
+    /// <summary>Exit code: the result could not be written safely (a linked folder or an existing result.json); see <see cref="WriteResult"/>.</summary>
+    public const int ResultNotWritten = 3;
+
     public static int Run(string requestPath)
     {
         if (!OperatingSystem.IsWindows() || Path.GetFileName(requestPath) != RequestFile || !File.Exists(requestPath)) return 2;
@@ -242,8 +261,28 @@ public static class KmsHelper
             result = new KmsApplyResult { Error = "Invalid request: " + ex.Message };
         }
 
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(requestPath)!, ResultFile), JsonSerializer.Serialize(result)); // written next to the request only
+        if (!WriteResult(Path.GetDirectoryName(requestPath)!, JsonSerializer.Serialize(result))) return ResultNotWritten;
         return result.Error.Length == 0 && result.Steps.All(s => s.Succeeded) ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Writes result.json next to the request, as administrator, only into a plain folder and only as a new file: the folder
+    /// is the user's, so same-user code could swap it for a junction or plant a link there (audit N-2). False = not written.
+    /// </summary>
+    public static bool WriteResult(string directory, string json)
+    {
+        try
+        {
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0) return false;
+            using var f = new FileStream(Path.Combine(directory, ResultFile), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var w = new StreamWriter(f);
+            w.Write(json);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     [SupportedOSPlatform("windows")]

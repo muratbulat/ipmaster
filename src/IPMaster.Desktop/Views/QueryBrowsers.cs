@@ -437,7 +437,10 @@ internal static class PasswordDialog
 /// <summary>Manual "Credential Manager" (SEC-01): user name, hidden password, comment, unique tag; encrypted import/export.</summary>
 internal static class CredentialManagerWindow
 {
-    public sealed record Row(StoredCredential Credential, string UserName, string Password, string Comment, string Tag);
+    public sealed record Row(StoredCredential Credential, string UserName, string Password, string Comment, string Tag)
+    {
+        public override string ToString() => $"{UserName} ({Tag}), password (redacted)"; // never the password (audit SEC-7)
+    }
 
     public static Task ShowAsync(Window owner, MainWindowViewModel vm) => Create(vm).ShowDialog(owner);
 

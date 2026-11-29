@@ -147,9 +147,18 @@ public sealed partial class ExternalToolsViewModel : ObservableObject
     private async Task SavePathAsync(ExternalToolId id, string path)
     {
         await _update(s => ExternalTools.WithPath(s, id, path));
+        ResetFeatureCaches();
+        if (path.Length > 0) Log($"Saved the {ExternalTools.Get(id).Name} path: {path}");
+    }
+
+    /// <summary>
+    /// The query features cache what they found for a minute: after any install, removal or path change they must look again,
+    /// or Nmap queries keep reporting "not found" right after the official installer (audit ETM-5).
+    /// </summary>
+    private static void ResetFeatureCaches()
+    {
         PythonQueryProvider.ResetDetectionCache();
         NmapQueryProvider.ResetDetectionCache();
-        if (path.Length > 0) Log($"Saved the {ExternalTools.Get(id).Name} path: {path}");
     }
 
     /// <summary>The tool uses a saved path (Clear Path is offered only then).</summary>
@@ -180,6 +189,7 @@ public sealed partial class ExternalToolsViewModel : ObservableObject
         if (offer.Note.Length > 0) Log(offer.Note);
         var outcome = await Task.Run(() => _installer.InstallAsync(offer, acceptAgreements, line => _ui(() => Log(line)), ct), CancellationToken.None);
         Log(outcome.Message);
+        ResetFeatureCaches(); // also when no path is saved (e.g. the official Nmap installer)
         if (outcome.Placed.Length > 0) await SavePathAsync(row.Spec.Id, outcome.Placed);
         var state = await CheckAsync(row, CancellationToken.None);
         if (state.Status == ExternalToolStatus.NotConfigured && state.Path.Length > 0 && state.Source != "Saved path")
@@ -207,6 +217,7 @@ public sealed partial class ExternalToolsViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(row);
         var message = await Task.Run(() => _installer.RemoveManaged(row.Spec.Id), ct);
+        ResetFeatureCaches();
         if (_detector.Environment.IsManaged(ExternalTools.ConfiguredPath(_settings(), row.Spec.Id))) await SavePathAsync(row.Spec.Id, "");
         Log($"{row.Spec.Name}: {message}");
         var state = await CheckAsync(row, ct);
