@@ -79,10 +79,10 @@ when it is missing; it never downloads anything. Settings and history stay in `%
 on uninstall. `SHA256SUMS.txt` lists the checksums of all packages. Built with WiX Toolset v5 (MS-RL).
 
 ```powershell
-msiexec /i IPMaster-0.9.0-win-x64-setup-framework-dependent.msi                         # interactive
-msiexec /i IPMaster-0.9.0-win-x64-setup-framework-dependent.msi /qn /norestart          # silent
-msiexec /i IPMaster-0.9.0-win-x64-setup-framework-dependent.msi /qn DESKTOPSHORTCUT=1   # with a desktop shortcut
-msiexec /x IPMaster-0.9.0-win-x64-setup-framework-dependent.msi /qn /norestart          # silent uninstall
+msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi                         # interactive
+msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn /norestart          # silent
+msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn DESKTOPSHORTCUT=1   # with a desktop shortcut
+msiexec /x IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn /norestart          # silent uninstall
 ```
 
 A newer installed version is never replaced by an older MSI; uninstall it first.
