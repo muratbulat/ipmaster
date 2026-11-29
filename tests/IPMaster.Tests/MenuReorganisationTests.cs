@@ -15,7 +15,7 @@ public class ToolsMenuOrderTests
         ["Calculators"] = ["Download Calculator", "IP Calculator"],
         ["Discovery"] = ["Device IP Discovery & DHCP Server", "LLDP / CDP Topology Explorer", "Wi-Fi Analyzer & Optimizer"], // IP Address Tools: Options (D-116)
         ["Network Diagnostics"] = ["DNS Tools", "HTTP / API Tester", "iPerf Network Performance", "Network Path & MTU Analyzer", "NTP Time Checker", "TCP Connection Tester", "TLS Certificate Inspector"],
-        ["Network Services"] = ["LDAP / Active Directory Tester", "SMTP Client Tester", "SNMP Tools", "Syslog Receiver"],
+        ["Network Services"] = ["HTTP Query Server", "LDAP / Active Directory Tester", "SMTP Client Tester", "SNMP Tools", "Syslog Receiver"],
         ["Remote Management"] = ["Credential Manager", "Remote Query Manager", "Wake-on-LAN Manager"],
         ["System Administration"] = ["Group Policy Viewer", "KMS Activation Manager", "WinGet Manager"],
     };

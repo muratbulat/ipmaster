@@ -50,6 +50,7 @@ public partial class MainWindow
         new(Diagnostics, "NT_P Time Checker…", (_, _) => new NtpCheckerWindow()),
         new(Diagnostics, "_TCP Connection Tester…", (_, _) => new TcpTesterWindow()),
         new(Diagnostics, "TLS C_ertificate Inspector…", (_, _) => new TlsInspectorWindow()),
+        new(Services, "HTTP _Query Server…", (_, _) => new HttpServerWindow()),
         new(Services, "LDAP / Acti_ve Directory Tester…", (_, _) => new LdapTesterWindow()),
         new(Services, "_SMTP Client Tester…", (_, vm) => new SmtpTesterWindow(new SmtpTesterViewModel(vm, vm.Services.GetRequiredService<ISmtpTester>()))),
         new(Services, "SN_MP Tools…", (_, vm) => new SnmpToolsWindow(vm)),

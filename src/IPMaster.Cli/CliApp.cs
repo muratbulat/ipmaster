@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using IPMaster.Core.Configuration;
@@ -7,8 +8,10 @@ using IPMaster.Core.Network;
 using IPMaster.Core.Results;
 using IPMaster.Core.Scanning;
 using IPMaster.Core.Targets;
+using IPMaster.Core.Tools;
 using IPMaster.Infrastructure.Configuration;
 using IPMaster.Infrastructure.Export;
+using IPMaster.Infrastructure.Tools;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace IPMaster.Cli;
@@ -73,6 +76,7 @@ public sealed class CliApp
 
         if (o.IsWol) return await WakeAsync(o, cancellationToken);
         if (o.Live) return await LiveAsync(o, cancellationToken);
+        if (o.IsHttpServe) return await HttpServeAsync(o, cancellationToken);
 
         if (!o.Auto)
         {
@@ -373,6 +377,47 @@ public sealed class CliApp
 
         await ops.StopAsync();
         if (!o.Quiet) Flush();
+        return ExitCodes.Ok;
+    }
+
+    /// <summary>/httpserve[:port] (CLI-12): an HTTP server that prints every received request to stdout until Ctrl+C; exit 0 on Ctrl+C.</summary>
+    private async Task<int> HttpServeAsync(CommandLineOptions o, CancellationToken ct)
+    {
+        var port = o.HttpServePort ?? 8080;
+        HttpServerReceiver receiver;
+        try
+        {
+            receiver = HttpServerReceiver.Start(new HttpServerListenOptions { Address = IPAddress.Any, Port = port });
+        }
+        catch (SocketException ex)
+        {
+            await _err.WriteLineAsync($"error: cannot listen on port {port}: {ex.SocketErrorCode} ({ex.Message}). Ports below 1024 need administrator rights on Linux and macOS.");
+            return ExitCodes.Usage;
+        }
+
+        if (!o.Quiet) await _err.WriteLineAsync($"HTTP server listening on all interfaces, port {receiver.Port}. Requests on stdout; Ctrl+C stops.");
+        await using (receiver)
+        {
+            while (true)
+            {
+                HttpRequestReceived req;
+                try
+                {
+                    req = await receiver.Requests.ReadAsync(ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    break; // Ctrl+C ends /httpserve normally
+                }
+
+                await _out.WriteLineAsync($"{req.ReceivedUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} {req.Method} {req.Target} {req.Version}  from {req.Client}");
+                foreach (var (n, v) in req.Headers) await _out.WriteLineAsync($"  {n}: {v}");
+                if (req.HasBody) await _out.WriteLineAsync("  " + req.BodyText);
+                await _out.WriteLineAsync();
+            }
+        }
+
+        if (!o.Quiet) await _err.WriteLineAsync("Stopped.");
         return ExitCodes.Ok;
     }
 

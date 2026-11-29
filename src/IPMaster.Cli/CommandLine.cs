@@ -1,3 +1,4 @@
+using System.Globalization;
 using IPMaster.Core.Targets;
 
 namespace IPMaster.Cli;
@@ -20,6 +21,13 @@ public sealed class CommandLineOptions
     public bool Live { get; set; }
 
     public string? LivePath { get; set; }
+
+    /// <summary>/httpserve[:port]: an HTTP server that prints every received request to stdout until Ctrl+C (CLI-12).</summary>
+    public bool HttpServe { get; set; }
+
+    public int? HttpServePort { get; set; }
+
+    public bool IsHttpServe => HttpServe;
 
     public List<TargetSpec> Ranges { get; } = [];
 
@@ -150,6 +158,15 @@ public static class CommandLineParser
                     o.Live = true;
                     o.LivePath = string.IsNullOrWhiteSpace(value) ? null : value.Trim().Trim('"');
                     break;
+                case "httpserve":
+                    o.HttpServe = true;
+                    var hpText = (value ?? "").Trim().Trim('"');
+                    if (hpText.Length > 0)
+                    {
+                        if (int.TryParse(hpText, NumberStyles.None, CultureInfo.InvariantCulture, out var hp) && hp is > 0 and <= 65535) o.HttpServePort = hp;
+                        else o.Errors.Add("/httpserve takes a port 1-65535 (e.g. /httpserve:8080).");
+                    }
+                    break;
                 case "mpass":
                     o.MasterPassword = value;
                     break;
@@ -258,6 +275,9 @@ public static class CommandLineParser
           /wakeall         Wake every device in the WOL manager and exit.
           /live[:file]     Background scanning (Browsing tab mode and delay) until Ctrl+C; the file
                            is rewritten after every complete round. Events go to stderr.
+           /httpserve[:port] HTTP server on all interfaces (port, default 8080): every received
+                            request line, its headers and body are printed to stdout; events go to
+                            stderr. Nothing is answered. Ctrl+C stops it (exit 0).
           /mpass:-         Read the master password of an encrypted configuration from stdin (first line).
                            /mpass:secret also works but exposes the password to other local users; the
                            IPMASTER_MPASS environment variable is used when /mpass is absent.
