@@ -24,6 +24,7 @@ namespace IPMaster.Tests;
 /// data — never this computer's adapters, packages, policies, licences or names. Set IPMASTER_WEBSITE_GALLERY to the output
 /// folder (website/public/images/gallery); the test writes one PNG per window and gallery.json for the site.
 /// </summary>
+[Collection("Headless UI")] // runs alone: the demo resolvers and theme below are process-wide
 public class WebsiteGalleryTests
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -160,7 +161,7 @@ public class WebsiteGalleryTests
         }
     }
 
-    private static string Slug(string s) => string.Concat(s.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-')).Replace("--", "-", StringComparison.Ordinal).Trim('-');
+    private static string Slug(string s) => System.Text.RegularExpressions.Regex.Replace(s.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
 
     [Fact]
     public Task Renders_the_website_gallery_with_demo_data() => HeadlessUi.RunAsync(async () =>
@@ -171,8 +172,22 @@ public class WebsiteGalleryTests
             return;
         }
 
-        Directory.CreateDirectory(outDir);
         DnsClient.SystemServersOverride = () => [IPAddress.Parse("10.20.0.2"), IPAddress.Parse("10.20.0.3")]; // dns01/dns02, never this computer's resolvers
+        try
+        {
+            await RenderAsync(outDir);
+        }
+        finally
+        {
+            // a failure must not leave the demo resolvers or the dark theme to the tests that follow
+            DnsClient.SystemServersOverride = null;
+            HeadlessUi.SetTheme(ThemeVariant.Default);
+        }
+    });
+
+    private static async Task RenderAsync(string outDir)
+    {
+        Directory.CreateDirectory(outDir);
         var dir = Directory.CreateTempSubdirectory("ipm-gallery-").FullName;
         await new SettingsStore(dir).SaveAsync(new AppSettings
         {
@@ -249,19 +264,18 @@ public class WebsiteGalleryTests
             var w = title.StartsWith("SMTP", StringComparison.Ordinal)
                 ? new SmtpTesterWindow(new SmtpTesterViewModel(vm, sp.GetRequiredService<ISmtpTester>()) { DefaultEhlo = "client01.murat.local" })
                 : entry.Open(main, vm);
-            if (w is KmsManagerWindow kms) kms.ComputerName = "CLIENT01";
+            if (w is KmsManagerWindow kms) kms.ComputerName = "CLIENT01"; // before Show: the report never names this computer
             w.Show();
             await Settle(w);
             FillDemoInputs(w);
             Capture(w, title, entry.Category);
-            if (w is KmsManagerWindow k2)
+            if (w is KmsManagerWindow)
             {
                 var detected = await sp.GetRequiredService<IKmsService>().DetectAsync(CancellationToken.None);
                 var conversion = new KmsConversionWindow(KmsConversion.Options(detected.Products, detected.ClickToRun, false), true);
                 conversion.List.SelectedIndex = 0;
                 Capture(conversion, "KMS License Conversion", entry.Category);
                 conversion.Close();
-                _ = k2;
             }
 
             w.Close();
@@ -269,7 +283,8 @@ public class WebsiteGalleryTests
 
         // ---- windows outside the Tools menu ----
         // External Tools Manager on a scripted machine under a folder that names no user (ToolsLab: nothing is run or installed)
-        using var lab = new ToolsLab(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "IPMaster-demo"));
+        var labRoot = Path.Combine(OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) : Path.GetTempPath(), "IPMaster-demo-" + Guid.NewGuid().ToString("N")[..8]);
+        using var lab = new ToolsLab(labRoot);
         lab.PathDirs.Add(Path.GetDirectoryName(lab.File(@"Program Files\Nmap\nmap.exe", "Nmap version 7.95 ( https://nmap.org )"))!);
         lab.PathDirs.Add(Path.GetDirectoryName(lab.File(@"Program Files\Python313\python.exe", "Python 3.13.5"))!);
         lab.PathDirs.Add(Path.GetDirectoryName(lab.File(@"Tools\iperf3\iperf3.exe", "iperf 3.19.1 (cJSON 1.7.15)"))!);
@@ -301,9 +316,7 @@ public class WebsiteGalleryTests
         }
 
         main.Close();
-        DnsClient.SystemServersOverride = null;
         await File.WriteAllTextAsync(Path.Combine(outDir, "gallery.json"), JsonSerializer.Serialize(shots, Json));
         Assert.True(shots.Count > 20, $"only {shots.Count} windows rendered");
-        HeadlessUi.SetTheme(ThemeVariant.Default);
-    });
+    }
 }

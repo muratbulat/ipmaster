@@ -203,82 +203,83 @@ IPMaster --cli /help</code></pre>
             <button type="button" aria-pressed="false" data-filter="calculators">Calculators <span>2</span></button>
             <button type="button" aria-pressed="false" data-filter="settings">Settings <span>1</span></button>
           </div>
-          <div class="gallery" aria-live="polite">
+          <p class="sr-only" id="gallery-status" role="status"></p>
+          <div class="gallery">
             <figure class="gitem" data-cat="scanning">
               <a href="public/images/gallery/scan-results.png"><img src="public/images/gallery/scan-results.png" width="1440" height="860" loading="lazy" decoding="async" alt="IPMaster Scan results window with murat.local demo data"></a>
               <figcaption><strong>Scan results</strong><span>Scan of murat.local: addresses, MACs, response times, host names and device types.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="scanning">
               <a href="public/images/gallery/compare-columns.png"><img src="public/images/gallery/compare-columns.png" width="900" height="600" loading="lazy" decoding="async" alt="IPMaster Compare Columns window with murat.local demo data"></a>
-              <figcaption><strong>Compare Columns</strong><span>Scanning</span></figcaption>
+              <figcaption><strong>Compare Columns</strong><span>Compare any two columns of the scan side by side.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="discovery">
-              <a href="public/images/gallery/device-ip-discovery--dhcp-server.png"><img src="public/images/gallery/device-ip-discovery--dhcp-server.png" width="1200" height="860" loading="lazy" decoding="async" alt="IPMaster Device IP Discovery &amp; DHCP Server window with murat.local demo data"></a>
-              <figcaption><strong>Device IP Discovery &amp; DHCP Server</strong><span>Discovery</span></figcaption>
+              <a href="public/images/gallery/device-ip-discovery-dhcp-server.png"><img src="public/images/gallery/device-ip-discovery-dhcp-server.png" width="1200" height="860" loading="lazy" decoding="async" alt="IPMaster Device IP Discovery &amp; DHCP Server window with murat.local demo data"></a>
+              <figcaption><strong>Device IP Discovery &amp; DHCP Server</strong><span>Find devices passively, actively or with an isolated DHCP server.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="discovery">
-              <a href="public/images/gallery/lldp--cdp-topology-explorer.png"><img src="public/images/gallery/lldp--cdp-topology-explorer.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster LLDP / CDP Topology Explorer window with murat.local demo data"></a>
-              <figcaption><strong>LLDP / CDP Topology Explorer</strong><span>Discovery</span></figcaption>
+              <a href="public/images/gallery/lldp-cdp-topology-explorer.png"><img src="public/images/gallery/lldp-cdp-topology-explorer.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster LLDP / CDP Topology Explorer window with murat.local demo data"></a>
+              <figcaption><strong>LLDP / CDP Topology Explorer</strong><span>Neighbour links that switches report over SNMP, as a table or graph.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="discovery">
-              <a href="public/images/gallery/wi-fi-analyzer--optimizer.png"><img src="public/images/gallery/wi-fi-analyzer--optimizer.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster Wi-Fi Analyzer &amp; Optimizer window with murat.local demo data"></a>
-              <figcaption><strong>Wi-Fi Analyzer &amp; Optimizer</strong><span>Discovery</span></figcaption>
+              <a href="public/images/gallery/wi-fi-analyzer-optimizer.png"><img src="public/images/gallery/wi-fi-analyzer-optimizer.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster Wi-Fi Analyzer &amp; Optimizer window with murat.local demo data"></a>
+              <figcaption><strong>Wi-Fi Analyzer &amp; Optimizer</strong><span>Networks, channels, roaming and a site survey with channel advice.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
               <a href="public/images/gallery/dns-tools.png"><img src="public/images/gallery/dns-tools.png" width="1150" height="800" loading="lazy" decoding="async" alt="IPMaster DNS Tools window with murat.local demo data"></a>
-              <figcaption><strong>DNS Tools</strong><span>Network Diagnostics</span></figcaption>
+              <figcaption><strong>DNS Tools</strong><span>Queries to chosen servers, server comparison and forward/reverse checks.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
-              <a href="public/images/gallery/http--api-tester.png"><img src="public/images/gallery/http--api-tester.png" width="1100" height="800" loading="lazy" decoding="async" alt="IPMaster HTTP / API Tester window with murat.local demo data"></a>
-              <figcaption><strong>HTTP / API Tester</strong><span>Network Diagnostics</span></figcaption>
+              <a href="public/images/gallery/http-api-tester.png"><img src="public/images/gallery/http-api-tester.png" width="1100" height="800" loading="lazy" decoding="async" alt="IPMaster HTTP / API Tester window with murat.local demo data"></a>
+              <figcaption><strong>HTTP / API Tester</strong><span>Requests with headers, auth and timings; redirects and TLS shown.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
-              <a href="public/images/gallery/network-path--mtu-analyzer.png"><img src="public/images/gallery/network-path--mtu-analyzer.png" width="1150" height="820" loading="lazy" decoding="async" alt="IPMaster Network Path &amp; MTU Analyzer window with murat.local demo data"></a>
-              <figcaption><strong>Network Path &amp; MTU Analyzer</strong><span>Network Diagnostics</span></figcaption>
+              <a href="public/images/gallery/network-path-mtu-analyzer.png"><img src="public/images/gallery/network-path-mtu-analyzer.png" width="1150" height="820" loading="lazy" decoding="async" alt="IPMaster Network Path &amp; MTU Analyzer window with murat.local demo data"></a>
+              <figcaption><strong>Network Path &amp; MTU Analyzer</strong><span>Continuous traceroute with per-hop loss, jitter and path MTU.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
               <a href="public/images/gallery/ntp-time-checker.png"><img src="public/images/gallery/ntp-time-checker.png" width="1050" height="720" loading="lazy" decoding="async" alt="IPMaster NTP Time Checker window with murat.local demo data"></a>
-              <figcaption><strong>NTP Time Checker</strong><span>Network Diagnostics</span></figcaption>
+              <figcaption><strong>NTP Time Checker</strong><span>Offset, delay, stratum and leap status of time servers.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
               <a href="public/images/gallery/tcp-connection-tester.png"><img src="public/images/gallery/tcp-connection-tester.png" width="1100" height="760" loading="lazy" decoding="async" alt="IPMaster TCP Connection Tester window with murat.local demo data"></a>
-              <figcaption><strong>TCP Connection Tester</strong><span>Network Diagnostics</span></figcaption>
+              <figcaption><strong>TCP Connection Tester</strong><span>Connect to many targets and ports once or continuously.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
               <a href="public/images/gallery/tls-certificate-inspector.png"><img src="public/images/gallery/tls-certificate-inspector.png" width="1000" height="760" loading="lazy" decoding="async" alt="IPMaster TLS Certificate Inspector window with murat.local demo data"></a>
-              <figcaption><strong>TLS Certificate Inspector</strong><span>Network Diagnostics</span></figcaption>
+              <figcaption><strong>TLS Certificate Inspector</strong><span>Certificate chain, names, expiry and protocol of any TLS service.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
               <a href="public/images/gallery/dns-tools-bulk-audit.png"><img src="public/images/gallery/dns-tools-bulk-audit.png" width="1150" height="800" loading="lazy" decoding="async" alt="IPMaster DNS Tools: Bulk Audit window with murat.local demo data"></a>
-              <figcaption><strong>DNS Tools: Bulk Audit</strong><span>Network Diagnostics</span></figcaption>
+              <figcaption><strong>DNS Tools: Bulk Audit</strong><span>Forward, reverse and forward-confirmed reverse DNS for a whole list.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
               <a href="public/images/screenshots/iperf-throughput.png"><img src="public/images/screenshots/iperf-throughput.png" width="980" height="820" loading="lazy" decoding="async" alt="IPMaster iPerf Network Performance window with murat.local demo data"></a>
-              <figcaption><strong>iPerf Network Performance</strong><span>Network Diagnostics</span></figcaption>
+              <figcaption><strong>iPerf Network Performance</strong><span>iperf3 or iperf2 client and server with a live throughput chart.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-services">
-              <a href="public/images/gallery/ldap--active-directory-tester.png"><img src="public/images/gallery/ldap--active-directory-tester.png" width="1150" height="820" loading="lazy" decoding="async" alt="IPMaster LDAP / Active Directory Tester window with murat.local demo data"></a>
-              <figcaption><strong>LDAP / Active Directory Tester</strong><span>Network Services</span></figcaption>
+              <a href="public/images/gallery/ldap-active-directory-tester.png"><img src="public/images/gallery/ldap-active-directory-tester.png" width="1150" height="820" loading="lazy" decoding="async" alt="IPMaster LDAP / Active Directory Tester window with murat.local demo data"></a>
+              <figcaption><strong>LDAP / Active Directory Tester</strong><span>Bind, read RootDSE and search, with STARTTLS or LDAPS.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-services">
               <a href="public/images/gallery/smtp-client-tester.png"><img src="public/images/gallery/smtp-client-tester.png" width="1240" height="860" loading="lazy" decoding="async" alt="IPMaster SMTP Client Tester window with murat.local demo data"></a>
-              <figcaption><strong>SMTP Client Tester</strong><span>Network Services</span></figcaption>
+              <figcaption><strong>SMTP Client Tester</strong><span>Every SMTP stage tested and logged, secrets never written.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-services">
               <a href="public/images/gallery/snmp-tools.png"><img src="public/images/gallery/snmp-tools.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster SNMP Tools window with murat.local demo data"></a>
-              <figcaption><strong>SNMP Tools</strong><span>Network Services</span></figcaption>
+              <figcaption><strong>SNMP Tools</strong><span>GET, WALK and BULK with a MIB tree, v1, v2c and v3.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-services">
               <a href="public/images/gallery/syslog-receiver.png"><img src="public/images/gallery/syslog-receiver.png" width="1200" height="800" loading="lazy" decoding="async" alt="IPMaster Syslog Receiver window with murat.local demo data"></a>
-              <figcaption><strong>Syslog Receiver</strong><span>Network Services</span></figcaption>
+              <figcaption><strong>Syslog Receiver</strong><span>UDP and TCP syslog with severity filters and CSV export.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-services">
               <a href="public/images/gallery/snmp-tools-interface-monitor.png"><img src="public/images/gallery/snmp-tools-interface-monitor.png" width="1200" height="820" loading="lazy" decoding="async" alt="IPMaster SNMP Tools: Interface Monitor window with murat.local demo data"></a>
-              <figcaption><strong>SNMP Tools: Interface Monitor</strong><span>Network Services</span></figcaption>
+              <figcaption><strong>SNMP Tools: Interface Monitor</strong><span>Live interface traffic and errors from SNMP counters.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="monitoring">
               <a href="public/images/gallery/device-inventory.png"><img src="public/images/gallery/device-inventory.png" width="1100" height="620" loading="lazy" decoding="async" alt="IPMaster Device Inventory window with murat.local demo data"></a>
-              <figcaption><strong>Device Inventory</strong><span>Monitoring</span></figcaption>
+              <figcaption><strong>Device Inventory</strong><span>Every device ever seen, with first and last seen times.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="monitoring">
               <a href="public/images/gallery/notification-center.png"><img src="public/images/gallery/notification-center.png" width="1000" height="600" loading="lazy" decoding="async" alt="IPMaster Notification Center window with murat.local demo data"></a>
@@ -286,31 +287,31 @@ IPMaster --cli /help</code></pre>
             </figure>
             <figure class="gitem" data-cat="remote-management">
               <a href="public/images/gallery/credential-manager.png"><img src="public/images/gallery/credential-manager.png" width="760" height="460" loading="lazy" decoding="async" alt="IPMaster Credential Manager window with murat.local demo data"></a>
-              <figcaption><strong>Credential Manager</strong><span>Remote Management</span></figcaption>
+              <figcaption><strong>Credential Manager</strong><span>Encrypted credentials for WMI, SSH and SNMP queries.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="remote-management">
               <a href="public/images/screenshots/remote-query-manager.png"><img src="public/images/screenshots/remote-query-manager.png" width="1100" height="620" loading="lazy" decoding="async" alt="IPMaster Remote Query Manager window with murat.local demo data"></a>
-              <figcaption><strong>Remote Query Manager</strong><span>Remote Management</span></figcaption>
+              <figcaption><strong>Remote Query Manager</strong><span>WMI queries from the built-in examples, run as scan columns.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="remote-management">
               <a href="public/images/gallery/wake-on-lan-manager.png"><img src="public/images/gallery/wake-on-lan-manager.png" width="820" height="480" loading="lazy" decoding="async" alt="IPMaster Wake-on-LAN Manager window with murat.local demo data"></a>
-              <figcaption><strong>Wake-on-LAN Manager</strong><span>Remote Management</span></figcaption>
+              <figcaption><strong>Wake-on-LAN Manager</strong><span>Saved devices to wake one at a time or all at once.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="remote-management">
               <a href="public/images/gallery/remote-query-manager-snmp.png"><img src="public/images/gallery/remote-query-manager-snmp.png" width="1000" height="620" loading="lazy" decoding="async" alt="IPMaster Remote Query Manager: SNMP window with murat.local demo data"></a>
-              <figcaption><strong>Remote Query Manager: SNMP</strong><span>Remote Management</span></figcaption>
+              <figcaption><strong>Remote Query Manager: SNMP</strong><span>SNMP OIDs as scan columns.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="remote-management">
               <a href="public/images/gallery/remote-query-manager-scripting.png"><img src="public/images/gallery/remote-query-manager-scripting.png" width="1000" height="620" loading="lazy" decoding="async" alt="IPMaster Remote Query Manager: Scripting window with murat.local demo data"></a>
-              <figcaption><strong>Remote Query Manager: Scripting</strong><span>Remote Management</span></figcaption>
+              <figcaption><strong>Remote Query Manager: Scripting</strong><span>VBScript and JScript scripts as scan columns.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="remote-management">
               <a href="public/images/gallery/remote-query-manager-nmap.png"><img src="public/images/gallery/remote-query-manager-nmap.png" width="1000" height="620" loading="lazy" decoding="async" alt="IPMaster Remote Query Manager: Nmap window with murat.local demo data"></a>
-              <figcaption><strong>Remote Query Manager: Nmap</strong><span>Remote Management</span></figcaption>
+              <figcaption><strong>Remote Query Manager: Nmap</strong><span>Nmap scripts and options as scan columns.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="system-administration">
               <a href="public/images/gallery/group-policy-viewer.png"><img src="public/images/gallery/group-policy-viewer.png" width="960" height="700" loading="lazy" decoding="async" alt="IPMaster Group Policy Viewer window with murat.local demo data"></a>
-              <figcaption><strong>Group Policy Viewer</strong><span>System Administration</span></figcaption>
+              <figcaption><strong>Group Policy Viewer</strong><span>Applied and filtered GPOs with the reason for each.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="system-administration">
               <a href="public/images/gallery/kms-activation-manager.png"><img src="public/images/gallery/kms-activation-manager.png" width="980" height="720" loading="lazy" decoding="async" alt="IPMaster KMS Activation Manager window with murat.local demo data"></a>
@@ -322,7 +323,7 @@ IPMaster --cli /help</code></pre>
             </figure>
             <figure class="gitem" data-cat="system-administration">
               <a href="public/images/gallery/winget-manager.png"><img src="public/images/gallery/winget-manager.png" width="960" height="680" loading="lazy" decoding="async" alt="IPMaster WinGet Manager window with murat.local demo data"></a>
-              <figcaption><strong>WinGet Manager</strong><span>System Administration</span></figcaption>
+              <figcaption><strong>WinGet Manager</strong><span>Installed packages with available updates; update in one click.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="system-administration">
               <a href="public/images/gallery/external-tools-manager.png"><img src="public/images/gallery/external-tools-manager.png" width="1000" height="600" loading="lazy" decoding="async" alt="IPMaster External Tools Manager window with murat.local demo data"></a>
@@ -330,19 +331,19 @@ IPMaster --cli /help</code></pre>
             </figure>
             <figure class="gitem" data-cat="system-administration">
               <a href="public/images/gallery/winget-install-packages.png"><img src="public/images/gallery/winget-install-packages.png" width="900" height="600" loading="lazy" decoding="async" alt="IPMaster WinGet: Install Packages window with murat.local demo data"></a>
-              <figcaption><strong>WinGet: Install Packages</strong><span>System Administration</span></figcaption>
+              <figcaption><strong>WinGet: Install Packages</strong><span>Search and install new WinGet packages, verified afterwards.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="calculators">
               <a href="public/images/screenshots/download-calculator.png"><img src="public/images/screenshots/download-calculator.png" width="600" height="640" loading="lazy" decoding="async" alt="IPMaster Download Calculator window with murat.local demo data"></a>
-              <figcaption><strong>Download Calculator</strong><span>Calculators</span></figcaption>
+              <figcaption><strong>Download Calculator</strong><span>Transfer time for a size, link speed and efficiency.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="calculators">
               <a href="public/images/screenshots/ip-calculator.png"><img src="public/images/screenshots/ip-calculator.png" width="1180" height="860" loading="lazy" decoding="async" alt="IPMaster IP Calculator window with murat.local demo data"></a>
-              <figcaption><strong>IP Calculator</strong><span>Calculators</span></figcaption>
+              <figcaption><strong>IP Calculator</strong><span>IPv4 and IPv6 subnets with a bit-level breakdown and splitting.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="settings">
               <a href="public/images/gallery/options.png"><img src="public/images/gallery/options.png" width="800" height="640" loading="lazy" decoding="async" alt="IPMaster Options window with murat.local demo data"></a>
-              <figcaption><strong>Options</strong><span>Settings</span></figcaption>
+              <figcaption><strong>Options</strong><span>Probe, port, share, browsing and monitoring settings.</span></figcaption>
             </figure>
           </div>
       </div>

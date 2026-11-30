@@ -72,7 +72,12 @@ internal sealed class ToolsLab : IDisposable
 {
     public readonly string Root;
 
-    public ToolsLab(string? root = null) => Root = root is null ? Directory.CreateTempSubdirectory("ipm-tools-").FullName : Directory.CreateDirectory(root).FullName;
+    /// <summary>A lab in <paramref name="root"/> (created here; an existing folder is refused, so Dispose never deletes data it did not create).</summary>
+    public ToolsLab(string? root = null)
+    {
+        if (root is not null && Directory.Exists(root)) throw new ArgumentException($"The lab folder already exists: {root}", nameof(root));
+        Root = root is null ? Directory.CreateTempSubdirectory("ipm-tools-").FullName : Directory.CreateDirectory(root).FullName;
+    }
     public readonly Dictionary<string, string?> Answers = new(StringComparer.OrdinalIgnoreCase); // null = timeout
     public readonly List<string> Ran = [];
     public readonly List<string> PathDirs = [];
