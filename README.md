@@ -1,7 +1,7 @@
 # IPMaster
 
 IPMaster is a portable network scanner and administration toolkit for Windows, Linux and macOS. One executable
-provides a desktop application and a command line.
+provides a desktop application and a command line. Website and downloads: <https://getipmaster.xyz/>.
 
 ## Key capabilities
 
@@ -89,7 +89,7 @@ A newer installed version is never replaced by an older MSI; uninstall it first.
 
 ## Website
 
-<https://muratbulat.github.io/ipmaster/> is the static site in `website/` (plain HTML, CSS and a small script; no build
+<https://getipmaster.xyz/> is the static site in `website/` (plain HTML, CSS and a small script; no build
 step: the folder is published as is), deployed by `.github/workflows/pages.yml` on pushes to `main` that change it.
 One-time setup: **Settings → Pages → Source: GitHub Actions**. Preview locally with:
 
@@ -97,12 +97,9 @@ One-time setup: **Settings → Pages → Source: GitHub Actions**. Preview local
 python -m http.server 8080 -d website      # then open http://localhost:8080/
 ```
 
-Custom domain (planned: `getipmaster.xyz`, not configured yet). With an Actions-deployed site no `CNAME` file is needed:
-verify the domain for the account (Settings → Pages → Verified domains), enter it under **Settings → Pages → Custom
-domain**, create the DNS records listed in GitHub's
-[custom-domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
-at the registrar, then tick **Enforce HTTPS** once the certificate is issued. Afterwards update the `canonical` and
-`og:` URLs in `website/index.html` and `website/license/`.
+Custom domain: `getipmaster.xyz`, set under **Settings → Pages → Custom domain** (an Actions-deployed site needs no
+`CNAME` file). The `canonical` and `og:` URLs in `website/index.html` and `website/license/` use it; change them together
+with the domain.
 
 ## License
 
