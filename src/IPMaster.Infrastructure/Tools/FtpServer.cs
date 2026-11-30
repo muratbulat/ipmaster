@@ -72,55 +72,71 @@ public sealed class FtpServer : IAsyncDisposable
     private async Task ConnectionAsync(TcpClient client)
     {
         var buffer = new byte[4096];
+        // The passive data connection belongs to THIS control connection only. Keeping it a local (not an instance field)
+        // prevents two simultaneous clients from overwriting each other's data socket.
+        TcpClient? data = null;
         try
         {
             var stream = client.GetStream();
             await SendAsync(stream, "220 IPMaster FTP server ready\r\n").ConfigureAwait(false);
+            var pending = new System.Text.StringBuilder();
             while (!_cts.IsCancellationRequested)
             {
                 var n = await stream.ReadAsync(buffer, _cts.Token).ConfigureAwait(false);
                 if (n == 0) break;
-                var command = Encoding.ASCII.GetString(buffer, 0, n).TrimEnd('\r', '\n');
-                if (command.Length == 0) continue;
-                var verb = command.Split(' ')[0].ToUpperInvariant();
-                var arg = command.Length > verb.Length + 1 ? command[(verb.Length + 1)..] : "";
-                switch (verb)
+                // FTP commands are line-oriented; a single read can carry a partial line, one line, or several. Buffer the
+                // bytes and process only the complete lines, keeping any trailing partial line for the next read.
+                pending.Append(Encoding.ASCII.GetString(buffer, 0, n));
+                var text = pending.ToString();
+                var lastBreak = Math.Max(text.LastIndexOf("\r\n", StringComparison.Ordinal), text.LastIndexOf('\n'));
+                if (lastBreak < 0) continue; // no complete line yet
+                var complete = text[..lastBreak];
+                var consumed = lastBreak + 1; // skip the line's final '\n'; a preceding '\r' stays in `complete` and is trimmed
+                pending.Clear().Append(text[consumed..]);
+                foreach (var raw in complete.Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries))
                 {
-                    case "USER":
-                        await SendAsync(stream, "331 Username ok, send password\r\n").ConfigureAwait(false);
-                        break;
-                    case "PASS":
-                        await SendAsync(stream, "230 Login ok\r\n").ConfigureAwait(false);
-                        break;
-                    case "TYPE":
-                        await SendAsync(stream, "200 Type set to I\r\n").ConfigureAwait(false);
-                        break;
-                    case "PWD":
-                        await SendAsync(stream, "257 \"/\" is the current directory\r\n").ConfigureAwait(false);
-                        break;
-                    case "CWD":
-                        await SendAsync(stream, arg.Length == 0 ? "250 Directory changed to /\r\n" : "550 No such directory\r\n").ConfigureAwait(false);
-                        break;
-                    case "PASV":
-                        var data = new TcpClient();
-                        await data.ConnectAsync(IPAddress.Loopback, 0).ConfigureAwait(false);
-                        var dataPort = ((IPEndPoint)data.Client.LocalEndPoint!).Port;
-                        await SendAsync(stream, "227 Entering Passive Mode (127,0,0,1," + (dataPort / 256) + "," + (dataPort % 256) + ")\r\n").ConfigureAwait(false);
-                        // stash the data client on the stream for LIST/RETR
-                        _data = data;
-                        break;
-                    case "LIST":
-                        await ListDirectoryAsync(stream).ConfigureAwait(false);
-                        break;
-                    case "RETR":
-                        await DownloadFileAsync(stream, arg).ConfigureAwait(false);
-                        break;
-                    case "QUIT":
-                        await SendAsync(stream, "221 Goodbye\r\n").ConfigureAwait(false);
-                        return;
-                    default:
-                        await SendAsync(stream, "502 Command not implemented\r\n").ConfigureAwait(false);
-                        break;
+                    var command = raw.TrimEnd('\r', '\n');
+                    if (command.Length == 0) continue;
+                    var verb = command.Split(' ')[0].ToUpperInvariant();
+                    var arg = command.Length > verb.Length + 1 ? command[(verb.Length + 1)..] : "";
+                    switch (verb)
+                    {
+                        case "USER":
+                            await SendAsync(stream, "331 Username ok, send password\r\n").ConfigureAwait(false);
+                            break;
+                        case "PASS":
+                            await SendAsync(stream, "230 Login ok\r\n").ConfigureAwait(false);
+                            break;
+                        case "TYPE":
+                            await SendAsync(stream, "200 Type set to I\r\n").ConfigureAwait(false);
+                            break;
+                        case "PWD":
+                            await SendAsync(stream, "257 \"/\" is the current directory\r\n").ConfigureAwait(false);
+                            break;
+                        case "CWD":
+                            await SendAsync(stream, arg.Length == 0 ? "250 Directory changed to /\r\n" : "550 No such directory\r\n").ConfigureAwait(false);
+                            break;
+                        case "PASV":
+                            if (data is { } old) old.Close();
+                            var passive = new TcpClient();
+                            await passive.ConnectAsync(IPAddress.Loopback, 0).ConfigureAwait(false);
+                            var dataPort = ((IPEndPoint)passive.Client.LocalEndPoint!).Port;
+                            await SendAsync(stream, "227 Entering Passive Mode (127,0,0,1," + (dataPort / 256) + "," + (dataPort % 256) + ")\r\n").ConfigureAwait(false);
+                            data = passive;
+                            break;
+                        case "LIST":
+                            await ListDirectoryAsync(stream, data).ConfigureAwait(false);
+                            break;
+                        case "RETR":
+                            await DownloadFileAsync(stream, arg, data).ConfigureAwait(false);
+                            break;
+                        case "QUIT":
+                            await SendAsync(stream, "221 Goodbye\r\n").ConfigureAwait(false);
+                            return;
+                        default:
+                            await SendAsync(stream, "502 Command not implemented\r\n").ConfigureAwait(false);
+                            break;
+                    }
                 }
             }
         }
@@ -129,17 +145,15 @@ public sealed class FtpServer : IAsyncDisposable
         }
         finally
         {
-            _data?.Close();
+            data?.Close();
             lock (_gate) _clients.Remove(client);
             client.Dispose();
         }
     }
 
-    private TcpClient? _data;
-
-    private async Task ListDirectoryAsync(Stream stream)
+    private async Task ListDirectoryAsync(Stream stream, TcpClient? data)
     {
-        if (_data is not { } data)
+        if (data is null)
         {
             await SendAsync(stream, "425 Use PASV first\r\n").ConfigureAwait(false);
             return;
@@ -182,13 +196,12 @@ public sealed class FtpServer : IAsyncDisposable
         finally
         {
             data.Close();
-            _data = null;
         }
     }
 
-    private async Task DownloadFileAsync(Stream stream, string name)
+    private async Task DownloadFileAsync(Stream stream, string name, TcpClient? data)
     {
-        if (_data is not { } data)
+        if (data is null)
         {
             await SendAsync(stream, "425 Use PASV first\r\n").ConfigureAwait(false);
             return;
@@ -219,7 +232,6 @@ public sealed class FtpServer : IAsyncDisposable
         finally
         {
             data.Close();
-            _data = null;
         }
     }
 

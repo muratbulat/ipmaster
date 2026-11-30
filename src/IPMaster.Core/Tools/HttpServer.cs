@@ -317,21 +317,23 @@ public static class HttpFileServer
     /// <summary>Build the HTTP response bytes (status line + headers + CRLF + body) for a served file or listing.</summary>
     public static byte[] BuildResponse(HttpFileResponse r)
     {
+        // Explicit CRLF line endings: AppendLine would add Environment.NewLine, which is "\r\n" on Windows and would
+        // double the carriage return ("\r\r\n"), malforming every response on that platform.
         var head = new StringBuilder();
         head.Append("HTTP/1.1 ");
         head.Append(r.Status.ToString(CultureInfo.InvariantCulture));
         head.Append(' ');
         head.Append(r.Reason);
-        head.AppendLine("\r");
+        head.Append("\r\n");
         foreach (var (n, v) in r.Headers)
         {
             head.Append(n);
             head.Append(": ");
             head.Append(v);
-            head.AppendLine("\r");
+            head.Append("\r\n");
         }
 
-        head.AppendLine("\r");
+        head.Append("\r\n");
         var headBytes = Encoding.ASCII.GetBytes(head.ToString());
         var full = new byte[headBytes.Length + r.Body.Length];
         Buffer.BlockCopy(headBytes, 0, full, 0, headBytes.Length);

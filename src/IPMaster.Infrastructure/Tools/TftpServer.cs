@@ -107,22 +107,57 @@ public sealed class TftpServer : IAsyncDisposable
         while (true)
         {
             var start = (block - 1) * 512;
+            if (start >= bytes.Length)
+            {
+                // All real data is sent. A file whose size is a multiple of 512 (including zero) needs one final empty
+                // block to terminate the transfer.
+                if (bytes.Length % 512 == 0)
+                {
+                    await data.SendAsync([0, 2, (byte)(block >> 8), (byte)block], 4, client).ConfigureAwait(false);
+                    if (!await AckOfAsync(data, block).ConfigureAwait(false)) break; // client error
+                }
+
+                break;
+            }
+
             var count = Math.Min(512, bytes.Length - start);
             var packet = new byte[4 + count];
             packet[0] = 0; packet[1] = 2; // DATA
             packet[2] = (byte)(block >> 8); packet[3] = (byte)block;
             Buffer.BlockCopy(bytes, start, packet, 4, count);
-            await data.SendAsync(packet, packet.Length, client).ConfigureAwait(false);
-            if (count < 512) break;
+
+            // TFTP is stop-and-wait: send the block, then wait for the client's ACK of THIS block before the next. A
+            // duplicate or out-of-order ACK means the client wants this block again, so retransmit it.
+            var acked = false;
+            while (!acked)
+            {
+                await data.SendAsync(packet, packet.Length, client).ConfigureAwait(false);
+                var resp = (await data.ReceiveAsync().ConfigureAwait(false)).Buffer;
+                if (resp.Length < 4) continue; // spurious short packet: retransmit
+                var op = (resp[0] << 8) | resp[1];
+                if (op == 5) return; // client ERROR: abort the transfer
+                if (op == 4 && ((resp[2] << 8) | resp[3]) == block) acked = true;
+                // else: duplicate/out-of-order ACK -> the loop retransmits this block
+            }
+
             block++;
         }
 
-        if (bytes.Length % 512 == 0 && bytes.Length > 0)
-        {
-            await data.SendAsync([0, 2, (byte)(block >> 8), (byte)block], 4, client).ConfigureAwait(false); // final empty block
-        }
-
         Interlocked.Increment(ref _reads);
+    }
+
+    /// <summary>Wait for the client's ACK of <paramref name="block"/> after the final empty block; false on a client ERROR.</summary>
+    private static async Task<bool> AckOfAsync(UdpClient data, int block)
+    {
+        while (true)
+        {
+            var resp = (await data.ReceiveAsync().ConfigureAwait(false)).Buffer;
+            if (resp.Length < 4) continue;
+            var op = (resp[0] << 8) | resp[1];
+            if (op == 5) return false; // client ERROR
+            if (op == 4 && ((resp[2] << 8) | resp[3]) == block) return true;
+            return false; // not the ACK we are waiting for
+        }
     }
 
     private async Task WriteFileAsync(UdpClient data, IPEndPoint client, string filename, byte[] request)

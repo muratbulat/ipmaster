@@ -180,7 +180,7 @@ public sealed class FtpClient : IAsyncDisposable
     {
         if (string.IsNullOrWhiteSpace(line)) return null;
         var f = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (f.Length < 9) return new FtpEntry(line.Trim(), line.TrimStart('d').StartsWith('d'), 0, "");
+        if (f.Length < 9) return new FtpEntry(line.Trim(), line.TrimStart().StartsWith('d'), 0, "");
         var isDir = f[0].StartsWith('d');
         var size = long.TryParse(f[4], NumberStyles.None, CultureInfo.InvariantCulture, out var s) ? s : 0;
         var modified = f.Length >= 8 ? f[5] + " " + f[6] + " " + f[7] : "";

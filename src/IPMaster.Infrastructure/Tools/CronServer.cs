@@ -154,9 +154,16 @@ public sealed class CronServer : IAsyncDisposable
             };
             using var p = Process.Start(psi);
             if (p is null) return "(failed to start)";
-            var stdout = p.StandardOutput.ReadToEnd();
-            var stderr = p.StandardError.ReadToEnd();
-            p.WaitForExit(30000);
+            // Read both streams concurrently so a command that fills the stderr pipe cannot deadlock against the stdout read.
+            var stdoutTask = p.StandardOutput.ReadToEndAsync();
+            var stderrTask = p.StandardError.ReadToEndAsync();
+            if (!p.WaitForExit(30000))
+            {
+                try { p.Kill(entireProcessTree: true); } catch (Exception) { }
+                return "(timed out after 30s)";
+            }
+            var stdout = stdoutTask.GetAwaiter().GetResult();
+            var stderr = stderrTask.GetAwaiter().GetResult();
             var text = stdout.Length > 0 ? stdout : stderr;
             return text.Length > 0 ? text.Trim() : "(no output, exit " + p.ExitCode + ")";
         }

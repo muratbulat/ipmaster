@@ -157,3 +157,32 @@ public class CronServerSchedulingTests
         Assert.Equal("never", jobs[0].LastRunText);
     }
 }
+
+public class HttpBuildResponseCrlfTests
+{
+    [Fact]
+    public void Header_lines_use_exactly_one_crlf_not_double()
+    {
+        var response = HttpFileServer.BuildResponse(new HttpFileResponse(
+            200, "OK",
+            [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", "2")],
+            System.Text.Encoding.ASCII.GetBytes("hi")));
+        var text = System.Text.Encoding.ASCII.GetString(response);
+        // Every line must end with a single CRLF; the old AppendLine("\r") produced "\r\r\n" on Windows.
+        Assert.StartsWith("HTTP/1.1 200 OK\r\n", text, StringComparison.Ordinal);
+        Assert.Contains("Content-Type: text/plain; charset=utf-8\r\nContent-Length: 2\r\n\r\nhi", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\r\r\n", text.Replace("\r\n\r\nhi", ""), StringComparison.Ordinal); // no doubled carriage return
+    }
+
+    [Fact]
+    public void A_405_response_carries_the_allow_header()
+    {
+        var response = HttpFileServer.BuildResponse(new HttpFileResponse(
+            405, "Method Not Allowed",
+            [("Content-Type", "text/plain; charset=utf-8"), ("Allow", "GET, HEAD"), ("Content-Length", "0")],
+            []));
+        var text = System.Text.Encoding.ASCII.GetString(response);
+        Assert.StartsWith("HTTP/1.1 405 Method Not Allowed\r\n", text, StringComparison.Ordinal);
+        Assert.Contains("Allow: GET, HEAD\r\n", text, StringComparison.Ordinal);
+    }
+}
