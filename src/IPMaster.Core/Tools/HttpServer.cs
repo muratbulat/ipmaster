@@ -203,8 +203,8 @@ public sealed record HttpFileServerOptions
     /// <summary>The server stops itself after this many idle minutes; 0 = run until stopped.</summary>
     public int AutoStopAfterMinutes { get; init; }
 
-    /// <summary>The largest file served; larger requests get a 413-equivalent 500 and are counted.</summary>
-    public long MaxFileBytes { get; init; } = 2L * 1024 * 1024 * 1024;
+    /// <summary>The largest file served; larger requests get a 413 and are counted. Streaming means this is a safety bound, not a memory limit.</summary>
+    public long MaxFileBytes { get; init; } = 1L * 1024 * 1024 * 1024 * 1024; // 1 TB
 }
 
 /// <summary>
@@ -221,7 +221,8 @@ public static class HttpFileServer
     [
         (200, "OK"), (206, "Partial Content"), (301, "Moved Permanently"), (302, "Found"), (304, "Not Modified"),
         (400, "Bad Request"), (403, "Forbidden"), (404, "Not Found"), (405, "Method Not Allowed"),
-        (414, "URI Too Long"), (416, "Range Not Satisfiable"), (500, "Internal Server Error"), (501, "Not Implemented"),
+        (413, "Payload Too Large"), (414, "URI Too Long"), (416, "Range Not Satisfiable"),
+        (500, "Internal Server Error"), (501, "Not Implemented"),
     ];
 
     public static (int Status, string Reason) ReasonFor(int status) => ReasonByStatus.FirstOrDefault(r => r.Status == status) is { } r && r.Status == status ? r : (500, "Internal Server Error");
@@ -314,8 +315,8 @@ public static class HttpFileServer
 
     private static string Escape(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
-    /// <summary>Build the HTTP response bytes (status line + headers + CRLF + body) for a served file or listing.</summary>
-    public static byte[] BuildResponse(HttpFileResponse r)
+    /// <summary>Build the HTTP header bytes (status line + headers + CRLF + blank line) for a response, without the body.</summary>
+    public static byte[] BuildHeaders(HttpFileResponse r)
     {
         // Explicit CRLF line endings: AppendLine would add Environment.NewLine, which is "\r\n" on Windows and would
         // double the carriage return ("\r\r\n"), malforming every response on that platform.
@@ -334,7 +335,13 @@ public static class HttpFileServer
         }
 
         head.Append("\r\n");
-        var headBytes = Encoding.ASCII.GetBytes(head.ToString());
+        return Encoding.ASCII.GetBytes(head.ToString());
+    }
+
+    /// <summary>Build the full HTTP response bytes (headers + body) for a served listing or error.</summary>
+    public static byte[] BuildResponse(HttpFileResponse r)
+    {
+        var headBytes = BuildHeaders(r);
         var full = new byte[headBytes.Length + r.Body.Length];
         Buffer.BlockCopy(headBytes, 0, full, 0, headBytes.Length);
         Buffer.BlockCopy(r.Body, 0, full, headBytes.Length, r.Body.Length);

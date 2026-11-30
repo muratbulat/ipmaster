@@ -13,9 +13,10 @@ public enum HttpFileServeOutcome
     NotFound,
     Forbidden,
     MethodNotAllowed,
+    PayloadTooLarge,
 }
 
-public sealed record HttpFileServerStats(long Requests, long Served, long NotFound, long Forbidden, long MethodNotAllowed, int Connections);
+public sealed record HttpFileServerStats(long Requests, long Served, long NotFound, long Forbidden, long MethodNotAllowed, long PayloadTooLarge, int Connections);
 
 /// <summary>One request the file server handled: when, from where, for what target, and the outcome (for the server-output log).</summary>
 public sealed record HttpFileServeRecord(DateTime AtUtc, string Client, string Target, HttpFileServeOutcome Outcome);
@@ -39,6 +40,7 @@ public sealed class HttpFileServerReceiver : IAsyncDisposable
     private long _notFound;
     private long _forbidden;
     private long _methodNotAllowed;
+    private long _payloadTooLarge;
 
     private HttpFileServerReceiver(HttpFileServerOptions o)
     {
@@ -57,7 +59,7 @@ public sealed class HttpFileServerReceiver : IAsyncDisposable
         {
             int connections;
             lock (_gate) connections = _clients.Count;
-            return new HttpFileServerStats(Interlocked.Read(ref _requests), Interlocked.Read(ref _served), Interlocked.Read(ref _notFound), Interlocked.Read(ref _forbidden), Interlocked.Read(ref _methodNotAllowed), connections);
+            return new HttpFileServerStats(Interlocked.Read(ref _requests), Interlocked.Read(ref _served), Interlocked.Read(ref _notFound), Interlocked.Read(ref _forbidden), Interlocked.Read(ref _methodNotAllowed), Interlocked.Read(ref _payloadTooLarge), connections);
         }
     }
 
@@ -81,32 +83,36 @@ public sealed class HttpFileServerReceiver : IAsyncDisposable
         }
     }
 
+    /// <summary>The outcome of serving one request: the status, the header bytes, an inline body (listings/errors), and a file to stream.</summary>
+    public sealed record ServeResult(HttpFileServeOutcome Outcome, byte[] HeaderBytes, byte[] InlineBody, string? FileToStream);
+
     /// <summary>
-    /// Serve one request: resolve the target to a file inside the root and build the response. A pure function (no counters), so it
-    /// is testable; the caller updates the stats from the returned <see cref="HttpFileServeOutcome"/>.
+    /// Serve one request: resolve the target to a file inside the root and produce the response headers. A file is streamed
+    /// (not read into memory) so multi-GB files are served without a large allocation. A pure function (no counters), so it is
+    /// testable; the caller updates the stats from the returned <see cref="HttpFileServeOutcome"/>.
     /// </summary>
-    public static (byte[] Response, HttpFileServeOutcome Outcome) Serve(HttpFileServerOptions o, string root, HttpRequestReceived req)
+    public static ServeResult Serve(HttpFileServerOptions o, string root, HttpRequestReceived req)
     {
-        if (!string.Equals(req.Method, "GET", StringComparison.OrdinalIgnoreCase) && !string.Equals(req.Method, "HEAD", StringComparison.OrdinalIgnoreCase))
-            return (BuildError(req, 405, allow: "GET, HEAD"), HttpFileServeOutcome.MethodNotAllowed);
+        var head = string.Equals(req.Method, "HEAD", StringComparison.OrdinalIgnoreCase);
+        if (!string.Equals(req.Method, "GET", StringComparison.OrdinalIgnoreCase) && !head)
+            return ErrorResult(req, 405, allow: "GET, HEAD");
 
         var resolved = HttpFileServer.Resolve(root, req.Target);
-        if (resolved is null) return (BuildError(req, 403), HttpFileServeOutcome.Forbidden);
+        if (resolved is null) return ErrorResult(req, 403);
 
         var (full, isDirectory) = resolved.Value;
         if (isDirectory)
         {
             var index = Path.Combine(full, "index.html");
             if (File.Exists(index)) full = index;
-            else if (!o.AllowDirectoryListing) return (BuildError(req, 403), HttpFileServeOutcome.Forbidden);
-            else return (DirectoryListingResponse(full, req), HttpFileServeOutcome.Served);
+            else if (!o.AllowDirectoryListing) return ErrorResult(req, 403);
+            else return ListingResult(full, req, head);
         }
 
-        if (!File.Exists(full)) return (BuildError(req, 404), HttpFileServeOutcome.NotFound);
+        if (!File.Exists(full)) return ErrorResult(req, 404);
         var info = new FileInfo(full);
-        if (info.Length > o.MaxFileBytes) return (BuildError(req, 500), HttpFileServeOutcome.Forbidden);
+        if (info.Length > o.MaxFileBytes) return ErrorResult(req, 413);
 
-        var body = File.ReadAllBytes(full);
         var headers = new (string, string)[]
         {
             ("Content-Type", HttpFileServer.ContentType(full)),
@@ -114,11 +120,12 @@ public sealed class HttpFileServerReceiver : IAsyncDisposable
             ("Server", HttpFileServer.ServerToken),
             ("Date", DateTime.UtcNow.ToString("R", CultureInfo.InvariantCulture)),
         };
-        if (string.Equals(req.Method, "HEAD", StringComparison.OrdinalIgnoreCase)) body = [];
-        return (HttpFileServer.BuildResponse(new HttpFileResponse(200, "OK", headers, body)), HttpFileServeOutcome.Served);
+        var headerBytes = HttpFileServer.BuildHeaders(new HttpFileResponse(200, "OK", headers, []));
+        // A GET streams the file; a HEAD sends the headers (with Content-Length) and no body.
+        return new ServeResult(HttpFileServeOutcome.Served, headerBytes, [], head ? null : full);
     }
 
-    private static byte[] DirectoryListingResponse(string dir, HttpRequestReceived req)
+    private static ServeResult ListingResult(string dir, HttpRequestReceived req, bool head)
     {
         var entries = new List<(string Name, bool IsDirectory, long Size, DateTime ModifiedUtc)>();
         foreach (var d in Directory.GetDirectories(dir))
@@ -136,7 +143,7 @@ public sealed class HttpFileServerReceiver : IAsyncDisposable
         entries.Sort((a, b) => a.IsDirectory == b.IsDirectory ? string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase) : a.IsDirectory ? -1 : 1);
         var display = "/" + dir.TrimEnd(Path.DirectorySeparatorChar).Replace(Path.DirectorySeparatorChar, '/').Replace('\\', '/');
         var html = HttpFileServer.DirectoryListing(display, entries);
-        var body = Encoding.UTF8.GetBytes(html);
+        var body = head ? [] : Encoding.UTF8.GetBytes(html);
         var headers = new (string, string)[]
         {
             ("Content-Type", "text/html; charset=utf-8"),
@@ -144,11 +151,11 @@ public sealed class HttpFileServerReceiver : IAsyncDisposable
             ("Server", HttpFileServer.ServerToken),
             ("Date", DateTime.UtcNow.ToString("R", CultureInfo.InvariantCulture)),
         };
-        if (string.Equals(req.Method, "HEAD", StringComparison.OrdinalIgnoreCase)) body = [];
-        return HttpFileServer.BuildResponse(new HttpFileResponse(200, "OK", headers, body));
+        var headerBytes = HttpFileServer.BuildHeaders(new HttpFileResponse(200, "OK", headers, []));
+        return new ServeResult(HttpFileServeOutcome.Served, headerBytes, body, null);
     }
 
-    private static byte[] BuildError(HttpRequestReceived req, int status, string? allow = null)
+    private static ServeResult ErrorResult(HttpRequestReceived req, int status, string? allow = null)
     {
         var (s, reason) = HttpFileServer.ReasonByStatus.FirstOrDefault(r => r.Status == status) is { } r && r.Status == status ? (r.Status, r.Item2) : (500, "Internal Server Error");
         var headers = new List<(string, string)>
@@ -158,10 +165,19 @@ public sealed class HttpFileServerReceiver : IAsyncDisposable
             ("Date", DateTime.UtcNow.ToString("R", CultureInfo.InvariantCulture)),
         };
         if (allow is not null) headers.Add(("Allow", allow));
-        var body = Encoding.ASCII.GetBytes($"{status} {reason}\r\n");
+        var head = string.Equals(req.Method, "HEAD", StringComparison.OrdinalIgnoreCase);
+        var body = head ? [] : Encoding.ASCII.GetBytes($"{status} {reason}\r\n");
         headers.Add(("Content-Length", body.Length.ToString(CultureInfo.InvariantCulture)));
-        if (string.Equals(req.Method, "HEAD", StringComparison.OrdinalIgnoreCase)) body = [];
-        return HttpFileServer.BuildResponse(new HttpFileResponse(s, reason, headers, body));
+        var headerBytes = HttpFileServer.BuildHeaders(new HttpFileResponse(s, reason, headers, []));
+        return new ServeResult(
+            status switch
+            {
+                404 => HttpFileServeOutcome.NotFound,
+                405 => HttpFileServeOutcome.MethodNotAllowed,
+                413 => HttpFileServeOutcome.PayloadTooLarge,
+                _ => HttpFileServeOutcome.Forbidden,
+            },
+            headerBytes, body, null);
     }
 
     private async Task AcceptLoopAsync()
@@ -203,18 +219,26 @@ public sealed class HttpFileServerReceiver : IAsyncDisposable
                 foreach (var frame in decoder.Push(buffer.AsSpan(0, n)))
                 {
                     var req = HttpRequestParser.Parse(frame, DateTime.UtcNow, ClientString(client));
-                    var (response, outcome) = Serve(_o, _o.RootDirectory, req);
-                    switch (outcome)
+                    var result = Serve(_o, _o.RootDirectory, req);
+                    switch (result.Outcome)
                     {
                         case HttpFileServeOutcome.Served: Interlocked.Increment(ref _served); break;
                         case HttpFileServeOutcome.NotFound: Interlocked.Increment(ref _notFound); break;
                         case HttpFileServeOutcome.Forbidden: Interlocked.Increment(ref _forbidden); break;
                         case HttpFileServeOutcome.MethodNotAllowed: Interlocked.Increment(ref _methodNotAllowed); break;
+                        case HttpFileServeOutcome.PayloadTooLarge: Interlocked.Increment(ref _payloadTooLarge); break;
                     }
 
                     Interlocked.Increment(ref _requests);
-                    _log.Writer.TryWrite(new HttpFileServeRecord(DateTime.UtcNow, ClientString(client), req.Target, outcome));
-                    if (response.Length > 0) await stream.WriteAsync(response, _cts.Token).ConfigureAwait(false);
+                    _log.Writer.TryWrite(new HttpFileServeRecord(DateTime.UtcNow, ClientString(client), req.Target, result.Outcome));
+                    await stream.WriteAsync(result.HeaderBytes, _cts.Token).ConfigureAwait(false);
+                    if (result.InlineBody.Length > 0) await stream.WriteAsync(result.InlineBody, _cts.Token).ConfigureAwait(false);
+                    else if (result.FileToStream is { } file)
+                    {
+                        // Stream the file to the client in chunks; never load the whole file into memory.
+                        using var fs = File.OpenRead(file);
+                        await fs.CopyToAsync(stream, _cts.Token).ConfigureAwait(false);
+                    }
                 }
             }
         }

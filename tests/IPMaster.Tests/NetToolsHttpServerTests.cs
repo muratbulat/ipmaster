@@ -202,13 +202,24 @@ public class NetToolsHttpFileServeTests
         if (Directory.Exists(root)) Directory.Delete(root, true);
     }
 
+    /// <summary>Serve a request and rebuild the full response bytes (headers + inline body, or headers + the file that would be streamed).</summary>
+    private static (byte[] Response, HttpFileServeOutcome Outcome) ServeFull(HttpFileServerOptions o, string root, HttpRequestReceived req)
+    {
+        var r = HttpFileServerReceiver.Serve(o, root, req);
+        var body = r.InlineBody.Length > 0 ? r.InlineBody : r.FileToStream is { } f ? File.ReadAllBytes(f) : [];
+        var full = new byte[r.HeaderBytes.Length + body.Length];
+        Buffer.BlockCopy(r.HeaderBytes, 0, full, 0, r.HeaderBytes.Length);
+        Buffer.BlockCopy(body, 0, full, r.HeaderBytes.Length, body.Length);
+        return (full, r.Outcome);
+    }
+
     [Fact]
     public void Get_serves_a_file_with_content_type_and_length()
     {
         var (o, root) = Fixture();
         try
         {
-            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/hello.txt"));
+            var (response, outcome) = ServeFull(o, root, Req("GET", "/hello.txt"));
             Assert.Equal(HttpFileServeOutcome.Served, outcome);
             var text = Encoding.ASCII.GetString(response);
             Assert.StartsWith("HTTP/1.1 200 OK", text);
@@ -228,7 +239,7 @@ public class NetToolsHttpFileServeTests
         var (o, root) = Fixture();
         try
         {
-            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("HEAD", "/hello.txt"));
+            var (response, outcome) = ServeFull(o, root, Req("HEAD", "/hello.txt"));
             Assert.Equal(HttpFileServeOutcome.Served, outcome);
             var text = Encoding.ASCII.GetString(response);
             Assert.StartsWith("HTTP/1.1 200 OK", text);
@@ -248,7 +259,7 @@ public class NetToolsHttpFileServeTests
         var (o, root) = Fixture();
         try
         {
-            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/sub/"));
+            var (response, outcome) = ServeFull(o, root, Req("GET", "/sub/"));
             Assert.Equal(HttpFileServeOutcome.Served, outcome);
             var text = Encoding.UTF8.GetString(response);
             Assert.Contains("sub index", text);
@@ -265,7 +276,7 @@ public class NetToolsHttpFileServeTests
         var (o, root) = Fixture();
         try
         {
-            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/"));
+            var (response, outcome) = ServeFull(o, root, Req("GET", "/"));
             Assert.Equal(HttpFileServeOutcome.Served, outcome);
             var text = Encoding.UTF8.GetString(response);
             Assert.Contains("hello.txt", text);
@@ -284,10 +295,10 @@ public class NetToolsHttpFileServeTests
         try
         {
             var noList = o with { AllowDirectoryListing = false };
-            var (_, outcome) = HttpFileServerReceiver.Serve(noList, root, Req("GET", "/"));
+            var (_, outcome) = ServeFull(noList, root, Req("GET", "/"));
             Assert.Equal(HttpFileServeOutcome.Forbidden, outcome);
             // but index.html is still served when present
-            var (_, ok) = HttpFileServerReceiver.Serve(noList, root, Req("GET", "/sub/"));
+            var (_, ok) = ServeFull(noList, root, Req("GET", "/sub/"));
             Assert.Equal(HttpFileServeOutcome.Served, ok);
         }
         finally
@@ -302,7 +313,7 @@ public class NetToolsHttpFileServeTests
         var (o, root) = Fixture();
         try
         {
-            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/nope.txt"));
+            var (response, outcome) = ServeFull(o, root, Req("GET", "/nope.txt"));
             Assert.Equal(HttpFileServeOutcome.NotFound, outcome);
             Assert.StartsWith("HTTP/1.1 404 Not Found", Encoding.ASCII.GetString(response));
         }
@@ -318,7 +329,7 @@ public class NetToolsHttpFileServeTests
         var (o, root) = Fixture();
         try
         {
-            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("GET", "/../../etc/passwd"));
+            var (response, outcome) = ServeFull(o, root, Req("GET", "/../../etc/passwd"));
             Assert.Equal(HttpFileServeOutcome.Forbidden, outcome);
             Assert.StartsWith("HTTP/1.1 403 Forbidden", Encoding.ASCII.GetString(response));
         }
@@ -334,11 +345,50 @@ public class NetToolsHttpFileServeTests
         var (o, root) = Fixture();
         try
         {
-            var (response, outcome) = HttpFileServerReceiver.Serve(o, root, Req("POST", "/hello.txt"));
+            var (response, outcome) = ServeFull(o, root, Req("POST", "/hello.txt"));
             Assert.Equal(HttpFileServeOutcome.MethodNotAllowed, outcome);
             var text = Encoding.ASCII.GetString(response);
             Assert.StartsWith("HTTP/1.1 405 Method Not Allowed", text);
             Assert.Contains("Allow: GET, HEAD", text);
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void File_over_the_cap_is_413_not_a_generic_500()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            // cap the server well below the file size to exercise the 413 path
+            var capped = o with { MaxFileBytes = 5 };
+            var (response, outcome) = ServeFull(capped, root, Req("GET", "/hello.txt"));
+            Assert.Equal(HttpFileServeOutcome.PayloadTooLarge, outcome);
+            var text = Encoding.ASCII.GetString(response);
+            Assert.StartsWith("HTTP/1.1 413 Payload Too Large", text);
+        }
+        finally
+        {
+            Cleanup(root);
+        }
+    }
+
+    [Fact]
+    public void File_at_or_under_the_cap_is_served_and_streamed()
+    {
+        var (o, root) = Fixture();
+        try
+        {
+            // exactly at the cap is allowed (only strictly larger is 413)
+            var atCap = o with { MaxFileBytes = 11 };
+            var r = HttpFileServerReceiver.Serve(atCap, root, Req("GET", "/hello.txt"));
+            Assert.Equal(HttpFileServeOutcome.Served, r.Outcome);
+            // a served file is streamed (FileToStream set) rather than read inline
+            Assert.NotNull(r.FileToStream);
+            Assert.Empty(r.InlineBody);
         }
         finally
         {
@@ -359,18 +409,34 @@ public class NetToolsHttpFileServerReceiverTests
         var s = tcp.GetStream();
         await s.WriteAsync(Encoding.UTF8.GetBytes($"GET {path} HTTP/1.1\r\nHost: a\r\n\r\n"), Ct);
         using var ms = new MemoryStream();
-        var buf = new byte[8192];
+        var buf = new byte[65536];
+        long? contentLength = null;
+        long headerEnd = -1;
         var deadline = DateTime.UtcNow.AddSeconds(5);
         while (DateTime.UtcNow < deadline)
         {
             var n = await s.ReadAsync(buf, Ct);
             if (n == 0) break;
             ms.Write(buf, 0, n);
-            if (ms.Length > 0 && Encoding.ASCII.GetString(ms.ToArray()).Contains("\r\n\r\n", StringComparison.Ordinal))
+            if (headerEnd < 0 && ms.Length > 0 && Encoding.ASCII.GetString(ms.ToArray()).Contains("\r\n\r\n", StringComparison.Ordinal))
             {
-                // read a little more to capture the body up to Content-Length
-                await Task.Delay(30, Ct);
-                break;
+                headerEnd = ms.Length;
+                // the body (if any) is streamed in a later segment; read until Content-Length is met
+                var text = Encoding.ASCII.GetString(ms.ToArray());
+                var i = text.IndexOf("Content-Length: ", StringComparison.Ordinal);
+                if (i >= 0)
+                {
+                    var j = i + "Content-Length: ".Length;
+                    var k = j;
+                    while (k < text.Length && char.IsDigit(text[k])) k++;
+                    if (k > j && long.TryParse(text[j..k], out var parsed)) contentLength = parsed;
+                }
+            }
+
+            if (headerEnd >= 0 && contentLength is { } cl)
+            {
+                var bodyReceived = ms.Length - headerEnd;
+                if (bodyReceived >= cl) break;
             }
         }
 

@@ -99,7 +99,8 @@ internal sealed class HttpServerWindow : Window
                             + "  ·  served " + (s?.Served ?? 0).ToString("N0", CultureInfo.CurrentCulture)
                             + "  ·  not found " + (s?.NotFound ?? 0).ToString("N0", CultureInfo.CurrentCulture)
                             + "  ·  forbidden " + (s?.Forbidden ?? 0).ToString("N0", CultureInfo.CurrentCulture)
-                            + "  ·  bad method " + (s?.MethodNotAllowed ?? 0).ToString("N0", CultureInfo.CurrentCulture);
+                            + "  ·  bad method " + (s?.MethodNotAllowed ?? 0).ToString("N0", CultureInfo.CurrentCulture)
+                            + "  ·  too large " + (s?.PayloadTooLarge ?? 0).ToString("N0", CultureInfo.CurrentCulture);
         }
 
         async Task StopAsync()
