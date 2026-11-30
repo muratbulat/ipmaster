@@ -44,6 +44,23 @@ public sealed partial class OptionsViewModel : ObservableObject
         WindowsAvailable = probes.Windows.Capability.Available;
         WindowsDescription = probes.Windows.Capability.Description;
         VendorDescription = probes.Vendors.Capability.Description;
+        _credentialIds = [null, .. settings.Credentials.Select(c => (Guid?)c.Id)];
+        CredentialChoices = [(settings.Credentials.Count == 0 ? "Current account (add credentials in Tools → Remote Management → Credential Manager)" : "Current account"), .. settings.Credentials.Select(c => c.Display)];
+        Load(settings);
+    }
+
+    /// <summary>
+    /// Options → Restore Defaults (D-124): every option on these tabs back to its default value. Nothing is saved until OK. Ranges,
+    /// credentials, profiles, columns, bookmarks and the launch applications and variables are not options here and stay.
+    /// </summary>
+    [RelayCommand]
+    private void RestoreDefaults() => Load(new AppSettings { Credentials = _original.Credentials, Applications = _original.Applications });
+
+    private void Load(AppSettings settings)
+    {
+        MacMethods.Clear();
+        BannerItems.Clear();
+        UdpItems.Clear();
         var s = settings.Scan;
         var v = settings.View;
         MinimizeToTray = v.MinimizeToTray;
@@ -79,8 +96,6 @@ public sealed partial class OptionsViewModel : ObservableObject
         RouterMibCommunity = s.RouterMibCommunity;
         LookupMonitors = s.LookupMonitors;
         ListTerminalSessions = s.ListTerminalSessions;
-        _credentialIds = [null, .. settings.Credentials.Select(c => (Guid?)c.Id)];
-        CredentialChoices = [(settings.Credentials.Count == 0 ? "Current account (add credentials in Tools → Remote Management → Credential Manager)" : "Current account"), .. settings.Credentials.Select(c => c.Display)];
         WorkstationCredentialIndex = Math.Max(0, _credentialIds.IndexOf(s.WorkstationCredentialId));
         SharesCredentialIndex = Math.Max(0, _credentialIds.IndexOf(s.SharesCredentialId));
 
@@ -181,9 +196,9 @@ public sealed partial class OptionsViewModel : ObservableObject
         RefreshApplicationsSummary();
     }
 
-    public List<Core.Management.ExternalApplication> Applications { get; set; }
+    public List<Core.Management.ExternalApplication> Applications { get; set; } = [];
 
-    public List<Core.Management.GlobalVariable> Variables { get; set; }
+    public List<Core.Management.GlobalVariable> Variables { get; set; } = [];
 
     [ObservableProperty] public partial string ApplicationsSummary { get; set; } = "";
     [ObservableProperty] public partial bool CheckIcmp { get; set; }
