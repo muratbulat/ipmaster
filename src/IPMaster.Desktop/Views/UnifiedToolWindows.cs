@@ -14,7 +14,7 @@ internal sealed class DnsToolsWindow : ToolTabsWindow
     public const int BulkAuditTab = 1;
 
     public DnsToolsWindow(string? target = null, int tab = DiagnosticsTab)
-        : base("DNS Tools", 1150, 800, 680, 460) => AddTabs(tab, ("Diagnostics", new DnsDiagnosticsView(target)), ("Bulk Audit", new BulkDnsAuditView()));
+        : base("DNS Tools", 1150, 800, 680, 460) => AddTabs(tab, ("Diagnostics", new DnsDiagnosticsView(target)), ("Bulk audit", new BulkDnsAuditView()));
 }
 
 /// <summary>
@@ -29,7 +29,7 @@ internal sealed class SnmpToolsWindow : ToolTabsWindow
 
     public SnmpToolsWindow(MainWindowViewModel? vm, string? target = null, int tab = TesterTab)
         : base("SNMP Tools", 1200, 820, 700, 480) =>
-        AddTabs(tab, ("Tester", new SnmpTesterView(target)), ("Interface Monitor", new SnmpInterfaceMonitorView(target)), ("Queries", new SnmpQueriesView(vm)));
+        AddTabs(tab, ("Tester", new SnmpTesterView(target)), ("Interface monitor", new SnmpInterfaceMonitorView(target)), ("Queries", new SnmpQueriesView(vm)));
 }
 
 /// <summary>SNMP Tools → Queries: the SNMP query columns, read-only; Manage SNMP Queries… opens the Remote Query Manager on SNMP.</summary>

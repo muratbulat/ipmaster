@@ -71,11 +71,11 @@ internal sealed partial class QueryKindPanel
             };
         }
 
-        g.Columns.Add(TextColumn("Item Name", nameof(Row.Name), 200));
+        g.Columns.Add(TextColumn("Item name", nameof(Row.Name), 200));
         if (_kind == QueryKind.Nmap)
         {
-            g.Columns.Add(TextColumn("Scan Type", nameof(Row.Detail1), 150));
-            g.Columns.Add(TextColumn("Response XPath Query", nameof(Row.Detail2), 0));
+            g.Columns.Add(TextColumn("Scan type", nameof(Row.Detail1), 150));
+            g.Columns.Add(TextColumn("Response XPath query", nameof(Row.Detail2), 0));
         }
         else
         {

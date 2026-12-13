@@ -138,7 +138,7 @@ internal sealed class KmsManagerWindow : Window
             }),
         });
         Col("Expires", nameof(Row.Expires), new DataGridLength(150));
-        Col("KMS Key", nameof(Row.KmsKey), new DataGridLength(90));
+        Col("KMS key", nameof(Row.KmsKey), new DataGridLength(90));
         _grid.SelectionChanged += (_, _) => ShowSelected();
 
         _install = Ui.Button("Install KMS key…", () => ApplyAsync(KmsAction.InstallKey));
@@ -160,7 +160,7 @@ internal sealed class KmsManagerWindow : Window
 
         _grid.MinHeight = 90;
         Put(_grid, 0);
-        Put(new TextBlock { Text = "Selected Product", Classes = { Styling.Theme.Classes.Section }, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, Styling.Theme.TightGap) }, 1);
+        Put(new TextBlock { Text = "Selected product", Classes = { Styling.Theme.Classes.Section }, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, Styling.Theme.TightGap) }, 1);
         Put(new ScrollViewer { Content = _details, MinHeight = 60, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto }, 2);
         Put(new StackPanel { Spacing = Styling.Theme.TightGap, Margin = new Thickness(0, Styling.Theme.TightGap, 0, 0), Children = { _plan, report } }, 3);
 
@@ -600,7 +600,7 @@ internal sealed class KmsConversionWindow : Window
         {
             ConversionKind.ServerEvaluation => "Convert with DISM…",
             ConversionKind.OfficeDeploymentTool => "Save ODT Configuration…",
-            _ => "Install KMS Key…",
+            _ => "Install KMS key…",
         };
         _odt.IsVisible = o?.Kind == ConversionKind.OfficeDeploymentTool;
         _entitled.IsChecked = false; // confirmed per conversion

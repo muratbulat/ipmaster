@@ -255,7 +255,7 @@ public class UnifiedToolWindowTests
         w.Show();
         try
         {
-            Assert.Equal(["Diagnostics", "Bulk Audit"], Headers(w));
+            Assert.Equal(["Diagnostics", "Bulk audit"], Headers(w));
             Assert.Equal(1, w.Tabs.SelectedIndex);
             var tabs = w.Tabs.Items.OfType<TabItem>().ToList();
             Assert.IsType<DnsDiagnosticsView>(tabs[0].Content);
@@ -282,7 +282,7 @@ public class UnifiedToolWindowTests
         w.Show();
         try
         {
-            Assert.Equal(["Tester", "Interface Monitor", "Queries"], Headers(w));
+            Assert.Equal(["Tester", "Interface monitor", "Queries"], Headers(w));
             UiDesignSystemTests.Dispatch();
             var grid = w.GetVisualDescendants().OfType<DataGrid>().Single(g => Avalonia.Automation.AutomationProperties.GetName(g) == "SNMP queries");
             Assert.Contains(grid.ItemsSource!.Cast<object>(), r => r.ToString()!.Contains("Uptime test", StringComparison.Ordinal));

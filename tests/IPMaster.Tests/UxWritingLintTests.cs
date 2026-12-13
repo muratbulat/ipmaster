@@ -16,22 +16,38 @@ public partial class UxWritingLintTests
     [GeneratedRegex(@"^[A-Z][a-z]")]
     private static partial Regex TitleWordRx();
 
-    /// <summary>Words that keep their capital: acronyms are caught by the pattern (no lowercase second letter); these are names.</summary>
+    /// <summary>
+    /// Single words that keep their capital: proper nouns, products, protocols and key names. Acronyms are caught by the
+    /// pattern (no lowercase second letter). Generic words ("Address", "Name", "Server") are never here; when they are part of
+    /// a feature name, the whole name is in <see cref="FeatureNames"/>.
+    /// </summary>
     private static readonly HashSet<string> Names = new(StringComparer.Ordinal)
     {
         "IPMaster", "Windows", "Microsoft", "Office", "PowerShell", "Python", "Nmap", "Npcap", "WinGet", "NetBIOS", "Excel", "Redfish", "WinRM",
-        "Kerberos", "Negotiate", "Basic", "Digest", "Bearer", "Linux", "macOS", "Gotify", "Wi", "Fi", "Ethernet", "Bluetooth", "Cisco",
-        "Active", "Directory", "Registry", "Remote", "Credential", "Manager", "Notification", "Center", "External", "Tools", "Activation",
-        "Inventory", "Device", "Group", "Policy", "Viewer", "Conversion", "License", "Deployment", "Tool", "Key", "Catalog", "Wake", "LAN",
-        "Query", "Calculator", "Download", "Analyzer", "Optimizer", "Tester", "Inspector", "Checker", "Receiver", "Explorer", "Topology",
-        "Performance", "Network", "Path", "Time", "Connection", "Certificate", "Client", "Discovery", "Server", "Syslog", "Navigator",
-        "Mbit", "Gbit", "UTF", "BOM", "Ctrl", "Shift", "Alt", "Enter", "Esc", "Tab", "Home", "End", "Insert", "Delete", "F1", "Monday",
+        "Kerberos", "Negotiate", "Basic", "Digest", "Bearer", "Linux", "macOS", "Gotify", "Ethernet", "Bluetooth", "Cisco", "Visio", "Project",
+        "Mbit", "Gbit", "UTF", "BOM", "Ctrl", "Shift", "Alt", "Enter", "Esc", "Tab", "Home", "End", "Insert", "F1", "Monday",
         "Ubuntu", "Debian", "Fedora", "Unix", "Apple", "Google", "Cloudflare", "Quad9", "OpenDNS", "Azure", "AWS", "Gmail", "Outlook", "Exchange",
         "Hyper", "VMware", "VirtualBox", "Docker", "Raspberry", "Pi", "Mikrotik", "Ubiquiti", "Juniper", "Aruba", "Fortinet", "Palo", "Alto",
-        "Script", "Host", "Scripting", "Mac", "iperf3", "iperf2", "OpenSSH", "SSH", "Lextm", "MailKit", "ntfy", "Slack", "Teams", "Discord", "Telegram",
-        "Interface", "Monitor", "SNMP", "Bulk", "Audit", "Address", "Name", "From", "IP", "RootDSE", "Retail", "Volume", "Evaluation", "OEM", "MAK",
-        "Page", "Up", "Down", "Left", "Right", "Space", "Backspace", "Escape", "Return",
+        "Mac", "iperf3", "iperf2", "OpenSSH", "Lextm", "SharpSnmpLib", "MailKit", "ntfy", "Slack", "Teams", "Discord", "Telegram", "Contoso", "Fabrikam",
+        "RootDSE", "XPath", "JScript", "VBScript", "Retail", "Volume", "Evaluation", "Backspace", "Escape",
     };
+
+    /// <summary>Feature and product names of several words: they keep their capitals as a whole (IPM-TEXT-001 E2).</summary>
+    private static readonly string[] FeatureNames =
+    [
+        "Remote Query Manager", "External Tools Manager", "Credential Manager", "Notification Center", "Device Inventory",
+        "Group Policy Viewer", "License Conversion", "KMS Activation Manager", "Key Catalog", "Wake-on-LAN Manager", "Wake-On-LAN",
+        "IP Calculator", "Download Calculator", "Wi-Fi Analyzer", "Wi-Fi", "Active Directory", "Windows Script Host", "Remote Registry",
+        "Remote Desktop", "Office Deployment Tool", "MSSQL Browser", "Windows Installer", "App Installer", "Page Up", "Page Down", "Up arrow", "Down arrow", "Office LTSC",
+        "Professional Plus", "Click-to-Run", "Workstation tab", "Calculator tab", "Volume MAK", "Volume KMS", "Windows Update", "Task Manager", "Event Viewer", "Device Manager",
+    ];
+
+    /// <summary>Removes feature names, so their capitals are not reported.</summary>
+    private static string WithoutFeatureNames(string label)
+    {
+        foreach (var f in FeatureNames) label = label.Replace(f, new string('x', f.Length), StringComparison.Ordinal);
+        return label;
+    }
 
     private static string Root()
     {
@@ -46,6 +62,7 @@ public partial class UxWritingLintTests
     /// <summary>Title Case words after the first; a word that starts a new sentence (after ". ", "? ", "! ") is not one, nor a key name (Ctrl+L).</summary>
     internal static IEnumerable<string> TitleCaseWords(string label)
     {
+        label = WithoutFeatureNames(label.Replace("_", "", StringComparison.Ordinal));
         var first = true;
         foreach (Match m in WordRx().Matches(label))
         {
@@ -91,5 +108,10 @@ public partial class UxWritingLintTests
     [InlineData("Open Official Website", 2)]
     [InlineData("Send Test Email", 2)]
     [InlineData("Credential Manager…", 0)]
+    [InlineData("IP Address", 1)]
+    [InlineData("Up to Date", 1)]
+    [InlineData("Open Remote Query Manager…", 0)]
+    [InlineData("Key Catalog…", 0)]
+    [InlineData("Item Name", 1)]
     public void The_check_finds_title_case_words(string label, int expected) => Assert.Equal(expected, TitleCaseWords(label).Count());
 }

@@ -268,7 +268,7 @@ public sealed partial class OptionsViewModel : ObservableObject
     {
         MacMethod.Arp => "ARP query / neighbour cache (local subnets)",
         MacMethod.NetBios => "NetBIOS query (works across routers)",
-        MacMethod.Wmi => "WMI query (Windows targets; uses the Workstation credential)",
+        MacMethod.Wmi => "WMI query (Windows targets; uses the credential from the Workstation tab)", // ux-exception: names the Workstation tab
         _ => "Router MIB query (SNMP ARP tables of the gateways and listed routers)",
     };
 

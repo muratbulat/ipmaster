@@ -213,7 +213,7 @@ internal sealed class SmtpTesterWindow : Window
         AutomationProperties.SetName(mech, "Authentication Mechanism");
         Bound(mech, SelectingItemsControl.SelectedIndexProperty, nameof(_vm.MechanismIndex), BindingMode.TwoWay);
         f.Add("Authentication mechanism", Bound(mech, IsEnabledProperty, nameof(_vm.UsesAuth)));
-        f.Full(Check("Validate Server Certificate", nameof(_vm.ValidateCertificate)));
+        f.Full(Check("Validate server certificate", nameof(_vm.ValidateCertificate)));
         f.Full(Bound(Check("Allow password authentication over an unencrypted connection (isolated lab diagnostics only)", nameof(_vm.AllowPlaintextAuth)), IsEnabledProperty, nameof(_vm.UsesAuth)));
         f.Full(Form.Hint("TLS validates the certificate against, and sends SNI for, the name entered in SMTP Server. Connecting by IP address usually fails the certificate name check — the result explains it. "
                          + "STARTTLS required never falls back to plaintext. Auto chooses the strongest password mechanism the server offers; OAuth (XOAUTH2/OAUTHBEARER) is not supported."));
@@ -330,7 +330,7 @@ internal sealed class SmtpTesterWindow : Window
             IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small,
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(_logBox, ScrollBarVisibility.Auto);
-        AutomationProperties.SetName(_logBox, "SMTP Session Log");
+        AutomationProperties.SetName(_logBox, "SMTP session log");
         Bound(_logBox, TextBox.TextProperty, nameof(_vm.LogText));
         var logHeader = new DockPanel { Margin = new Thickness(0, 8, 0, 4) };
         var logButtons = Ui.Row(
@@ -343,7 +343,7 @@ internal sealed class SmtpTesterWindow : Window
             }));
         DockPanel.SetDock(logButtons, Dock.Right);
         logHeader.Children.Add(logButtons);
-        var logTitle = new TextBlock { Text = "SMTP Session Log", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var logTitle = new TextBlock { Text = "SMTP session log", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(logTitle, "Passwords, authentication data and message content are never recorded; copying and saving the log export the same redacted text.");
         logHeader.Children.Add(logTitle);
 

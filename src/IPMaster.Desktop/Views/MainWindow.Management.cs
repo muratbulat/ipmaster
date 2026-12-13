@@ -193,7 +193,7 @@ public partial class MainWindow
     {
         if (Vm is null) return;
         var first = nodes[0];
-        var open = new MenuItem { Header = "Open Device" };
+        var open = new MenuItem { Header = "Open device" };
         foreach (var (label, scheme) in new[] { ("Web (HTTP)", "http"), ("Web (HTTPS)", "https"), ("FTP", "ftp"), ("SSH", "ssh") })
         {
             open.Items.Add(item(label, async () => await OpenDeviceAsync(first, scheme)));

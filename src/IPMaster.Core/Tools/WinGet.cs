@@ -61,14 +61,14 @@ public static class WinGet
     public static string StatusText(WinGetStatus s) => s switch
     {
         WinGetStatus.Current => "Current",
-        WinGetStatus.UpdateAvailable => "Update Available",
+        WinGetStatus.UpdateAvailable => "Update available",
         WinGetStatus.Updating => "Updating",
         WinGetStatus.Updated => "Updated",
         WinGetStatus.Failed => "Failed",
-        WinGetStatus.NotSupported => "Not Supported",
+        WinGetStatus.NotSupported => "Not supported",
         WinGetStatus.Pinned => "Pinned",
         WinGetStatus.Installed => "Installed",
-        WinGetStatus.Unverified => "Not Verified",
+        WinGetStatus.Unverified => "Not verified",
         _ => "Unknown",
     };
 
@@ -331,7 +331,7 @@ public static class WinGet
 
     /// <summary>
     /// The result from the exit code and the package read back afterwards. A zero exit code is "Updated" only when the
-    /// installed version changed and no upgrade is offered any more; otherwise "Not Verified" with the reason.
+    /// installed version changed and no upgrade is offered any more; otherwise "Not verified" with the reason.
     /// </summary>
     public static WinGetUpdateResult Verify(WinGetPackage before, int exitCode, WinGetPackage? after)
     {

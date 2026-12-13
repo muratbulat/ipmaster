@@ -251,12 +251,12 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
     {
         var e = new List<string>();
         var host = Server.Trim().Trim('[', ']');
-        if (host.Length == 0) e.Add("SMTP Server: enter a host name or an IPv4/IPv6 address.");
+        if (host.Length == 0) e.Add("SMTP server: enter a hostname or an IPv4/IPv6 address.");
         else if (Uri.CheckHostName(host) == UriHostNameType.Unknown) e.Add($"SMTP Server: '{host}' is not a valid host name or IP address.");
         if (Port is not (>= 1 and <= 65535)) e.Add("Port: enter a number from 1 to 65535.");
         if (ConnectTimeout is not (>= 1 and <= 600)) e.Add("Connection timeout: 1–600 seconds.");
         if (OperationTimeout is not (>= 1 and <= 600)) e.Add("Operation timeout: 1–600 seconds.");
-        if (EhloName.Trim().Length > 0 && Uri.CheckHostName(EhloName.Trim().Trim('[', ']')) == UriHostNameType.Unknown) e.Add("Local EHLO Name: enter a host name or an address literal.");
+        if (EhloName.Trim().Length > 0 && Uri.CheckHostName(EhloName.Trim().Trim('[', ']')) == UriHostNameType.Unknown) e.Add("Local EHLO name: enter a hostname or an address literal.");
         if (UsesAuth)
         {
             if (UserName.Trim().Length == 0) e.Add("Username: required for authentication.");

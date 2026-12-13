@@ -278,7 +278,7 @@ internal sealed class IpCalculatorWindow : Window
         var family = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16, Children = { v4, v6 } };
         AutomationProperties.SetName(family, "Address family");
 
-        _address = Text(nameof(_vm.AddressText), "IP Address", "192.168.10.25/24, 10.0.0.1 255.255.255.0 or 2001:db8::1/64");
+        _address = Text(nameof(_vm.AddressText), "IP address", "192.168.10.25/24, 10.0.0.1 255.255.255.0 or 2001:db8::1/64");
         _address.FontFamily = Mono;
         _address.FontSize = Styling.Theme.TypeScale.Section;
 
@@ -308,13 +308,13 @@ internal sealed class IpCalculatorWindow : Window
             g.Children.Add(c);
         }
 
-        Put(new TextBlock { Text = "Address Family", VerticalAlignment = VerticalAlignment.Center }, 0, 0);
+        Put(new TextBlock { Text = "Address family", VerticalAlignment = VerticalAlignment.Center }, 0, 0);
         Put(family, 0, 1);
-        Put(Caption("IP _Address", _address), 1, 0);
+        Put(Caption("IP _address", _address), 1, 0);
         Put(_address, 1, 1);
-        Put(Caption("_Prefix Length", number), 2, 0);
+        Put(Caption("_Prefix length", number), 2, 0);
         Put(prefixRow, 2, 1);
-        var maskLabel = Bound(Caption("Subnet _Mask", mask), IsVisibleProperty, nameof(_vm.IsV4));
+        var maskLabel = Bound(Caption("Subnet _mask", mask), IsVisibleProperty, nameof(_vm.IsV4));
         Put(maskLabel, 3, 0);
         var maskHint = Form.Hint("Dotted-decimal; must be contiguous (no gaps).");
         maskHint.VerticalAlignment = VerticalAlignment.Center;
@@ -715,7 +715,7 @@ internal sealed class IpCalculatorWindow : Window
             _vm.UseCalculatorNetwork();
             return Task.CompletedTask;
         });
-        ToolTip.SetTip(use, "Copy the network from the Calculator tab.");
+        ToolTip.SetTip(use, "Copy the network from the Calculator tab."); // ux-exception: names the Calculator tab
 
         var byPrefix = new RadioButton { Content = "New prefix length", GroupName = "splitmode", IsChecked = true };
         var byHosts = new RadioButton { Content = "Usable hosts per subnet (IPv4)", GroupName = "splitmode" };

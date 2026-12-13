@@ -95,7 +95,7 @@ public class KeyboardNavigationTests
             w.Show();
             UiDesignSystemTests.Dispatch();
             var address = Assert.IsType<TextBox>(Focused(w)); // the address has the focus on opening
-            Assert.Equal("IP Address", Avalonia.Automation.AutomationProperties.GetName(address));
+            Assert.Equal("IP address", Avalonia.Automation.AutomationProperties.GetName(address));
             var v6 = w.GetVisualDescendants().OfType<RadioButton>().Single(r => (r.Content as string) == "IPv_6");
             for (var i = 0; i < 60 && !ReferenceEquals(Focused(w), v6); i++)
             {

@@ -90,7 +90,7 @@ public sealed class WinGetService : IWinGetService
             if (list.ExitCode != 0) return new([], WinGet.ExitText(list.ExitCode) + " " + LastLine(list.Output));
             var packages = WinGet.ParseList(list.Output, pins.ExitCode == 0 ? WinGet.ParsePins(pins.Output) : null);
             if (packages.Count == 0 && list.Output.Trim().Length > 0 && WinGet.ParseTables(list.Output).Count == 0) return new([], "The WinGet output could not be read.");
-            return new(packages, pins.ExitCode == 0 ? "" : "Pins could not be read; pinned packages may show as Update Available.");
+            return new(packages, pins.ExitCode == 0 ? "" : "Pins could not be read; pinned packages may show as an available update.");
         }
         catch (InvalidOperationException ex)
         {

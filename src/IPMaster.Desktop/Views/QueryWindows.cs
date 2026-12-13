@@ -116,7 +116,7 @@ internal sealed partial class QueryKindPanel : UserControl
 
     private static string SummaryHeader(QueryKind kind) => kind switch
     {
-        QueryKind.Wmi => "WQL Statement",
+        QueryKind.Wmi => "WQL statement",
         QueryKind.Registry => "Root \\ Key → Parameter",
         QueryKind.Files => "Full File Name → Property",
         QueryKind.Services => "Service Name → Parameter",

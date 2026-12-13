@@ -318,9 +318,9 @@ internal sealed class DeviceDiscoveryWindow : Window
         {
             Items =
             {
-                new TabItem { Header = "Passive Discovery", Content = passiveForm.Grid },
-                new TabItem { Header = "Active Discovery", Content = activeForm.Grid },
-                new TabItem { Header = "Isolated DHCP Server", Content = dhcpForm.Grid },
+                new TabItem { Header = "Passive discovery", Content = passiveForm.Grid },
+                new TabItem { Header = "Active discovery", Content = activeForm.Grid },
+                new TabItem { Header = "Isolated DHCP server", Content = dhcpForm.Grid },
             },
         };
 

@@ -55,7 +55,7 @@ internal sealed class WinGetManagerWindow : Window
         public int Compare(object? x, object? y) => x is Row a && y is Row b ? WinGet.CompareVersions(pick(a), pick(b)) : 0;
     }
 
-    private static readonly string[] FilterNames = ["All", "Updates", "Up to Date"];
+    private static readonly string[] FilterNames = ["All", "Updates", "Up to date"];
     private readonly IWinGetService _service;
     private readonly List<Row> _all = [];
     private readonly ObservableCollection<Row> _rows = [];
@@ -221,7 +221,7 @@ internal sealed class WinGetManagerWindow : Window
         foreach (var r in _rows.Where(r => keep.Contains(r.Id))) _grid.SelectedItems.Add(r);
         var updates = _all.Count(r => r.State == WinGetStatus.UpdateAvailable);
         var current = _all.Count(r => r.State is WinGetStatus.Current or WinGetStatus.Updated);
-        _summary.Text = $"Installed: {_all.Count}     Updates: {updates}     Up to Date: {current}     Other: {_all.Count - updates - current}";
+        _summary.Text = $"Installed: {_all.Count}     Updates: {updates}     Up to date: {current}     Other: {_all.Count - updates - current}";
         UpdateButtons();
     }
 

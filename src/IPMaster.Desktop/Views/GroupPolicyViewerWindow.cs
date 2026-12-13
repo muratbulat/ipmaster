@@ -67,7 +67,7 @@ internal sealed class GroupPolicyViewerWindow : Window
         AutomationProperties.SetName(_grid, "Group Policy Objects");
         _grid.Columns.Add(new DataGridTemplateColumn
         {
-            Header = "GPO Name", Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 180, SortMemberPath = nameof(GpoEntry.Name),
+            Header = "GPO name", Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 180, SortMemberPath = nameof(GpoEntry.Name),
             CellTemplate = new FuncDataTemplate<GpoEntry>((g, _) =>
             {
                 var t = new TextBlock { Text = g?.Name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0), TextTrimming = TextTrimming.CharacterEllipsis };
