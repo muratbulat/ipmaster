@@ -23,6 +23,16 @@ $keep = Join-Path $data 'msi-lifecycle-check.txt'
 Set-Content $keep 'user data must survive install, upgrade, repair and uninstall'
 
 $upgradeCode = '{E12D6F0A-B3D1-451F-873B-E44EFAD1FE0B}'
+# no write access for Users, Authenticated Users, Everyone or Interactive on the folder or the exe (the exe may be run elevated)
+function Assert-NotUserWritable([string] $path) {
+    $writeBits = 0x2 -bor 0x4 -bor 0x10 -bor 0x100 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x10000000 -bor 0x40000000
+    foreach ($rule in (Get-Acl $path).Access) {
+        $sid = $rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
+        if ($rule.AccessControlType -eq 'Allow' -and $sid -in 'S-1-5-32-545', 'S-1-5-11', 'S-1-1-0', 'S-1-5-4' -and ([int64]$rule.FileSystemRights -band $writeBits)) {
+            throw "$path grants $($rule.IdentityReference) $($rule.FileSystemRights)"
+        }
+    }
+}
 function Get-Installed { @((New-Object -ComObject WindowsInstaller.Installer).RelatedProducts($upgradeCode)) }
 if ($OldMsi) {
     # the upgrade is the point of this step: an old MSI that does not install fails it (0.10 checks for the .NET 10 runtime)
@@ -40,6 +50,7 @@ if (-not (Test-Path $shortcut)) { throw "missing the Start Menu shortcut $shortc
 $v = & (Join-Path $dir 'IPMaster.exe') --cli /version
 if ($LASTEXITCODE -ne 0 -or $v -notmatch '^IPMaster \d+\.\d+\.\d+') { throw "the installed executable did not run: $v" }
 "Installed: $v, files: $($files -join ', ')"
+Assert-NotUserWritable $dir; Assert-NotUserWritable (Join-Path $dir 'IPMaster.exe')
 if ((Get-Installed).Count -ne 1) { throw "expected one installed IPMaster product, found: $((Get-Installed) -join ', ')" }
 # the installed copy keeps user data out of Program Files (registry detection, D-142): run it, then look again
 $scan = Join-Path ([IO.Path]::GetTempPath()) 'ipmaster-msi-scan.csv'
@@ -62,4 +73,19 @@ if ((Get-Installed).Count -ne 0) { throw 'uninstall left an IPMaster product reg
 if (-not (Test-Path $keep)) { throw 'user data in %APPDATA%\IPMaster was removed' }
 Remove-Item $keep
 'Uninstalled; user data kept'
+
+# a custom INSTALLFOLDER under a parent where every user may write (like the root of a data drive): the installed folder
+# must not inherit that
+$parent = Join-Path $env:SystemDrive 'ipmaster-msi-custom'
+New-Item -ItemType Directory -Force $parent | Out-Null
+$acl = Get-Acl $parent
+$acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]'S-1-5-11', 'Modify', 'ContainerInherit, ObjectInherit', 'None', 'Allow'))
+Set-Acl $parent $acl
+$custom = Join-Path $parent 'IPMaster'
+Invoke-Msi @('/i', $Msi, "INSTALLFOLDER=$custom\") 'custom.log'
+if (-not (Test-Path (Join-Path $custom 'IPMaster.exe'))) { throw "the custom INSTALLFOLDER $custom has no IPMaster.exe" }
+Assert-NotUserWritable $custom; Assert-NotUserWritable (Join-Path $custom 'IPMaster.exe')
+Invoke-Msi @('/x', $Msi) 'custom-uninstall.log'
+Remove-Item -Recurse -Force $parent
+'Custom folder: not writable by standard users'
 exit 0 # the last native command's exit code must not decide the step

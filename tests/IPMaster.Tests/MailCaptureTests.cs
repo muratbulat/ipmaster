@@ -68,6 +68,7 @@ public class MailCaptureLogicTests
         Assert.EndsWith(".eml", name, StringComparison.Ordinal);
         Assert.DoesNotContain(name[..^4], c => "\\/:*?\"<>|".Contains(c));
         Assert.Equal(".eml", MailCapture.FileName(Mail("")).Substring(MailCapture.FileName(Mail("")).Length - 4));
+        Assert.EndsWith(" invoicegpj.eml", MailCapture.FileName(Mail("invoice‮gpj")), StringComparison.Ordinal); // no right-to-left override
     }
 
     [Fact]
@@ -118,8 +119,20 @@ public class MailCaptureLogicTests
     [InlineData("..", "attachment-1")]
     [InlineData("a:b*c?.txt", "a_b_c_.txt")]
     [InlineData(null, "attachment-1")]
+    [InlineData("CON", "attachment-1")] // Windows device names
+    [InlineData("nul.txt", "attachment-1")]
+    [InlineData("com1.tar.gz", "attachment-1")]
+    [InlineData("console.txt", "console.txt")]
     public void Attachment_names_from_a_message_become_safe_file_names(string? name, string expected) =>
         Assert.Equal(expected, MailCapture.SafeFileName(name, "attachment-1"));
+
+    [Fact]
+    public void Long_attachment_names_are_shortened_and_keep_their_extension()
+    {
+        var name = MailCapture.SafeFileName(new string('a', 300) + ".pdf", "attachment-1");
+        Assert.Equal(120, name.Length);
+        Assert.EndsWith("a.pdf", name, StringComparison.Ordinal);
+    }
 }
 
 /// <summary>D-138: the capture server on loopback, driven by a real SMTP client (MailKit). Nothing leaves this computer.</summary>

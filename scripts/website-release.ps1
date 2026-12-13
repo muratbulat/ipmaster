@@ -94,7 +94,7 @@ $blocks = @{
         "<pre class=`"code`" tabindex=`"0`"><code>Get-FileHash .\$(Html $main.name) -Algorithm SHA256   # Windows PowerShell`nsha256sum -c --ignore-missing SHA256SUMS.txt          # Linux and macOS (shasum -a 256 on older macOS)</code></pre>"
     ) + $(if ($attested) { @(
         "<p>Check that GitHub built it from this repository (signed build provenance, needs the <a href=`"https://cli.github.com/`">GitHub CLI</a>):</p>",
-        "<pre class=`"code`" tabindex=`"0`"><code>gh attestation verify $(Html $main.name) -R $Repository</code></pre>") } else { @() }
+        "<pre class=`"code`" tabindex=`"0`"><code>gh attestation verify $(Html $main.name) -R $Repository --signer-workflow $Repository/.github/workflows/release.yml</code></pre>") } else { @() }
     ) + $(if ($manifest.sbom) { @("<p>Software bill of materials (CycloneDX): <a href=`"$(Html $manifest.sbom)`">$(Html ([uri]$manifest.sbom).Segments[-1])</a>.</p>") } else { @() })) -join "`n          "
     schema   = "<script type=`"application/ld+json`">`n" + ([ordered]@{
         '@context' = 'https://schema.org'; '@type' = 'SoftwareApplication'; name = 'IPMaster'

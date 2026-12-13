@@ -31,6 +31,12 @@
     <Feature Id="Main" Title="IPMaster">
       <Component Directory="INSTALLFOLDER">
         <File Id="IPMasterExe" Source="$(var.PayloadDir)\IPMaster.exe" KeyPath="yes" />
+        <!-- the folder's ACL is fixed, not inherited: an INSTALLFOLDER outside Program Files (e.g. on D:\, where users may write)
+             must not let a standard user replace the exe an administrator runs (MsiLockPermissionsEx, a standard table, no custom
+             action): SYSTEM and Administrators full control, Users read and execute (D-142, security review) -->
+        <CreateFolder>
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)" />
+        </CreateFolder>
       </Component>
       <!-- the install location: the program keeps user data out of its folder when it runs from here (SettingsStore.InstallKey) -->
       <Component Id="InstallLocation" Directory="INSTALLFOLDER" Bitness="always64">

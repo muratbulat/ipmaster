@@ -165,14 +165,28 @@ public static partial class MailCapture
         n = n[(n.LastIndexOfAny(['/', '\\']) + 1)..];
         n = new string([.. n.Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format)]);
         n = UnsafeFileChars().Replace(n, "_").Trim().TrimEnd('.');
-        return n.Length == 0 || n == "." || n == ".." ? fallback : n;
+        if (n.Length > 120)
+        {
+            var ext = Path.GetExtension(n);
+            n = ext.Length is > 0 and <= 10 ? n[..(120 - ext.Length)].TrimEnd() + ext : n[..120].TrimEnd();
+        }
+        return n.Length == 0 || n == "." || n == ".." || IsReservedDeviceName(n) ? fallback : n;
+    }
+
+    // Windows device names (CON, NUL.txt, COM1…) cannot be file names, with or without an extension
+    private static bool IsReservedDeviceName(string name)
+    {
+        var stem = name.Split('.')[0].TrimEnd();
+        return stem.ToUpperInvariant() is "CON" or "PRN" or "AUX" or "NUL"
+            || (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) && stem[3] is >= '0' and <= '9' or '¹' or '²' or '³');
     }
 
     /// <summary>A file name for exporting a message: "2026-12-13 152027 Subject.eml", without characters that are invalid on any platform.</summary>
     public static string FileName(CapturedMail m)
     {
         ArgumentNullException.ThrowIfNull(m);
-        var subject = UnsafeFileChars().Replace(m.Subject, " ").Trim().TrimEnd('.');
+        var subject = new string([.. m.Subject.Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format)]);
+        subject = UnsafeFileChars().Replace(subject, " ").Trim().TrimEnd('.');
         if (subject.Length > 60) subject = subject[..60].TrimEnd();
         return $"{m.Received.ToLocalTime():yyyy-MM-dd HHmmss}{(subject.Length > 0 ? " " + subject : "")}.eml";
     }

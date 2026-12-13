@@ -154,7 +154,10 @@ public sealed partial class MailCaptureViewModel : ObservableObject, IDisposable
         {
             var where = address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any) ? "every network interface" : address.ToString();
             var question = $"Listen on {where}, port {s.Port}?\n\nOther computers that can reach this address can send mail to the capture server. "
-                           + "Messages are only stored here, never relayed or forwarded.";
+                           + "Messages are only stored here, never relayed or forwarded."
+                           + (s.RequireAuthentication && s.Security == MailCaptureSecurity.None
+                               ? "\n\nWithout STARTTLS or TLS, clients send the username and password in clear text: anyone on the network path can read them."
+                               : "");
             if (ConfirmExposure is null || !await ConfirmExposure(question))
             {
                 Status = "Not started: the server listens on this computer only unless you confirm another address.";

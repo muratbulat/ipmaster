@@ -137,7 +137,16 @@ public class SmtpTesterWindowTests
             };
             await capture.StartAsync();
             Assert.Contains("every network interface", asked, StringComparison.Ordinal);
+            Assert.DoesNotContain("clear text", asked, StringComparison.Ordinal);
             Assert.False(capture.IsRunning);
+            // authentication without TLS on an exposed address: the question names the cleartext password
+            capture.RequireAuthentication = true;
+            capture.UserName = "lab";
+            capture.Password = "lab-only";
+            await capture.StartAsync();
+            Assert.Contains("password in clear text", asked, StringComparison.Ordinal);
+            Assert.False(capture.IsRunning);
+            capture.RequireAuthentication = false;
 
             capture.ListenAddress = "127.0.0.1";
             await capture.StartAsync();

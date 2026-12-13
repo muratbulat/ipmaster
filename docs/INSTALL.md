@@ -31,7 +31,7 @@ Releases from 0.11 also carry signed build provenance, which shows that GitHub A
 repository's tagged source ([GitHub CLI](https://cli.github.com/) needed):
 
 ```powershell
-gh attestation verify IPMaster-<version>-win-x64-portable.exe -R muratbulat/ipmaster
+gh attestation verify IPMaster-<version>-win-x64-portable.exe -R muratbulat/ipmaster --signer-workflow muratbulat/ipmaster/.github/workflows/release.yml
 ```
 
 The Windows packages are not code-signed unless the release notes say so. Windows SmartScreen may ask before the first

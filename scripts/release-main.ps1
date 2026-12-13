@@ -62,7 +62,8 @@ if ($Publish) {
     foreach ($f in Get-ChildItem $check -File | Where-Object Name -ne 'SHA256SUMS.txt') {
         if ($sums[$f.Name] -ne (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()) { throw "The checksum of $($f.Name) does not match SHA256SUMS.txt." }
         if ($f.Name -notlike '*.cdx.json') {
-            gh attestation verify $f.FullName --repo muratbulat/ipmaster | Out-Host
+            # built by the release workflow from this tag on a GitHub-hosted runner, not by any other workflow or ref
+            gh attestation verify $f.FullName --repo muratbulat/ipmaster --signer-workflow muratbulat/ipmaster/.github/workflows/release.yml --source-ref "refs/tags/$tagName" --deny-self-hosted-runners | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "The build provenance of $($f.Name) does not verify." }
         }
         $size = [math]::Round($f.Length / 1MB, 1)

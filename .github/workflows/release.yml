@@ -116,5 +116,5 @@ jobs:
           $signed = $exe -and (Get-AuthenticodeSignature $exe.FullName).Status -eq 'Valid'
           if (-not $signed) { $body += "`n`nThe Windows packages are not code-signed; Windows SmartScreen and some antivirus products may warn about them." }
           $notes = Join-Path $env:RUNNER_TEMP 'notes.md'
-          Set-Content -Encoding utf8NoBOM $notes ($body + "`n`nVerify a download: compare it with SHA256SUMS.txt, and check its build provenance with ``gh attestation verify <file> -R muratbulat/ipmaster``.")
+          Set-Content -Encoding utf8NoBOM $notes ($body + "`n`nVerify a download: compare it with SHA256SUMS.txt, and check its build provenance with `gh attestation verify <file> -R muratbulat/ipmaster --signer-workflow muratbulat/ipmaster/.github/workflows/release.yml`.")
           gh release create $env:GITHUB_REF_NAME @files --draft --verify-tag --title "IPMaster $v" --notes-file $notes
