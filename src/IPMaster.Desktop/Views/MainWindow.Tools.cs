@@ -52,7 +52,6 @@ public partial class MainWindow
         new("tools.smtp-client-tester", Services, "_SMTP Tools…", (_, vm) => new SmtpToolsWindow(vm)), // id kept: the SMTP Client Tester became the first tab of SMTP Tools (D-138)
         new("tools.snmp-tools", Services, "SN_MP Tools…", (_, vm) => new SnmpToolsWindow(vm)),
         new("tools.syslog-receiver", Services, "S_yslog Receiver…", (_, _) => new SyslogReceiverWindow()),
-        new("tools.credential-manager", Remote, "_Credential Manager…", (_, vm) => CredentialManagerWindow.Create(vm), Modal: true),
         new("tools.remote-query-manager", Remote, "_Remote Query Manager…", (_, vm) => new QueryManagerWindow(vm, QueryKind.Wmi), Gesture: "Ctrl+W"), // Ctrl+W: Remote WMI before D-111
         new("tools.wake-on-lan-manager", Remote, "Wake-on-L_AN Manager…", (_, vm) => WolWindow(vm)),
         new("tools.group-policy-viewer", Administration, "_Group Policy Viewer…", (_, vm) => new GroupPolicyViewerWindow(vm.Services.GetRequiredService<IGroupPolicyService>())),

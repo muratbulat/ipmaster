@@ -112,6 +112,7 @@
         <MenuItem v:ActionIdentity.Id="options.scan-options" Header="_Scan options…" InputGesture="Ctrl+O" Click="OnOptions" />
         <MenuItem v:ActionIdentity.Id="options.ignored-ip-addresses" Header="I_gnored IP addresses…" Click="OnIgnored" />
         <MenuItem v:ActionIdentity.Id="options.detect-local-ip-range" Header="_Detect local IP range…" Click="OnDetect" />
+        <MenuItem v:ActionIdentity.Id="tools.credential-manager" Header="_Credential Manager…" Click="OnCredentialManager" />
         <MenuItem v:ActionIdentity.Id="options.external-tools-manager" Header="_External Tools Manager…" Click="OnExternalTools" />
         <MenuItem v:ActionIdentity.Id="options.notification-center" x:Name="NotificationCenterItem" Header="_Notification Center…" Click="OnNotificationCenter" />
         <Separator />

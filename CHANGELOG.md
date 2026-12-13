@@ -6,6 +6,9 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 ## [Unreleased]
 
 ### Changed
+
+- Credential Manager moved from the Tools menu to Options, next to the other managers. Its command id, saved shortcuts,
+  Navigator entry and modal window are unchanged.
 - **Network Path & MTU Monitor** redesigned: a compact toolbar (target, Start and Stop, interval, **Settings…**, **Export ▾**
   with copy, CSV, HTML and PNG, **Session ▾** with save and load), a target list you can hide and resize, and summary cards
   for latency, packet loss, jitter, sampling and route. The **Trace** tab shows the hop table with a best–average–worst

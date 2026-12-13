@@ -1032,6 +1032,12 @@ public partial class MainWindow : Window, IDialogs
         if (Vm is not null) new IpAddressToolsWindow(Vm).Show(this);
     }
 
+    /// <summary>Options → Credential Manager (D-147; id kept from the Tools menu): modal, as before.</summary>
+    private async void OnCredentialManager(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not null) await CredentialManagerWindow.ShowAsync(this, Vm);
+    }
+
     /// <summary>Options → External Tools Manager (D-117): external programs, drivers and components, their paths and installs.</summary>
     private void OnExternalTools(object? sender, RoutedEventArgs e)
     {

@@ -206,6 +206,7 @@ public class UiDesignSystemTests
         ["Duplicate IP Detection"] = () => new DuplicateIpWindow(HeadlessUi.Service<IPMaster.Infrastructure.Discovery.DuplicateIpScanner>(), _ => ""),
         ["Compare Columns"] = () => new CompareWindow(IPMaster.Core.Results.ColumnCatalog.All, HeadlessUi.Vm.Format),
         ["Device Inventory"] = () => new InventoryWindow(HeadlessUi.Vm),
+        ["Credential Manager"] = () => CredentialManagerWindow.Create(HeadlessUi.Vm), // Options (D-147), no longer a ToolEntries tool
         ["Background Scan Log"] = () => new ScanLogWindow(HeadlessUi.Vm.Ops.Log),
         ["Remote Query Manager - SNMP"] = () => new QueryManagerWindow(HeadlessUi.Vm, IPMaster.Core.Queries.QueryKind.Snmp),
         ["Remote Query Manager - Scripting"] = () => new QueryManagerWindow(HeadlessUi.Vm, IPMaster.Core.Queries.QueryKind.Script),

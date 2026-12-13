@@ -25,7 +25,7 @@ namespace IPMaster.Desktop.Views;
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The token source is cancelled and disposed when the window closes.")]
 internal sealed class NotificationCenterWindow : Window
 {
-    internal const string CredentialHint = "Add tokens and passwords in Tools → Credential Manager. This window never shows them.";
+    internal const string CredentialHint = "Add tokens and passwords in Options → Credential Manager. This window never shows them.";
 
     internal const string NtfyPrivacy = "Messages to the public ntfy.sh server pass through a third-party service and its mobile push providers (Firebase/APNs); "
         + "the topic name acts as a password. Use a self-hosted server or enable redaction for internal details.";

@@ -45,7 +45,7 @@ public sealed partial class OptionsViewModel : ObservableObject
         WindowsDescription = probes.Windows.Capability.Description;
         VendorDescription = probes.Vendors.Capability.Description;
         _credentialIds = [null, .. settings.Credentials.Select(c => (Guid?)c.Id)];
-        CredentialChoices = [(settings.Credentials.Count == 0 ? "Current account (add credentials in Tools → Remote Management → Credential Manager)" : "Current account"), .. settings.Credentials.Select(c => c.Display)];
+        CredentialChoices = [(settings.Credentials.Count == 0 ? "Current account (add credentials in Options → Credential Manager)" : "Current account"), .. settings.Credentials.Select(c => c.Display)];
         Load(settings);
     }
 

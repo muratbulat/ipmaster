@@ -161,7 +161,7 @@ internal sealed partial class QueryKindPanel : UserControl
         _ = ShowCapabilityAsync();
         top.Children.Add(capLine);
         if (kind == QueryKind.Script) top.Children.Add(Form.Hint("Scripts run out of process with Windows Script Host. VBScript is an optional Windows feature that Microsoft is phasing out; JScript and Python remain available."));
-        top.Children.Add(Form.Hint("Each item is a result column. Credentials come from Tools → Remote Management → Credential Manager; without one the current Windows account is used (Windows queries) or no authentication (HTTP)."));
+        top.Children.Add(Form.Hint("Each item is a result column. Credentials come from Options → Credential Manager; without one the current Windows account is used (Windows queries) or no authentication (HTTP)."));
         _search = new TextBox { PlaceholderText = "Search", Width = 260, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left };
         Avalonia.Automation.AutomationProperties.SetName(_search, "Search " + TitleFor(kind) + " items");
         _search.TextChanged += (_, _) => Refresh();

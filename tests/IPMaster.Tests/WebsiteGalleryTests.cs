@@ -414,6 +414,7 @@ public class WebsiteGalleryTests
             ("Options", "Settings", () => new OptionsWindow { DataContext = new OptionsViewModel(vm.SettingsForEditing(), vm.Probes) }),
             ("Device Inventory", "Monitoring", () => new InventoryWindow(vm)),
             ("Compare Columns", "Scanning", () => new CompareWindow(IPMaster.Core.Results.ColumnCatalog.All, vm.Format)),
+            ("Credential Manager", "Remote Management", () => CredentialManagerWindow.Create(vm)), // Options since D-147; same picture and file
             ("Remote Query Manager: SNMP", "Remote Management", () => new QueryManagerWindow(vm, IPMaster.Core.Queries.QueryKind.Snmp)),
             ("Remote Query Manager: Scripting", "Remote Management", () => new QueryManagerWindow(vm, IPMaster.Core.Queries.QueryKind.Script)),
             ("Remote Query Manager: Nmap", "Remote Management", () => new QueryManagerWindow(vm, IPMaster.Core.Queries.QueryKind.Nmap)),

@@ -444,7 +444,7 @@ internal static class CredentialManagerWindow
 
     public static Task ShowAsync(Window owner, MainWindowViewModel vm) => Create(vm).ShowDialog(owner);
 
-    /// <summary>The window (Tools → Remote Management → Credential Manager, D-111); shown modally, as before.</summary>
+    /// <summary>The window (Options → Credential Manager, D-147); shown modally, as before.</summary>
     public static Window Create(MainWindowViewModel vm)
     {
         var w = Ui.Window("Credential Manager", 760, 460);
