@@ -461,7 +461,11 @@ public class WifiMonitorTests
         await monitor.StopAsync();
         var h = monitor.History.Snapshot();
         Assert.Null(h[0].Interval);
-        Assert.All(h.Skip(1), s => Assert.InRange(s.Interval!.Value.TotalMilliseconds, 100, 2000));
+        // the measured time since the previous sample; a sample that took longer than the period leaves a timer tick waiting,
+        // so the next one may follow at once (PeriodicTimer merges missed ticks: never more than one catch-up), but two
+        // intervals still cover about two periods
+        Assert.All(h.Skip(1), s => Assert.InRange(s.Interval!.Value.TotalMilliseconds, 0.001, 2000));
+        Assert.InRange(h.Skip(1).Take(2).Sum(s => s.Interval!.Value.TotalMilliseconds), 400, 4000);
         Assert.All(h, s => Assert.Equal(12.5, s.DnsMs));
         Assert.All(h, s => Assert.NotNull(s.GatewayRttMs));
         Assert.False(monitor.Running);
