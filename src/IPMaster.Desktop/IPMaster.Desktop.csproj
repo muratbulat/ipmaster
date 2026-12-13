@@ -15,6 +15,14 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
+  <!-- Update channel (D-141): only builds published as stable releases (release workflow, release-main.ps1) check for updates
+       automatically; local, CI and dev builds do not. -->
+  <PropertyGroup>
+    <IpmUpdateChannel Condition="'$(IpmUpdateChannel)' == ''">dev</IpmUpdateChannel>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="IPMaster.UpdateChannel" Value="$(IpmUpdateChannel)" />
+  </ItemGroup>
   <!-- Startup/size (D-082): precompile what start-up runs (ReadyToRun) but not the large libraries only used later
        (mail, S/MIME crypto, SSH, Linux accessibility); they stay IL and are JIT-compiled on first use. -->
   <ItemGroup>

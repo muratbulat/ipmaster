@@ -44,7 +44,7 @@ jobs:
       # every RID, portable and normal archives, the Windows MSIs and SHA256SUMS.txt
       - name: Build the packages
         shell: pwsh
-        run: ./scripts/publish.ps1 -All -Root artifacts/release-ci
+        run: ./scripts/publish.ps1 -All -Root artifacts/release-ci -Channel stable
       # D-115: every archive carries the GPL text, the notices and SOURCE.txt (the MSI is checked in CI)
       - name: Check the licence files in the packages
         shell: pwsh

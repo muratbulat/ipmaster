@@ -33,7 +33,9 @@ param(
     [string] $Root = (Join-Path $PSScriptRoot '..' 'artifacts'),
     [ValidateSet('Both', 'Portable', 'Normal')] [string] $Flavor = 'Both',
     [ValidateSet('Packages', 'InstallerMSI', 'All')] [string] $Format = 'Packages',
-    [switch] $DiscardUserData
+    [switch] $DiscardUserData,
+    # stable: the build checks GitHub for newer stable releases automatically (D-141); only release builds pass it
+    [ValidateSet('dev', 'stable')] [string] $Channel = 'dev'
 )
 $ErrorActionPreference = 'Stop'
 # absolute: the MSI project resolves relative paths against its own folder, not the caller's
@@ -57,7 +59,7 @@ New-Item -ItemType Directory -Force $releaseRoot, $packages | Out-Null
 
 # Files the portable app writes next to itself (settings with encrypted credentials, history DB, lock/journal files).
 # They belong to whoever ran the build from this folder: never delete them silently, never ship them in an archive.
-$userDataPatterns = @('ipmaster.settings.json*', 'ipmaster.history.db*', 'ipmaster.paths.db*')
+$userDataPatterns = @('ipmaster.settings.json*', 'ipmaster.history.db*', 'ipmaster.paths.db*', 'ipmaster.update-check')
 function Get-UserData([string] $dir) {
     if (-not (Test-Path $dir)) { return @() }
     @(Get-ChildItem $dir -Recurse -File | Where-Object { $n = $_.Name; $userDataPatterns | Where-Object { $n -like $_ } })
@@ -160,7 +162,7 @@ foreach ($fl in $flavours) {
     $bin = if ($rid -like 'osx-*') { Join-Path $dest 'IPMaster.app' 'Contents' 'MacOS' } else { $dest }
     dotnet publish (Join-Path $repo 'src/IPMaster.Desktop') -c $Configuration -r $rid --self-contained $sc `
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none `
-        -p:PublishReadyToRun=$r2r -p:EnableCompressionInSingleFile=$compress `
+        -p:PublishReadyToRun=$r2r -p:EnableCompressionInSingleFile=$compress "-p:IpmUpdateChannel=$Channel" `
         -o $bin
     if ($LASTEXITCODE -ne 0) { throw "publish failed ($rid$suffix)" }
     # third-party native symbol files (SkiaSharp, HarfBuzz) are not needed at run time and add ~100 MB

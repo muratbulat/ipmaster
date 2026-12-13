@@ -63,7 +63,7 @@ if ($Tag) {
 
 Write-Host "Production build of IPMaster $($source.Version) from main at $($source.Commit)"
 Invoke-QualityChecks
-$packages = Invoke-Packaging -Root (Join-Path $script:Repo 'artifacts' 'main') -Version $source.Version -Runtimes $Runtimes -DiscardUserData:$DiscardUserData
+$packages = Invoke-Packaging -Root (Join-Path $script:Repo 'artifacts' 'main') -Version $source.Version -Runtimes $Runtimes -DiscardUserData:$DiscardUserData -Channel stable
 Write-Host "Verified production packages: $packages"
 
 if ($Tag) {

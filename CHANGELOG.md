@@ -6,7 +6,12 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 ## [Unreleased]
 
 ### Added
-- Tools → **Network Path & MTU Monitor** (the Network Path & MTU Analyzer, upgraded; same command id and shortcut): continuous
+- **Update check** (Help → **Check for updates…**, and **Automatically check for updates**, on by default): release builds
+  ask GitHub for the latest stable release once a day, 3 seconds after the main window opens (never during start-up or in
+  the CLI). A newer version shows a dismissible notice with **Download update** (opens the release page in the browser)
+  and **Skip this version**. Nothing is downloaded, run or installed; drafts and pre-releases are never offered; offline,
+  proxy, certificate and rate-limit problems are silent for the automatic check. One anonymous request (the version is in
+  the User-Agent), a 5-second limit, the cached ETag, and the operating system's certificate validation.- Tools → **Network Path & MTU Monitor** (the Network Path & MTU Analyzer, upgraded; same command id and shortcut): continuous
   traceroute to up to 10 targets at once, IPv4 and IPv6. Hops are found with ICMP, several TTLs in parallel; end to end is
   measured with ICMP echo or a TCP connection to a port. Per hop: sent, received, loss, last, best, average, worst, median,
   95th percentile and jitter, with the reverse DNS name. Tabs: Live trace, Timeline (zoomable latency with a loss band and

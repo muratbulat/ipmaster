@@ -43,8 +43,8 @@ function Invoke-QualityChecks {
 }
 
 # publish.ps1 (every package and SHA256SUMS.txt), then the CycloneDX SBOM, listed in SHA256SUMS.txt like the release workflow does.
-function Invoke-Packaging([string] $Root, [string] $Version, [string[]] $Runtimes, [switch] $DiscardUserData) {
-    $publish = @{ Root = $Root; DiscardUserData = $DiscardUserData }
+function Invoke-Packaging([string] $Root, [string] $Version, [string[]] $Runtimes, [switch] $DiscardUserData, [string] $Channel = 'dev') {
+    $publish = @{ Root = $Root; DiscardUserData = $DiscardUserData; Channel = $Channel }
     if ($Runtimes) { $publish.Runtimes = $Runtimes } else { $publish.All = $true }
     & (Join-Path $PSScriptRoot 'publish.ps1') @publish | Out-Host # the function returns only the packages folder
     if (-not $?) { throw 'Packaging failed.' }

@@ -54,6 +54,7 @@ public partial class MainWindow : Window, IDialogs
             Vm?.InitContinuous();
             HookContinuous();
             InitPhase6();
+            StartAutomaticUpdateCheck(); // waits 3 s on its own: never delays start-up
             if (Vm?.StartupMessage is { } msg) await ShowMessageAsync("Settings", msg);
             if (Vm is not null) await Vm.AutoLoadAsync();
         };
@@ -656,6 +657,7 @@ public partial class MainWindow : Window, IDialogs
 
         RecentMenu.IsEnabled = s.RecentFiles.Count > 0;
         AutoLoadSaveItem.IsChecked = s.AutoLoadSaveRecent;
+        AutoUpdateItem.IsChecked = s.Updates.AutoCheck;
 
         BookmarksMenu.Items.Clear();
         var add = new MenuItem { Header = "_Add current range…" };
@@ -1141,7 +1143,7 @@ public partial class MainWindow : Window, IDialogs
         var sb = new StringBuilder();
         var c = CultureInfo.CurrentCulture;
         sb.AppendLine(c, $"IPMaster {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}");
-        sb.AppendLine("Portable network scanner. All scanning runs locally; no account or online service is used.");
+        sb.AppendLine("Portable network scanner. All scanning runs locally; no account is used. The only request to an online service is the update check (GitHub), which you can turn off in the Help menu.");
         sb.AppendLine(AuthorLine);
         sb.AppendLine();
         sb.AppendLine("Capabilities on this computer:");

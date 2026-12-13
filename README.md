@@ -54,6 +54,10 @@ IPMaster --help                    # launcher options
 The command line writes results to stdout or the given file, diagnostics to stderr, and returns an exit code
 (0 success, 1 usage, 2 targets, 3 settings, 4 output, 6 scan failed, 130 cancelled).
 
+Updates: release builds of the desktop application check GitHub for a newer stable release at most once a day and show a
+notice; nothing is downloaded or installed automatically. Turn it off under Help → Automatically check for updates. The
+command line never checks.
+
 ## Release packages
 
 ```powershell

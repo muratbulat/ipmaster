@@ -123,6 +123,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
     /// <summary>The settings file is encrypted and has not been unlocked yet (SEC-02).</summary>
     public bool NeedsMasterPassword { get; private set; }
 
+    /// <summary>Changes to the settings are saved (not locked by a master password, not a newer version's file).</summary>
+    public bool CanSaveSettings => !NeedsMasterPassword && !_settingsReadOnly;
+
+    /// <summary>The folder of the settings file (shared by every IPMaster process of this user or portable copy).</summary>
+    public string SettingsDirectory => _store.Directory;
+
     public INetworkAdapterProvider Adapters { get; }
 
     public OuiDatabase Oui { get; }
