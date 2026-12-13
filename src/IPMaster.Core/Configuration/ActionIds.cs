@@ -80,6 +80,7 @@ public static class ActionIds
         ["Reports/Device Inventory"] = "reports.device-inventory",
         ["Tools/Download Calculator"] = "tools.download-calculator",
         ["Tools/IP Calculator"] = "tools.ip-calculator",
+        ["Tools/RAID Calculator"] = "tools.raid-calculator", // added after schema 2: the path form resolves too
         ["Tools/Device IP Discovery & DHCP Server"] = "tools.device-discovery",
         ["Tools/LLDP / CDP Topology Explorer"] = "tools.topology-explorer",
         ["Tools/Wi-Fi Analyzer & Optimizer"] = "tools.wifi-analyzer",

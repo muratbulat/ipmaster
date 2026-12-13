@@ -12,7 +12,7 @@ public class ToolsMenuOrderTests
 {
     private static readonly Dictionary<string, string[]> Reference = new()
     {
-        ["Calculators"] = ["Download Calculator", "IP Calculator"],
+        ["Calculators"] = ["Download Calculator", "IP Calculator", "RAID Calculator"],
         ["Discovery"] = ["Device IP Discovery & DHCP Server", "LLDP / CDP Topology Explorer", "Wi-Fi Analyzer & Optimizer"], // IP Address Tools: Options (D-116)
         ["Network Diagnostics"] = ["DNS Tools", "HTTP / API Tester", "iPerf Network Performance", "Network Path & MTU Analyzer", "NTP Time Checker", "TCP Connection Tester", "TLS Certificate Inspector"],
         ["Network Services"] = ["LDAP / Active Directory Tester", "SMTP Client Tester", "SNMP Tools", "Syslog Receiver"],

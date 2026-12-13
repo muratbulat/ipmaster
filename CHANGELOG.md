@@ -6,6 +6,10 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 ## [Unreleased]
 
 ### Added
+- Tools → Calculators → **RAID Calculator**: usable, raw, redundancy and hot spare capacity (decimal and binary units),
+  storage efficiency and fault tolerance for RAID 0, 1, 5, 6, 10, 50, 60 and JBOD with equal-sized disks; a disk layout
+  with distributed parity, mirror pairs, groups and spares; a comparison of every level; live recalculation. Guaranteed
+  and conditional fault tolerance are stated separately. Offline: no disk is read or changed.
 - Options → **Reset to defaults**: every option on the Options tabs back to its default after a confirmation; ranges,
   credentials, profiles, columns and applications stay. Nothing is saved until OK.
 - Release workflow: a CycloneDX SBOM of the shipped executable (listed in `SHA256SUMS.txt`) and SLSA build
@@ -19,6 +23,7 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - CI runs the test suite on macOS too, and unpacks the Linux x64 and macOS Arm64 archives and runs their command line.
 
 ### Changed
+- The LLDP / CDP Topology Explorer's Tools menu access key is now X (L belongs to the RAID Calculator).
 - Menus, buttons, check boxes, tabs, tooltips, form labels and table headers use sentence case ("Load results…",
   "Test connection", "IP address", "Hostname"). Export column names are unchanged.
 - Keyboard shortcuts and hidden toolbar buttons are stored by stable action ids; settings migrate automatically to schema 2

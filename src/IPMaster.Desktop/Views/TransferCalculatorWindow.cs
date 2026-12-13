@@ -177,19 +177,19 @@ internal sealed class TransferCalculatorWindow : Window
         },
     };
 
-    private static Border Card(Control child)
+    internal static Border Card(Control child)
     {
         var card = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(14, 12), Child = child };
         card.Bind(Border.BorderBrushProperty, card.GetResourceObservable(Styling.Theme.Keys.Border));
         return card;
     }
 
-    private static Label Heading(string text, Control target) =>
+    internal static Label Heading(string text, Control target) =>
         new() { Content = new TextBlock { Text = text, Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, FontWeight = FontWeight.SemiBold }, Target = target, Padding = new Thickness(0) };
 
-    private static Control Spacer() => new Border { Height = Styling.Theme.TightGap };
+    internal static Control Spacer() => new Border { Height = Styling.Theme.TightGap };
 
-    private static Grid Field(Control input, Control unit)
+    internal static Grid Field(Control input, Control unit)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = Styling.Theme.ControlGap };
         Grid.SetColumn(unit, 1);
@@ -224,7 +224,7 @@ internal sealed class TransferCalculatorWindow : Window
         return g;
     }
 
-    private static Grid Rows(params (string Label, Control Value)[] rows)
+    internal static Grid Rows(params (string Label, Control Value)[] rows)
     {
         var g = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 16, RowSpacing = 3 };
         for (var i = 0; i < rows.Length; i++)

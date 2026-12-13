@@ -25,7 +25,7 @@ public partial class UxWritingLintTests
     {
         "IPMaster", "Windows", "Microsoft", "Office", "PowerShell", "Python", "Nmap", "Npcap", "WinGet", "NetBIOS", "Excel", "Redfish", "WinRM",
         "Kerberos", "Negotiate", "Basic", "Digest", "Bearer", "Linux", "macOS", "Gotify", "Ethernet", "Bluetooth", "Cisco", "Visio", "Project",
-        "Mbit", "Gbit", "UTF", "BOM", "Ctrl", "Shift", "Alt", "Enter", "Esc", "Tab", "Home", "End", "Insert", "F1", "Monday",
+        "Mbit", "Gbit", "KiB", "MiB", "GiB", "TiB", "UTF", "BOM", "Ctrl", "Shift", "Alt", "Enter", "Esc", "Tab", "Home", "End", "Insert", "F1", "Monday",
         "Ubuntu", "Debian", "Fedora", "Unix", "Apple", "Google", "Cloudflare", "Quad9", "OpenDNS", "Azure", "AWS", "Gmail", "Outlook", "Exchange",
         "Hyper", "VMware", "VirtualBox", "Docker", "Raspberry", "Pi", "Mikrotik", "Ubiquiti", "Juniper", "Aruba", "Fortinet", "Palo", "Alto",
         "Mac", "iperf3", "iperf2", "OpenSSH", "Lextm", "SharpSnmpLib", "MailKit", "ntfy", "Slack", "Teams", "Discord", "Telegram", "Contoso", "Fabrikam",
@@ -37,7 +37,7 @@ public partial class UxWritingLintTests
     [
         "Remote Query Manager", "External Tools Manager", "Credential Manager", "Notification Center", "Device Inventory",
         "Group Policy Viewer", "License Conversion", "KMS Activation Manager", "Key Catalog", "Wake-on-LAN Manager", "Wake-On-LAN",
-        "IP Calculator", "Download Calculator", "Wi-Fi Analyzer", "Wi-Fi", "Active Directory", "Windows Script Host", "Remote Registry",
+        "IP Calculator", "RAID Calculator", "Download Calculator", "Wi-Fi Analyzer", "Wi-Fi", "Active Directory", "Windows Script Host", "Remote Registry",
         "Remote Desktop", "Office Deployment Tool", "MSSQL Browser", "Windows Installer", "App Installer", "Page Up", "Page Down", "Up arrow", "Down arrow", "Office LTSC",
         "Professional Plus", "Click-to-Run", "Workstation tab", "Calculator tab", "Volume MAK", "Volume KMS", "Windows Update", "Task Manager", "Event Viewer", "Device Manager",
     ];

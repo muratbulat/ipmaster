@@ -73,7 +73,10 @@ or history unless `-DiscardUserData` is given.
   views; a justified exception carries a `// theme-exception: <reason>` comment.
 - Rows of actions use `Ui.Row` (it wraps); tool windows use `ToolKit.Layout` (configuration, actions, results, status).
 - A new tool is one entry in `ToolEntries` (`Views/MainWindow.Tools.cs`); the menu, shortcuts, navigator and UI tests
-  pick it up from there.
+  pick it up from there. Its access key must be unique in the flat Tools menu (`ToolsMenuOrderTests`).
+- Calculators keep their arithmetic exact and pure in `Core/Tools` (`IpCalculator`, `TransferCalculator`, `RaidCalculator`,
+  using `Rational` and `DataUnits`), with a view model that recalculates on every change and a code-built window that
+  reuses the calculator layout (`TransferCalculatorWindow.Card`, `Heading`, `Field`, `Rows`).
 - Never point tools at real infrastructure in tests; use the loopback fixtures.
 - Tables: every bound column sorts by value when its header is clicked (IP addresses by address, numbers with units by
   value, dates by time, text in natural order, empty values last); long values end in an ellipsis and show in full as a
