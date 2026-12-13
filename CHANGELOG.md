@@ -23,6 +23,13 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - CI runs the test suite on macOS too, and unpacks the Linux x64 and macOS Arm64 archives and runs their command line.
 
 ### Changed
+- SMTP Client Tester: a compact layout. Server, port, security, authentication, From, To, Subject and Message stay in
+  view; connection options (timeouts, EHLO name, authentication mechanism, certificate checks), more message options (Cc,
+  Bcc, body format, attachments) and the SMTP envelope are collapsed and open by themselves when they hold a value. The
+  envelope overrides are now "SMTP sender (MAIL FROM)" and "SMTP recipients (RCPT TO)" and show the addresses derived from
+  From, To, Cc and Bcc. Results are a table of stage, status, SMTP reply code and duration with an explanation only where a
+  stage needs attention; the redacted session log is in a collapsed section with copy and save. The buttons are "Test
+  connection", "Test recipients" and "Send test email". Server acceptance is never shown as delivery.
 - The LLDP / CDP Topology Explorer's Tools menu access key is now X (L belongs to the RAID Calculator).
 - Menus, buttons, check boxes, tabs, tooltips, form labels and table headers use sentence case ("Load results…",
   "Test connection", "IP address", "Hostname"). Export column names are unchanged.
