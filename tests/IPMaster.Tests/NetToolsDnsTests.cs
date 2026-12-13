@@ -50,6 +50,9 @@ internal sealed class DnsFixture : IAsyncDisposable
     public int UdpQueries;
     public int TcpQueries;
 
+    /// <summary>Delay before each UDP reply (a slower resolver); replies are sent one at a time.</summary>
+    public int DelayMs;
+
     private async Task UdpLoopAsync()
     {
         var buf = new byte[1024];
@@ -67,6 +70,7 @@ internal sealed class DnsFixture : IAsyncDisposable
 
             Interlocked.Increment(ref UdpQueries);
             var (id, name, type) = ParseQuery(buf.AsSpan(0, r.ReceivedBytes));
+            if (DelayMs > 0) await Task.Delay(DelayMs);
             if (Respond(id, name, type, false) is { } reply) await _udp.SendToAsync(reply, SocketFlags.None, r.RemoteEndPoint);
         }
     }
@@ -105,7 +109,7 @@ internal sealed class DnsFixture : IAsyncDisposable
         }
     }
 
-    private static (ushort Id, string Name, ushort Type) ParseQuery(ReadOnlySpan<byte> q)
+    internal static (ushort Id, string Name, ushort Type) ParseQuery(ReadOnlySpan<byte> q)
     {
         var id = BinaryPrimitives.ReadUInt16BigEndian(q);
         var arr = q.ToArray();

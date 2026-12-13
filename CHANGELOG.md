@@ -5,6 +5,18 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 
 ## [Unreleased]
 
+### Added
+
+- DNS Tools → Benchmark: measures resolvers over UDP (TCP after a truncated reply), TCP, DNS over TLS and DNS over HTTPS, IPv4
+  and IPv6. Three workloads are kept apart: a repeated name (usually cached), each lookup name once (may still be cached) and
+  random names that should not exist (NXDOMAIN; resolvers that answer them with addresses are marked). Median, 95th percentile,
+  valid-answer rate, timeouts and errors per resolver; only complete runs with at least 95 % valid answers are ranked. One
+  attempt per query, a reproducible randomised order, a global query rate and a limit on resolvers at once; encrypted
+  connections are validated against the system's trusted certificates and their set-up time is shown separately. System
+  resolvers are detected and marked; public presets, custom endpoints, pinning, list import/export and CSV/JSON export with
+  the run parameters. Nothing is sent before Start, and the system's DNS settings are never changed. Navigator command
+  "DNS Tools: Benchmark".
+
 ### Changed
 
 - Credential Manager moved from the Tools menu to Options, next to the other managers. Its command id, saved shortcuts,

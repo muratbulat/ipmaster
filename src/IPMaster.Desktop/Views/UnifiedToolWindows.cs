@@ -7,14 +7,25 @@ using IPMaster.Infrastructure.Management;
 
 namespace IPMaster.Desktop.Views;
 
-/// <summary>Tools → Network Diagnostics → DNS Tools (D-111): DNS Diagnostics and Bulk DNS Audit, each with its own runner and results.</summary>
+/// <summary>
+/// Tools → Network Diagnostics → DNS Tools (D-111): DNS Diagnostics, Bulk DNS Audit and the DNS Benchmark (D-148), each with its own
+/// runner and results. Without a view model (tests) the benchmark keeps its preferences for this window only.
+/// </summary>
 internal sealed class DnsToolsWindow : ToolTabsWindow
 {
     public const int DiagnosticsTab = 0;
     public const int BulkAuditTab = 1;
+    public const int BenchmarkTab = 2;
 
-    public DnsToolsWindow(string? target = null, int tab = DiagnosticsTab)
-        : base("DNS Tools", 1150, 800, 680, 460) => AddTabs(tab, ("Diagnostics", new DnsDiagnosticsView(target)), ("Bulk audit", new BulkDnsAuditView()));
+    public DnsToolsWindow(string? target = null, int tab = DiagnosticsTab, MainWindowViewModel? vm = null)
+        : base("DNS Tools", 1150, 800, 680, 460)
+    {
+        Benchmark = new DnsBenchmarkViewModel(vm?.Settings.Tools.DnsBenchmark ?? new(),
+            vm is null ? null : s => vm.UpdateSettingsAsync(x => x with { Tools = x.Tools with { DnsBenchmark = s } }));
+        AddTabs(tab, ("Diagnostics", new DnsDiagnosticsView(target)), ("Bulk audit", new BulkDnsAuditView()), ("Benchmark", new DnsBenchmarkView(Benchmark)));
+    }
+
+    public DnsBenchmarkViewModel Benchmark { get; }
 }
 
 /// <summary>

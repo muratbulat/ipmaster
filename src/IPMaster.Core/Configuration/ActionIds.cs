@@ -105,6 +105,7 @@ public static class ActionIds
         ["Help/About IPMaster"] = "help.about",
         ["Actions/Assign Friendly Name"] = "actions.assign-friendly-name",
         ["Tools/DNS Tools/Bulk Audit"] = "tools.dns-tools.bulk-audit",
+        ["Tools/DNS Tools/Benchmark"] = "tools.dns-tools.benchmark", // D-148
         ["Tools/SNMP Tools/Interface Monitor"] = "tools.snmp-tools.interface-monitor",
         ["Tools/SMTP Tools/Server & Mail Capture"] = "tools.smtp-tools.mail-capture", // added after schema 2 (D-138): the path form resolves too
         ["Help/Check for Updates"] = "help.check-for-updates", // added after schema 2 (D-141)

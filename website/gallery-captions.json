@@ -59,6 +59,11 @@
     "caption": "Certificate chain, names, expiry and protocol of any TLS service.",
     "alt": "IPMaster TLS Certificate Inspector window with murat.local demo data"
   },
+  "dns-tools-benchmark": {
+    "title": "DNS Tools: Benchmark",
+    "caption": "Resolver latency over UDP, TCP, DoT and DoH, with validity checks and a fair, reproducible schedule.",
+    "alt": "IPMaster DNS Tools: Benchmark window with synthetic resolver results"
+  },
   "dns-tools-bulk-audit": {
     "title": "DNS Tools: Bulk Audit",
     "caption": "Forward, reverse and forward-confirmed reverse DNS for a whole list.",

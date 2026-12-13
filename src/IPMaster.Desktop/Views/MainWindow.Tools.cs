@@ -41,7 +41,7 @@ public partial class MainWindow
         new("tools.topology-explorer", Discovery, "LLDP / CDP Topology E_xplorer…", (_, _) => new TopologyExplorerWindow()),
         new("tools.wifi-analyzer", Discovery, "Wi-Fi Analy_zer & Optimizer…", (_, vm) => new WifiAnalyzerWindow(vm.Services.GetRequiredService<IPMaster.Core.Wifi.IWifiProvider>(),
             vm.Services.GetRequiredService<IPMaster.Core.Scanning.IIcmpProbe>())),
-        new("tools.dns-tools", Diagnostics, "D_NS Tools…", (_, _) => new DnsToolsWindow()),
+        new("tools.dns-tools", Diagnostics, "D_NS Tools…", (_, vm) => new DnsToolsWindow(vm: vm)),
         new("tools.http-tester", Diagnostics, "_HTTP / API Tester…", (_, _) => new HttpTesterWindow()),
         new("tools.iperf", Diagnostics, "iPer_f Network Performance…", (_, vm) => new IperfWindow(vm, vm.Services.GetRequiredService<IIperfService>(), vm.Services.GetRequiredService<IPMaster.Core.Network.INetworkAdapterProvider>())),
         new("tools.path-analyzer", Diagnostics, "Network Path & MT_U Monitor…", (_, vm) => PathMonitorWindow.Open(vm)), // id kept: the D-093 analyzer, upgraded (D-140)
@@ -62,7 +62,8 @@ public partial class MainWindow
     /// <summary>Tabs and query types that had menu items of their own before D-111: still commands (shortcuts, Navigator).</summary>
     internal static readonly ToolCommand[] ToolShortcuts =
     [
-        new("tools.dns-tools.bulk-audit", "DNS Tools: Bulk Audit", "Tools", (_, _) => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab)),
+        new("tools.dns-tools.bulk-audit", "DNS Tools: Bulk Audit", "Tools", (_, vm) => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab, vm: vm)),
+        new("tools.dns-tools.benchmark", "DNS Tools: Benchmark", "Tools", (_, vm) => new DnsToolsWindow(tab: DnsToolsWindow.BenchmarkTab, vm: vm)),
         new("tools.smtp-tools.mail-capture", "SMTP Tools: Server & mail capture", "Tools", (_, vm) => new SmtpToolsWindow(vm, SmtpToolsWindow.CaptureTab)),
         new("tools.snmp-tools.interface-monitor", "SNMP Tools: Interface Monitor", "Tools", (_, vm) => new SnmpToolsWindow(vm, tab: SnmpToolsWindow.InterfaceMonitorTab)),
         new("tools.ip-address-tools.from-host-name", "IP Address Tools: From Host Name", "Options", (_, vm) => new IpAddressToolsWindow(vm, IpAddressToolsWindow.FromHostNameTab)),
@@ -96,7 +97,7 @@ public partial class MainWindow
         var ip = node.Result.Address.ToString();
         var name = node.Result.HostName.Value?.Name is { Length: > 0 } n ? n.TrimEnd('.') : ip;
         var root = new MenuItem { Header = "Tools" };
-        root.Items.Add(item("DNS Diagnostics", () => new DnsToolsWindow(ip).Show(this)));
+        root.Items.Add(item("DNS Diagnostics", () => new DnsToolsWindow(ip, vm: Vm).Show(this)));
         root.Items.Add(item("TCP Connection Tester", () => new TcpTesterWindow(ip).Show(this)));
         root.Items.Add(item("TLS Certificate Inspector", () => new TlsInspectorWindow(name).Show(this)));
         root.Items.Add(item("HTTP / API Tester", () => new HttpTesterWindow(name).Show(this)));

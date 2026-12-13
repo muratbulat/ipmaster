@@ -212,6 +212,7 @@ public class UiDesignSystemTests
         ["Remote Query Manager - Scripting"] = () => new QueryManagerWindow(HeadlessUi.Vm, IPMaster.Core.Queries.QueryKind.Script),
         ["Remote Query Manager - Nmap"] = () => new QueryManagerWindow(HeadlessUi.Vm, IPMaster.Core.Queries.QueryKind.Nmap),
         ["DNS Tools - Bulk Audit"] = () => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab),
+        ["DNS Tools - Benchmark"] = DnsBenchmarkDemo.Window, // a finished synthetic run: bars, statuses and the footer at the minimum size
         ["SNMP Tools - Interface Monitor"] = () => new SnmpToolsWindow(HeadlessUi.Vm, tab: SnmpToolsWindow.InterfaceMonitorTab),
         ["SNMP Tools - Queries"] = () => new SnmpToolsWindow(HeadlessUi.Vm, tab: SnmpToolsWindow.QueriesTab),
         ["IP Address Tools - From Host Name"] = () => new IpAddressToolsWindow(HeadlessUi.Vm, IpAddressToolsWindow.FromHostNameTab),

@@ -281,11 +281,12 @@ public class UnifiedToolWindowTests
         w.Show();
         try
         {
-            Assert.Equal(["Diagnostics", "Bulk audit"], Headers(w));
+            Assert.Equal(["Diagnostics", "Bulk audit", "Benchmark"], Headers(w));
             Assert.Equal(1, w.Tabs.SelectedIndex);
             var tabs = w.Tabs.Items.OfType<TabItem>().ToList();
             Assert.IsType<DnsDiagnosticsView>(tabs[0].Content);
             Assert.IsType<BulkDnsAuditView>(tabs[1].Content);
+            Assert.IsType<DnsBenchmarkView>(tabs[2].Content);
             Assert.All(tabs, t => Assert.IsNotType<Window>(t.Content));
             w.Tabs.SelectedIndex = 0;
             UiDesignSystemTests.Dispatch();

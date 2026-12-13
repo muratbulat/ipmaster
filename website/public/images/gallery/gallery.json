@@ -133,13 +133,6 @@
     "height": 800
   },
   {
-    "title": "Credential Manager",
-    "category": "Remote Management",
-    "file": "credential-manager.png",
-    "width": 760,
-    "height": 460
-  },
-  {
     "title": "Remote Query Manager",
     "category": "Remote Management",
     "file": "remote-query-manager.png",
@@ -203,6 +196,13 @@
     "height": 600
   },
   {
+    "title": "Credential Manager",
+    "category": "Remote Management",
+    "file": "credential-manager.png",
+    "width": 760,
+    "height": 460
+  },
+  {
     "title": "Remote Query Manager: SNMP",
     "category": "Remote Management",
     "file": "remote-query-manager-snmp.png",
@@ -227,6 +227,13 @@
     "title": "DNS Tools: Bulk Audit",
     "category": "Network Diagnostics",
     "file": "dns-tools-bulk-audit.png",
+    "width": 1150,
+    "height": 800
+  },
+  {
+    "title": "DNS Tools: Benchmark",
+    "category": "Network Diagnostics",
+    "file": "dns-tools-benchmark.png",
     "width": 1150,
     "height": 800
   },

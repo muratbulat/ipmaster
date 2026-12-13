@@ -107,6 +107,9 @@ public sealed record ToolSettings
 
     /// <summary>Tools → Network Path Monitor (D-140).</summary>
     public PathMonitorSettings PathMonitor { get; set; } = new();
+
+    /// <summary>Tools → DNS Tools → Benchmark (D-148); a settings file without it gets the defaults and the default resolver list.</summary>
+    public DnsBenchmarkSettings DnsBenchmark { get; set; } = new();
 }
 
 public enum SmtpOperation

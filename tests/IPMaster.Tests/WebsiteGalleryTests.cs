@@ -419,6 +419,7 @@ public class WebsiteGalleryTests
             ("Remote Query Manager: Scripting", "Remote Management", () => new QueryManagerWindow(vm, IPMaster.Core.Queries.QueryKind.Script)),
             ("Remote Query Manager: Nmap", "Remote Management", () => new QueryManagerWindow(vm, IPMaster.Core.Queries.QueryKind.Nmap)),
             ("DNS Tools: Bulk Audit", "Network Diagnostics", () => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab)),
+            ("DNS Tools: Benchmark", "Network Diagnostics", DnsBenchmarkDemo.Window),
             ("SNMP Tools: Interface Monitor", "Network Services", () => new SnmpToolsWindow(vm, tab: SnmpToolsWindow.InterfaceMonitorTab)),
             ("External Tools Manager", "System Administration", () => new ExternalToolsWindow(tools, checkOnOpen: false)),
             ("WinGet: Install Packages", "System Administration", () => new WinGetInstallWindow(new FakeWinGet(), new Dictionary<string, string>(), _ => { })),
