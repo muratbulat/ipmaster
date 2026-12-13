@@ -34,7 +34,7 @@ internal sealed class NtpCheckerWindow : Window
         var timeout = ToolKit.Number(3, 1, 30, "Timeout in seconds");
         var f = new Form();
         f.Add("Servers", servers);
-        f.Add("Samples / Interval (s) / Timeout (s)", Ui.Row(samples, interval, timeout));
+        f.Add("Samples / interval (s) / timeout (s)", Ui.Row(samples, interval, timeout));
         f.Full(Form.Hint("Only compares: the local clock is never changed. Positive offset = this computer is behind the server. Each query uses a random nonce and replies that "
                          + "do not echo it are ignored; a Kiss-o'-Death (e.g. RATE) stops further queries to that server."));
         var error = new TextBlock { Classes = { "error" } };

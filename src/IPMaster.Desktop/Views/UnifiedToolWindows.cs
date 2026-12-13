@@ -151,7 +151,7 @@ internal sealed class HostRangeView : UserControl, IDisposable
         };
         Buttons();
         var f = new Form();
-        f.Add("Host Name", Ui.Row(host, resolve));
+        f.Add("Host name", Ui.Row(host, resolve));
         f.Full(answer);
         Content = ToolKit.Layout(f.Grid, Ui.Row(useAddress, useRange), new Panel(), status);
     }

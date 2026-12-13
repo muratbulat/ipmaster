@@ -57,8 +57,8 @@ internal sealed class HttpTesterWindow : Window
 
         var authForm = new Form();
         authForm.Add("Type", auth);
-        authForm.Add("User Name (Basic)", user);
-        authForm.Add("Password / Token", secret);
+        authForm.Add("User name (Basic)", user);
+        authForm.Add("Password / token", secret);
         authForm.Full(Form.Hint("Credentials are kept for this session only and are removed from requests that a redirect sends to another origin. Reports and exports never contain them."));
         var bodyPanel = new DockPanel();
         var bodyTop = Ui.Row(bodyKind);
@@ -67,9 +67,9 @@ internal sealed class HttpTesterWindow : Window
         bodyPanel.Children.Add(bodyTop);
         bodyPanel.Children.Add(body);
         var settings = new Form();
-        settings.Add("Timeout (s) / Redirects", Ui.Row(timeout, redirects));
+        settings.Add("Timeout (s) / redirects", Ui.Row(timeout, redirects));
         settings.Add("Proxy", Ui.Row(proxy, proxyUrl));
-        settings.Add("Response Limit (MB)", maxBody);
+        settings.Add("Response limit (MB)", maxBody);
         settings.Full(cookies);
         settings.Full(validate);
         settings.Full(Form.Hint("Requests are never retried automatically. A redirect that would resend a POST/PUT/PATCH/DELETE body (307/308) is shown, not followed."));

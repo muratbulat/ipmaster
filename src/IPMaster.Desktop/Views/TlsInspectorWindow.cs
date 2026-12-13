@@ -35,12 +35,12 @@ internal sealed class TlsInspectorWindow : Window
         var timeout = ToolKit.Number(10, 1, 120, "Timeout in seconds");
         var revocation = ToolKit.Combo("Revocation check", ["Online (CRL/OCSP)", "Offline (cached data only)", "Not checked"], 0, 240);
         var f = new Form();
-        f.Add("Server / Port", Ui.Row(server, port));
+        f.Add("Server / port", Ui.Row(server, port));
         server.Width = 360;
         f.Add("Mode", mode);
         f.Add("SNI", sni);
-        f.Add("Expected Name", expected);
-        f.Add("Timeout (s) / Revocation", Ui.Row(timeout, revocation));
+        f.Add("Expected name", expected);
+        f.Add("Timeout (s) / revocation", Ui.Row(timeout, revocation));
         f.Full(Form.Hint("One TLS handshake is made and closed; nothing else is sent (SMTP STARTTLS: greeting, EHLO and STARTTLS only, no login or mail). "
                          + "Validation problems are recorded and the certificate is still shown for diagnosis, clearly marked untrusted. One handshake shows one negotiated protocol and cipher, not everything the server supports."));
         var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };

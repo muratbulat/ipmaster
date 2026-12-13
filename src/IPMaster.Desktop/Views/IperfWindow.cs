@@ -228,7 +228,7 @@ internal sealed class IperfWindow : Window
         foreach (var c in udpPair) c.IsVisible = false;
         var adv = new Form();
         adv.Add("Window", _window);
-        adv.Add("Omit / Interval (s)", Ui.Row(_omit, _interval));
+        adv.Add("Omit / interval (s)", Ui.Row(_omit, _interval));
         adv.Add("Source address", _bind);
         var cc = adv.AddPair("Congestion", _congestion);
         _linuxOnly = [.. cc, adv.Full(_zeroCopy)];

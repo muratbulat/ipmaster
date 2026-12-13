@@ -213,7 +213,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
 
     [ObservableProperty] public partial string FindText { get; set; } = "";
 
-    public string StartButtonText => IsScanning ? "Stop" : "Start Scanning";
+    public string StartButtonText => IsScanning ? "Stop" : "Start scan"; // action vocabulary (IPM-TEXT-001)
 
     public string PauseButtonText => IsPaused ? "Resume" : "Pause";
 

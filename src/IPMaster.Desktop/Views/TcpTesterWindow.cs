@@ -63,9 +63,9 @@ internal sealed class TcpTesterWindow : Window
         var f = new Form();
         f.Add("Targets", targets);
         f.Add("Ports", ports);
-        f.Add("Source Address", source);
-        f.Add("Timeout (ms) / Concurrency", Ui.Row(timeout, concurrency));
-        f.Add("Mode / Interval (s)", Ui.Row(mode, interval));
+        f.Add("Source address", source);
+        f.Add("Timeout (ms) / concurrency", Ui.Row(timeout, concurrency));
+        f.Add("Mode / interval (s)", Ui.Row(mode, interval));
         f.Add("DNS", dns);
         f.Full(Form.Hint("Each attempt opens a TCP connection and closes it at once; no data is sent. Failures are connection failures, not packet loss. "
                          + "A source address binds the local side only; the OS routing table still decides the path. On Windows a refused port is retried by the OS for about 2 s, so a shorter timeout can show it as a timeout."));

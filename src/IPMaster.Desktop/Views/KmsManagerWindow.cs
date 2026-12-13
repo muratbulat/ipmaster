@@ -92,7 +92,7 @@ internal sealed class KmsManagerWindow : Window
         var f = new Form();
         f.Add("Profile", Ui.Row(_profile, Ui.Button("New", NewProfile), Ui.Button("Load", LoadProfile), Ui.Button("Save", SaveAsync),
             Ui.Button("Save as…", SaveAsAsync), Ui.Button("Rename…", RenameAsync), Ui.Button("Delete", DeleteAsync)));
-        f.Add("KMS Server", Ui.Row(_server, new TextBlock { Text = "Port", VerticalAlignment = VerticalAlignment.Center }, _port));
+        f.Add("KMS server", Ui.Row(_server, new TextBlock { Text = "Port", VerticalAlignment = VerticalAlignment.Center }, _port));
         f.Add("Description", _description);
         f.Full(_error);
         RefreshProfiles();

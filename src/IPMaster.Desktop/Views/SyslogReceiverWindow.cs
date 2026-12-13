@@ -78,8 +78,8 @@ internal sealed class SyslogReceiverWindow : Window
         ToolTip.SetTip(pause, "Freezes the list; messages are still received and kept.");
 
         var f = new Form();
-        f.Add("Listen On", listen);
-        f.Add("Protocols / Ports", Ui.Row(udp, udpPort, tcp, tcpPort));
+        f.Add("Listen on", listen);
+        f.Add("Protocols / ports", Ui.Row(udp, udpPort, tcp, tcpPort));
         f.Add("History", historyLimit);
         f.Full(Form.Hint("Receives only: nothing is answered, forwarded or saved unless you export. TCP accepts RFC 6587 octet counting and newline framing. "
                          + "IPMaster never changes firewall settings; Windows Firewall may block or ask about other computers' traffic. Ports below 1024 need "

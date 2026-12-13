@@ -172,7 +172,7 @@ internal sealed class SmtpTesterWindow : Window
     private Control ConnectionForm()
     {
         var f = new Form();
-        f.Add("SMTP Server", Text(nameof(_vm.Server), "SMTP Server", "mail.example.com, 192.0.2.10 or 2001:db8::25"));
+        f.Add("SMTP server", Text(nameof(_vm.Server), "SMTP Server", "mail.example.com, 192.0.2.10 or 2001:db8::25"));
         var presets = Ui.Row(Number(nameof(_vm.Port), "Port", 1, 65535));
         foreach (var p in new[] { 25, 587, 465 })
         {
@@ -184,16 +184,16 @@ internal sealed class SmtpTesterWindow : Window
         }
 
         f.Add("Port", presets);
-        f.Add("Connection Security", Combo(SmtpTesterViewModel.SecurityNames, nameof(_vm.SecurityIndex), "Connection Security"));
-        f.Add("Connection Timeout (s)", Number(nameof(_vm.ConnectTimeout), "Connection Timeout in seconds", 1, 600));
-        f.Add("Operation Timeout (s)", Number(nameof(_vm.OperationTimeout), "Operation Timeout in seconds", 1, 600));
-        f.Add("Local EHLO Name", Text(nameof(_vm.EhloName), "Local EHLO Name", $"default: {_vm.DefaultEhlo}"));
+        f.Add("Connection security", Combo(SmtpTesterViewModel.SecurityNames, nameof(_vm.SecurityIndex), "Connection Security"));
+        f.Add("Connection timeout (s)", Number(nameof(_vm.ConnectTimeout), "Connection Timeout in seconds", 1, 600));
+        f.Add("Operation timeout (s)", Number(nameof(_vm.OperationTimeout), "Operation Timeout in seconds", 1, 600));
+        f.Add("Local EHLO name", Text(nameof(_vm.EhloName), "Local EHLO Name", $"default: {_vm.DefaultEhlo}"));
         f.Add("Authentication", Combo(SmtpTesterViewModel.AuthNames, nameof(_vm.AuthIndex), "Authentication"));
 
         var cred = new ComboBox { ItemsSource = _vm.Credentials, HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(cred, "Password source");
         Bound(cred, SelectingItemsControl.SelectedItemProperty, nameof(_vm.Credential), BindingMode.TwoWay);
-        f.Add("Password Source", Bound(cred, IsEnabledProperty, nameof(_vm.UsesAuth)));
+        f.Add("Password source", Bound(cred, IsEnabledProperty, nameof(_vm.UsesAuth)));
         f.Add("Username", Bound(Text(nameof(_vm.UserName), "Username"), IsEnabledProperty, nameof(_vm.UsesAuth)));
 
         var pass = Text(nameof(_vm.Password), "Password");
@@ -212,7 +212,7 @@ internal sealed class SmtpTesterWindow : Window
         var mech = new ComboBox { ItemsSource = SmtpTesterViewModel.Mechanisms, MinWidth = 220 };
         AutomationProperties.SetName(mech, "Authentication Mechanism");
         Bound(mech, SelectingItemsControl.SelectedIndexProperty, nameof(_vm.MechanismIndex), BindingMode.TwoWay);
-        f.Add("Authentication Mechanism", Bound(mech, IsEnabledProperty, nameof(_vm.UsesAuth)));
+        f.Add("Authentication mechanism", Bound(mech, IsEnabledProperty, nameof(_vm.UsesAuth)));
         f.Full(Check("Validate Server Certificate", nameof(_vm.ValidateCertificate)));
         f.Full(Bound(Check("Allow password authentication over an unencrypted connection (isolated lab diagnostics only)", nameof(_vm.AllowPlaintextAuth)), IsEnabledProperty, nameof(_vm.UsesAuth)));
         f.Full(Form.Hint("TLS validates the certificate against, and sends SNI for, the name entered in SMTP Server. Connecting by IP address usually fails the certificate name check — the result explains it. "
@@ -224,8 +224,8 @@ internal sealed class SmtpTesterWindow : Window
     private Control MessageForm()
     {
         var f = new Form();
-        f.Add("Envelope Sender", Text(nameof(_vm.EnvelopeSender), "Envelope Sender", "default: the From address"));
-        f.Add("Envelope Recipients", Text(nameof(_vm.EnvelopeRecipients), "Envelope Recipients", "default: To + Cc + Bcc (separate with , or ;)"));
+        f.Add("Envelope sender", Text(nameof(_vm.EnvelopeSender), "Envelope Sender", "default: the From address"));
+        f.Add("Envelope recipients", Text(nameof(_vm.EnvelopeRecipients), "Envelope Recipients", "default: To + Cc + Bcc (separate with , or ;)"));
         f.Full(Bound(new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "hint" } }, TextBlock.TextProperty, nameof(_vm.EnvelopePreview)));
         f.Add("From", Text(nameof(_vm.From), "From", "Name <sender@example.com>"));
         f.Add("To", Text(nameof(_vm.To), "To", "one or more addresses"));
@@ -234,8 +234,8 @@ internal sealed class SmtpTesterWindow : Window
         f.Add("Subject", Text(nameof(_vm.Subject), "Subject"));
         var body = Text(nameof(_vm.Body), "Message Body", "", multiline: true, height: 170);
         body.FontFamily = Mono;
-        f.Add("Message Body", body);
-        f.Add("Body Format", Combo(SmtpTesterViewModel.BodyFormatNames, nameof(_vm.BodyFormatIndex), "Body Format"));
+        f.Add("Message body", body);
+        f.Add("Body format", Combo(SmtpTesterViewModel.BodyFormatNames, nameof(_vm.BodyFormatIndex), "Body Format"));
 
         var list = new ListBox { ItemsSource = _vm.Attachments, Height = 90 };
         AutomationProperties.SetName(list, "Attachments");
@@ -289,9 +289,9 @@ internal sealed class SmtpTesterWindow : Window
         var row = new WrapPanel { Margin = new Thickness(0, 8, 12, 10) };
         foreach (var b in new Control[]
                  {
-                     Act("Test Connection", _vm.TestConnectionAsync, "DNS, TCP, greeting/EHLO, TLS and authentication. Sends no MAIL FROM, RCPT TO or message."),
-                     Act("Test Recipient Acceptance", _vm.TestRecipientsAsync, "MAIL FROM and RCPT TO for each recipient, then RSET. Never sends DATA."),
-                     Act("Send Test Email", _vm.SendAsync, "Submits the message after a confirmation showing the server and recipients.", accent: true),
+                     Act("Test connection", _vm.TestConnectionAsync, "DNS, TCP, greeting/EHLO, TLS and authentication. Sends no MAIL FROM, RCPT TO or message."),
+                     Act("Test recipient acceptance", _vm.TestRecipientsAsync, "MAIL FROM and RCPT TO for each recipient, then RSET. Never sends DATA."),
+                     Act("Send test email", _vm.SendAsync, "Submits the message after a confirmation showing the server and recipients.", accent: true),
                      cancel,
                  })
         {

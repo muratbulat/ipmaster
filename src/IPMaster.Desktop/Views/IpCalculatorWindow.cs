@@ -739,8 +739,8 @@ internal sealed class IpCalculatorWindow : Window
         ToolTip.SetTip(p2p, "Off: two hosts get a /30 (network + broadcast reserved). On: a /31 with both addresses usable, for router links only.");
 
         var f = new Form();
-        f.Add("Parent Network", Form.WithButton(parent, use));
-        f.Add("Split By", Ui.Row(byPrefix, prefix));
+        f.Add("Parent network", Form.WithButton(parent, use));
+        f.Add("Split by", Ui.Row(byPrefix, prefix));
         f.Add("", Ui.Row(byHosts, hosts));
         f.Add("", p2p);
         f.Full(Error(nameof(_vm.SplitError)));
@@ -881,8 +881,8 @@ internal sealed class IpCalculatorWindow : Window
         compare.Full(Outcome(nameof(_vm.CompareResult), nameof(_vm.CompareError), () => _vm.CompareError));
 
         var range = new Form();
-        range.Add("Start Address", Field(nameof(_vm.RangeStart), "Range start", "192.168.1.10"));
-        range.Add("End Address", Field(nameof(_vm.RangeEnd), "Range end (inclusive)", "192.168.1.200"));
+        range.Add("Start address", Field(nameof(_vm.RangeStart), "Range start", "192.168.1.10"));
+        range.Add("End address", Field(nameof(_vm.RangeEnd), "Range end (inclusive)", "192.168.1.200"));
         range.Full(Outcome(nameof(_vm.RangeResult), nameof(_vm.RangeError), () => _vm.RangeError));
         var list = Bound(new TextBox { IsReadOnly = true, AcceptsReturn = true, FontFamily = Mono, MaxHeight = 220, TextWrapping = TextWrapping.NoWrap }, TextBox.TextProperty, nameof(_vm.RangeCidrs));
         AutomationProperties.SetName(list, "CIDR blocks");

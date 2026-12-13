@@ -303,9 +303,9 @@ internal sealed class DeviceDiscoveryWindow : Window
         }, accent: true);
         serverStop.IsEnabled = false;
         var dhcpForm = new Form();
-        dhcpForm.Add("Server / Mask", Ui.Row(server, mask));
+        dhcpForm.Add("Server / mask", Ui.Row(server, mask));
         dhcpForm.Add("Pool", Ui.Row(poolStart, poolEnd));
-        dhcpForm.Add("Lease / Gateway", Ui.Row(lease, gateway));
+        dhcpForm.Add("Lease / gateway", Ui.Row(lease, gateway));
         dhcpForm.Add("DNS", dns);
         dhcpForm.Add("Reservations", reservations);
         dhcpForm.Full(addServerAddress);

@@ -56,18 +56,18 @@ internal sealed class LdapTesterWindow : Window
         ToolTip.SetTip(quick, "Builds an equality filter; * ( ) \\ and NUL in the value are escaped (RFC 4515), so they match literally.");
 
         var f = new Form();
-        f.Add("Server / Port", Ui.Row(server, port));
-        f.Add("Security / Timeout (s)", Ui.Row(security, timeout));
+        f.Add("Server / port", Ui.Row(server, port));
+        f.Add("Security / timeout (s)", Ui.Row(security, timeout));
         f.Add("Bind", bind);
-        f.Add("User / Password", Ui.Row(user, password));
+        f.Add("User / password", Ui.Row(user, password));
         f.Full(allowPlain);
-        f.Add("Certificate Exception", pin);
+        f.Add("Certificate exception", pin);
         var sf = new Form();
-        sf.Add("Base DN / Scope", Ui.Row(baseDn, scope));
+        sf.Add("Base DN / scope", Ui.Row(baseDn, scope));
         sf.Add("Filter", filter);
-        sf.Add("Value Search", Ui.Row(quickAttr, quickValue, quick));
+        sf.Add("Value search", Ui.Row(quickAttr, quickValue, quick));
         sf.Add("Attributes", attributes);
-        sf.Add("Page Size / Max Entries", Ui.Row(pageSize, maxEntries));
+        sf.Add("Page size / max entries", Ui.Row(pageSize, maxEntries));
         f.Full(Form.Hint("Read-only: binds and searches only, nothing in the directory is changed. Referrals are not followed. Server certificates are validated (trust chain and name); "
                          + "the only exception is the exact certificate entered above. Secret attributes (passwords, LAPS, BitLocker keys) are never shown."));
         var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
