@@ -67,7 +67,7 @@ internal sealed class BulkDnsAuditView : UserControl, IDisposable
 
         problemsOnly.IsCheckedChanged += (_, _) => Show();
 
-        var run = Ui.Button("Start Audit", async () =>
+        var run = Ui.Button("Start audit", async () =>
         {
             var inputs = DnsAudit.ParseInput(entries.Text ?? "");
             var serverList = new List<IPEndPoint>();
@@ -122,7 +122,7 @@ internal sealed class BulkDnsAuditView : UserControl, IDisposable
             run.IsEnabled = !runner.IsBusy;
             cancel.IsEnabled = runner.IsBusy;
         };
-        var import = Ui.Button("Import File…", async () =>
+        var import = Ui.Button("Import file…", async () =>
         {
             var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Import names and addresses", AllowMultiple = false });
             if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;

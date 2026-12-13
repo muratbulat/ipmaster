@@ -119,7 +119,7 @@ internal sealed class NtpCheckerWindow : Window
             check.IsEnabled = !runner.IsBusy;
             cancel.IsEnabled = runner.IsBusy;
         };
-        var actions = Ui.Row(check, cancel, ToolKit.CopyButton(this, () => report.Text ?? "", "Copy Report"), ToolKit.ExportButton(this, () => report.Text ?? "", "ntp-report.txt", "Export Report…"));
+        var actions = Ui.Row(check, cancel, ToolKit.CopyButton(this, () => report.Text ?? "", "Copy report"), ToolKit.ExportButton(this, () => report.Text ?? "", "ntp-report.txt", "Export report…"));
         Content = ToolKit.Layout(f.Grid, actions, main, status);
         Closed += (_, _) => runner.Dispose();
     }

@@ -74,7 +74,7 @@ internal sealed class SyslogReceiverWindow : Window
         var minSeverity = ToolKit.Combo("Minimum severity", SyslogMessage.SeverityNames.Select((n, i) => $"{i} {n}"), 7, 170);
         var hostFilter = ToolKit.Text("Source or host contains", "source / host", 170);
         var textFilter = ToolKit.Text("Message contains", "text", 220);
-        var pause = new Avalonia.Controls.Primitives.ToggleButton { Content = "Pause View" };
+        var pause = new Avalonia.Controls.Primitives.ToggleButton { Content = "Pause view" };
         ToolTip.SetTip(pause, "Freezes the list; messages are still received and kept.");
 
         var f = new Form();

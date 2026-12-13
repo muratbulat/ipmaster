@@ -131,14 +131,14 @@ internal sealed class DeviceDiscoveryWindow : Window
         var listenCapture = new CheckBox { Content = "ARP, IPv4 and IPv6 traffic (Npcap)", IsChecked = _capture.Capability.Available, IsEnabled = _capture.Capability.Available };
         Button? passiveStart = null;
         Button? passiveStop = null;
-        passiveStop = Ui.Button("Stop Listening", async () =>
+        passiveStop = Ui.Button("Stop listening", async () =>
         {
             await StopPassiveAsync();
             status.Text = "Listening stopped; the port and the capture are released.";
             passiveStart!.IsEnabled = true;
             passiveStop!.IsEnabled = false;
         });
-        passiveStart = Ui.Button("Start Listening", () =>
+        passiveStart = Ui.Button("Start listening", () =>
         {
             error.Text = "";
             if (Adapter() is not { } a) return Task.CompletedTask;
@@ -207,7 +207,7 @@ internal sealed class DeviceDiscoveryWindow : Window
         };
         var listenSeconds = ToolKit.Number(2, 1, 30, "Wait for replies (s)", 90);
         var runner = new ToolRunner(status);
-        var probe = Ui.Button("Send ARP Probes", async () =>
+        var probe = Ui.Button("Send ARP probes", async () =>
         {
             error.Text = "";
             if (Adapter() is not { } a) return;
@@ -260,7 +260,7 @@ internal sealed class DeviceDiscoveryWindow : Window
         var leases = new TextBlock { TextWrapping = TextWrapping.Wrap };
         Button? serverStart = null;
         Button? serverStop = null;
-        serverStop = Ui.Button("Stop Server", async () =>
+        serverStop = Ui.Button("Stop server", async () =>
         {
             var problems = await StopServerAsync();
             error.Text = problems ?? "";
@@ -268,7 +268,7 @@ internal sealed class DeviceDiscoveryWindow : Window
             serverStart!.IsEnabled = true;
             serverStop!.IsEnabled = false;
         });
-        serverStart = Ui.Button("Start DHCP Server…", async () =>
+        serverStart = Ui.Button("Start DHCP server…", async () =>
         {
             error.Text = "";
             if (Adapter() is not { } a) return;
@@ -337,8 +337,8 @@ internal sealed class DeviceDiscoveryWindow : Window
         var deviceActions = Ui.Row(
             Ui.Button("Copy IP", () => Ui.CopyAsync(this, SelectedIp())),
             Ui.Button("Copy MAC", () => Ui.CopyAsync(this, Selected()?.Mac ?? "")),
-            Ui.Button("Add Laptop Address…", async () => error.Text = await AddLaptopAddressAsync(Adapter(), SelectedIp()) ?? ""),
-            Ui.Button("Add to Range List", () =>
+            Ui.Button("Add laptop address…", async () => error.Text = await AddLaptopAddressAsync(Adapter(), SelectedIp()) ?? ""),
+            Ui.Button("Add to range list", () =>
             {
                 if (SelectedIp() is { Length: > 0 } ip)
                 {
@@ -372,9 +372,9 @@ internal sealed class DeviceDiscoveryWindow : Window
 
         eventFilter.TextChanged += (_, _) => ShowEvents();
         var eventActions = Ui.Row(eventFilter,
-            ToolKit.CopyButton(this, () => eventsBox.Text ?? "", "Copy Events"),
-            ToolKit.ExportButton(this, () => string.Join('\n', _events), "device-discovery-events.txt", "Export Events…"),
-            ToolKit.ExportButton(this, DevicesCsv, "discovered-devices.csv", "Export Devices…"),
+            ToolKit.CopyButton(this, () => eventsBox.Text ?? "", "Copy events"),
+            ToolKit.ExportButton(this, () => string.Join('\n', _events), "device-discovery-events.txt", "Export events…"),
+            ToolKit.ExportButton(this, DevicesCsv, "discovered-devices.csv", "Export devices…"),
             Ui.Button("Clear", () =>
             {
                 _book.Clear();

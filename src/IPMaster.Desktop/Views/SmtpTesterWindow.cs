@@ -146,7 +146,7 @@ internal sealed class SmtpTesterWindow : Window
                 var name = _vm.SelectedProfile ?? await Dialogs.PromptAsync(this, "Save Profile", "Profile name:", _vm.Server.Trim());
                 if (!string.IsNullOrWhiteSpace(name)) await _vm.SaveProfileAsync(name);
             }),
-            Ui.Button("Save As…", async () =>
+            Ui.Button("Save as…", async () =>
             {
                 if (await Dialogs.PromptAsync(this, "Save Profile As", "Profile name:", _vm.SelectedProfile ?? _vm.Server.Trim()) is { } name) await _vm.SaveProfileAsync(name);
             }),
@@ -258,7 +258,7 @@ internal sealed class SmtpTesterWindow : Window
         att.Children.Add(buttons);
         att.Children.Add(list);
         f.Add("Attachments", att);
-        var gen = Ui.Button("Generate Test Message", () =>
+        var gen = Ui.Button("Generate test message", () =>
         {
             _vm.GenerateTestMessage();
             return Task.CompletedTask;
@@ -334,9 +334,9 @@ internal sealed class SmtpTesterWindow : Window
         Bound(_logBox, TextBox.TextProperty, nameof(_vm.LogText));
         var logHeader = new DockPanel { Margin = new Thickness(0, 8, 0, 4) };
         var logButtons = Ui.Row(
-            Ui.Button("Copy Log", () => Ui.CopyAsync(this, _vm.ExportLog())),
-            Ui.Button("Save Log…", SaveLogAsync),
-            Ui.Button("Clear Log", () =>
+            Ui.Button("Copy log", () => Ui.CopyAsync(this, _vm.ExportLog())),
+            Ui.Button("Save log…", SaveLogAsync),
+            Ui.Button("Clear log", () =>
             {
                 _vm.ClearLog();
                 return Task.CompletedTask;

@@ -106,7 +106,7 @@ internal sealed class MonitoringTabs : IDisposable
     public TabItem RouteTab()
     {
         Button? trace = null;
-        trace = Ui.Button("Trace Route", async () =>
+        trace = Ui.Button("Trace route", async () =>
         {
             trace!.IsEnabled = false;
             _routeStatus.Text = "Tracing…";
@@ -259,11 +259,11 @@ internal static class ContinuousDialogs
             w.Close();
             return Task.CompletedTask;
         }, accent: true);
-        var emailSettings = Ui.Button("E-mail Settings…", async () =>
+        var emailSettings = Ui.Button("E-mail settings…", async () =>
         {
             if (await EmailAsync(w, vm, smtp) is { } x) smtp = x;
         });
-        var testNotification = Ui.Button("Test Notification", () =>
+        var testNotification = Ui.Button("Test notification", () =>
         {
             vm.TestNotification();
             return Task.CompletedTask;

@@ -116,7 +116,7 @@ internal sealed class TransferCalculatorWindow : Window
             return Task.CompletedTask;
         });
         ToolTip.SetTip(reset, "10 GB at 100 Mbps, 100 % efficiency");
-        var copy = ToolKit.CopyButton(this, vm.CopyText, "Copy Result");
+        var copy = ToolKit.CopyButton(this, vm.CopyText, "Copy result");
         ToolTip.SetTip(copy, "Copy the inputs and the result as text");
         var buttons = new DockPanel { LastChildFill = false, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
         DockPanel.SetDock(reset, Dock.Left);

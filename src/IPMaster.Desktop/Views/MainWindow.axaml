@@ -269,20 +269,20 @@
       <StackPanel Orientation="Horizontal" Spacing="10">
         <ToggleSwitch x:Name="BackgroundSwitch" AutomationProperties.Name="Background scan" OnContent="Background scan" OffContent="Background scan" IsChecked="{Binding BackgroundRunning, Mode=OneWay}" Click="OnBackgroundSwitch" />
         <TextBlock Text="{Binding BackgroundStatus}" Classes="status" TextWrapping="NoWrap" />
-        <Button Content="Show Scan Log" Click="OnScanLog" Padding="8,2" />
+        <Button Content="Show scan log" Click="OnScanLog" Padding="8,2" />
         <Button Content="Events…" Click="OnBackgroundEvents" Padding="8,2" />
-        <Button Content="File Output…" Click="OnFileOutput" Padding="8,2" />
+        <Button Content="File output…" Click="OnFileOutput" Padding="8,2" />
         <!-- live monitoring, kept apart from the background scan controls (D-100) -->
         <Border Width="1" Margin="4,2" Background="{DynamicResource IpmBorder}" />
         <TextBlock Text="{Binding MonitoringStatus}" Classes="status" TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite" />
         <TextBlock Text="{Binding MonitoringTally}" VerticalAlignment="Center" ToolTip.Tip="{Binding MonitoringTallyText}" AutomationProperties.Name="{Binding MonitoringTallyText}" />
-        <Button Content="Stop All" Command="{Binding StopAllMonitoringCommand}" Padding="8,2"
+        <Button Content="Stop all" Command="{Binding StopAllMonitoringCommand}" Padding="8,2"
                 AutomationProperties.Name="Stop all monitoring" ToolTip.Tip="Stop monitoring every device (history is kept; scans are not affected)" />
         <Button Content="Pause" Command="{Binding PauseAllMonitoringCommand}" IsVisible="{Binding IsMonitoringRunning}" Padding="8,2"
                 AutomationProperties.Name="Pause all monitoring" ToolTip.Tip="Send no pings until Resume; monitored devices and history are kept" />
         <Button Content="Resume" Command="{Binding ResumeAllMonitoringCommand}" IsVisible="{Binding IsMonitoringPaused}" Padding="8,2"
                 AutomationProperties.Name="Resume all monitoring" />
-        <Button Content="Resume Automatic" Command="{Binding ResumeAutomaticMonitoringCommand}" IsVisible="{Binding AutomaticMonitoringSuppressed}" Padding="8,2"
+        <Button Content="Resume automatic" Command="{Binding ResumeAutomaticMonitoringCommand}" IsVisible="{Binding AutomaticMonitoringSuppressed}" Padding="8,2"
                 AutomationProperties.Name="Resume automatic monitoring" ToolTip.Tip="Monitor All enrols online devices again" />
       </StackPanel>
     </Border>

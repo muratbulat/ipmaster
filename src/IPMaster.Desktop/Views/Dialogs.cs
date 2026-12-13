@@ -65,7 +65,7 @@ internal static partial class Dialogs
         var status = new TextBlock { Classes = { "hint", "error" }, Margin = new Thickness(0, 6, 0, 0) };
         var ok = new Button { Content = "OK", IsDefault = true, Classes = { "accent" } };
         var cancel = new Button { Content = "Cancel", IsCancel = true };
-        var load = new Button { Content = "Load from File…", IsVisible = allowLoadFile, HorizontalAlignment = HorizontalAlignment.Left };
+        var load = new Button { Content = "Load from file…", IsVisible = allowLoadFile, HorizontalAlignment = HorizontalAlignment.Left };
         ok.Click += (_, _) =>
         {
             var error = validate?.Invoke(box.Text ?? "");
@@ -223,17 +223,17 @@ internal static partial class Dialogs
             Toggle("Show unavailable addresses", nameof(AdapterPickerViewModel.ShowUnavailable), "List each address that gives no scan range, with the reason."),
             Toggle("Details", nameof(AdapterPickerViewModel.ShowDetails), "MAC, gateway, type evidence, speed and description of each adapter."));
         var selection = Ui.Row(
-            Ui.Button("Select All Shown", () =>
+            Ui.Button("Select all shown", () =>
             {
                 vm.SelectVisible();
                 return Task.CompletedTask;
             }),
-            Ui.Button("Clear Shown", () =>
+            Ui.Button("Clear shown", () =>
             {
                 vm.ClearVisible();
                 return Task.CompletedTask;
             }),
-            Ui.Button("Clear All", () =>
+            Ui.Button("Clear all", () =>
             {
                 vm.ClearAll();
                 return Task.CompletedTask;
@@ -251,7 +251,7 @@ internal static partial class Dialogs
         var append = new RadioButton { Content = "Add to the current ranges", GroupName = "rangeMode" };
         ToolTip.SetTip(replace, "The main window's range list becomes the selected ranges.");
         ToolTip.SetTip(append, "The selected ranges are added after the ranges already in the main window.");
-        var use = new Button { Content = "Use Selected Ranges", Classes = { "accent" }, IsDefault = true };
+        var use = new Button { Content = "Use selected ranges", Classes = { "accent" }, IsDefault = true };
         ToolTip.SetTip(use, "Puts the ranges in the main window. Nothing is scanned until you start a scan.");
         use.Bind(Avalonia.Input.InputElement.IsEnabledProperty, new ReflectionBinding(nameof(AdapterPickerViewModel.CanSubmit)) { Source = vm });
         use.Click += async (_, _) =>
@@ -390,8 +390,8 @@ internal static partial class Dialogs
         var list = new ListBox { ItemsSource = items, SelectionMode = SelectionMode.Single };
         list.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<ViewModels.CheckItem>((item, _) =>
             new CheckBox { [!ContentControl.ContentProperty] = new Avalonia.Data.ReflectionBinding("Name"), [!CheckBox.IsCheckedProperty] = new Avalonia.Data.ReflectionBinding("IsChecked") { Mode = Avalonia.Data.BindingMode.TwoWay }, IsEnabled = item?.Id != "ip" });
-        var up = new Button { Content = "▲ Up" };
-        var down = new Button { Content = "▼ Down" };
+        var up = new Button { Content = "▲ up" };
+        var down = new Button { Content = "▼ down" };
         up.Click += (_, _) =>
         {
             var i = list.SelectedIndex;

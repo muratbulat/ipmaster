@@ -246,7 +246,7 @@ internal sealed class IperfWindow : Window
         _serverPanel = new StackPanel { Spacing = Styling.Theme.SectionGap, IsVisible = false, Children = { sf.Grid } };
         _client.IsCheckedChanged += (_, _) => ModeChanged();
 
-        _start = Ui.Button("Start Test", StartAsync, accent: true);
+        _start = Ui.Button("Start test", StartAsync, accent: true);
         _stop = Ui.Button("Stop", () =>
         {
             StopProcess(user: true);
@@ -294,7 +294,7 @@ internal sealed class IperfWindow : Window
         Col("Throughput", nameof(ServerTest.Throughput), new DataGridLength(120));
         Col("Transferred", nameof(ServerTest.Transferred), new DataGridLength(110));
 
-        var copy = ToolKit.CopyButton(this, () => _runEngine is null ? "" : Iperf.Summary(Info(), _run), "Copy Summary");
+        var copy = ToolKit.CopyButton(this, () => _runEngine is null ? "" : Iperf.Summary(Info(), _run), "Copy summary");
         var json = Ui.Button("Export JSON…", () => _runEngine is null ? Task.CompletedTask : ToolKit.SaveTextAsync(this, Iperf.Json(Info(), _run, _raw), $"iperf-{_startedAt:yyyyMMdd-HHmmss}.json"));
         var csv = Ui.Button("Export CSV…", () => _runEngine is null ? Task.CompletedTask : ToolKit.SaveTextAsync(this, Iperf.IntervalsCsv(_run), $"iperf-{_startedAt:yyyyMMdd-HHmmss}.csv"));
         var details = Ui.Button("Details…", ShowDetailsAsync);

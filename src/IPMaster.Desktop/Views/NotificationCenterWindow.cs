@@ -115,9 +115,9 @@ internal sealed class NotificationCenterWindow : Window
         MinHeight = 440;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        _sendTest = Ui.Button("Send Test", SendTestAsync, accent: true);
+        _sendTest = Ui.Button("Send test", SendTestAsync, accent: true);
         ToolTip.SetTip(_sendTest, "Sends one test message to the selected profile now. Rules and quiet hours do not apply. The result is recorded in the history.");
-        _retry = Ui.Button("Retry Failed", RetryFailedAsync);
+        _retry = Ui.Button("Retry failed", RetryFailedAsync);
         ToolTip.SetTip(_retry, "Sends the selected failed entries again to their profiles (same redacted text).");
         _toggleProfile = Ui.Button("Enable/Disable", () => ToggleProfileAsync());
         _toggleRule = Ui.Button("Enable/Disable", () => ToggleRuleAsync());
@@ -858,7 +858,7 @@ internal sealed class NotificationCenterWindow : Window
         f.Full(Form.Info("Events for matching targets are suppressed during a maintenance window and recorded as suppressed."));
         _maintenance.Height = 140;
         f.Full(_maintenance);
-        f.Full(Ui.Row(Ui.Button("Add Window…", AddMaintenanceAsync), Ui.Button("Delete Window", () =>
+        f.Full(Ui.Row(Ui.Button("Add window…", AddMaintenanceAsync), Ui.Button("Delete window", () =>
         {
             var gone = _maintenance.SelectedItems.OfType<MaintenanceRow>().Select(r => r.Window).ToHashSet();
             _maintenanceEdit = [.. _maintenanceEdit.Where(m => !gone.Contains(m))];

@@ -1011,7 +1011,7 @@ public class ExternalToolsWindowTests
                 Assert.Contains("Install…", buttons);
                 Assert.Contains("Browse…", buttons);
                 Assert.Contains("Open Official Website", buttons);
-                Assert.Contains("Install Missing…", buttons);
+                Assert.Contains("Install missing…", buttons);
                 w.Width = w.MinWidth;
                 w.Height = w.MinHeight;
                 UiDesignSystemTests.Dispatch();

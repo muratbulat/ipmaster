@@ -126,7 +126,7 @@ internal static class Browsers
         Grid.SetColumn(props, 1);
         split.Children.Add(classes);
         split.Children.Add(props);
-        w.Content = Ui.Layout(Ui.Row(new TextBlock { Text = "Namespace", VerticalAlignment = VerticalAlignment.Center }, nsBox, find, Ui.Button("Find Class or Property", LoadClasses)),
+        w.Content = Ui.Layout(Ui.Row(new TextBlock { Text = "Namespace", VerticalAlignment = VerticalAlignment.Center }, nsBox, find, Ui.Button("Find class or property", LoadClasses)),
             split,
             new StackPanel
             {

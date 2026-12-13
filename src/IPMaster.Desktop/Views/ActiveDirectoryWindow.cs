@@ -73,7 +73,7 @@ internal static class ActiveDirectoryWindow
             }
         }, accent: true);
         IReadOnlyList<string>? result = null;
-        var add = Ui.Button("Add to Ranges", () =>
+        var add = Ui.Button("Add to ranges", () =>
         {
             var chosen = grid.SelectedItems.Count > 0 ? grid.SelectedItems.OfType<AdComputer>().ToList() : found.ToList();
             result = chosen.Select(c => c.Target).Where(t => t.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

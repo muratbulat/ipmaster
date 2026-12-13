@@ -192,7 +192,7 @@ internal sealed class DiscoveryWindow : Window
             }
         }
 
-        scan = Ui.Button("Scan Devices", ScanAsync, accent: true);
+        scan = Ui.Button("Scan devices", ScanAsync, accent: true);
         var open = Ui.Button("Open", () =>
         {
             if (grid.SelectedItem is Row r && r.Url.Length > 0) status.Text = Shell.OpenDeviceUrl(r.Url).Message;
@@ -450,7 +450,7 @@ internal sealed class WolManagerWindow : Window
                 await Persist();
             }),
             Ui.Button("Wake", () => Wake(grid.SelectedItems.OfType<WolTarget>().ToList()), accent: true),
-            Ui.Button("Wake All", () => Wake(_items.ToList())),
+            Ui.Button("Wake all", () => Wake(_items.ToList())),
             Ui.Button("Settings…", async () =>
             {
                 if (await SettingsAsync() is { } s)
@@ -589,7 +589,7 @@ internal static class ManagementDialogs
         var message = new TextBox { Text = "This computer will be restarted for maintenance.", AcceptsReturn = true, Height = 60 };
         var results = new TextBlock { TextWrapping = TextWrapping.Wrap };
         Button? go = null;
-        go = Ui.Button("Shut Down…", async () =>
+        go = Ui.Button("Shut down…", async () =>
         {
             var verb = reboot.IsChecked == true ? "RESTART" : "SHUT DOWN";
             if (!await Dialogs.MessageAsync(w, "Confirm", $"{verb} these {hosts.Count} device(s){(force.IsChecked == true ? " and force applications to close" : "")}?\n\n{string.Join("\n", hosts.Take(30))}{(hosts.Count > 30 ? "\n…" : "")}", confirm: true)) return;

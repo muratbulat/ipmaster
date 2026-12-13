@@ -271,12 +271,12 @@ public partial class MainWindow
         foreach (var b in boxes) list.Children.Add(b);
         var ok = false;
         var buttons = Ui.Row(
-            Ui.Button("Mark All", () =>
+            Ui.Button("Mark all", () =>
             {
                 foreach (var b in boxes) b.IsChecked = true;
                 return Task.CompletedTask;
             }),
-            Ui.Button("Mark None", () =>
+            Ui.Button("Mark none", () =>
             {
                 foreach (var b in boxes) b.IsChecked = false;
                 return Task.CompletedTask;

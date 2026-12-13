@@ -49,7 +49,7 @@ internal sealed class SnmpQueriesView : UserControl
             status.Text = vm is null ? "Not available: no configuration is loaded." : $"{items.Count} SNMP quer{(items.Count == 1 ? "y" : "ies")}, {items.Count(q => q.Enabled)} enabled.";
         }
 
-        var manage = Ui.Button("Manage SNMP Queries…", () =>
+        var manage = Ui.Button("Manage SNMP queries…", () =>
         {
             if (vm is not null && TopLevel.GetTopLevel(this) is Window owner) new QueryManagerWindow(vm, QueryKind.Snmp).Show(owner);
             return Task.CompletedTask;
@@ -97,8 +97,8 @@ internal sealed class HostRangeView : UserControl, IDisposable
         var answer = new SelectableTextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         IReadOnlyList<IPAddress> addrs = [];
         string name = "";
-        var useAddress = Ui.Button("Use Address", () => Use(false));
-        var useRange = Ui.Button("Use Class C Range", () => Use(true));
+        var useAddress = Ui.Button("Use address", () => Use(false));
+        var useRange = Ui.Button("Use class C range", () => Use(true));
         void Buttons() => (useAddress.IsEnabled, useRange.IsEnabled) = (addrs.Count > 0 && !_runner.IsBusy, addrs.Count > 0 && addrs[0].AddressFamily == AddressFamily.InterNetwork && !_runner.IsBusy);
 
         Task Use(bool range)
@@ -173,7 +173,7 @@ internal sealed class ExternalIpView : UserControl, IDisposable
         _runner = new ToolRunner(status);
         var text = new SelectableTextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, Text = "Look Up asks " + ExternalIp.TraceUrl.Host + " for this network's public addresses." };
         var addresses = new List<string>();
-        var use = Ui.Button("Use as Target", () =>
+        var use = Ui.Button("Use as target", () =>
         {
             if (addresses.FirstOrDefault() is { } ip)
             {
@@ -185,7 +185,7 @@ internal sealed class ExternalIpView : UserControl, IDisposable
         });
         var copy = ToolKit.CopyButton(this, () => string.Join(Environment.NewLine, addresses));
         use.IsEnabled = copy.IsEnabled = false;
-        var lookUp = Ui.Button("Look Up", () => _runner.RunAsync("Asking " + ExternalIp.TraceUrl.Host, async ct =>
+        var lookUp = Ui.Button("Look up", () => _runner.RunAsync("Asking " + ExternalIp.TraceUrl.Host, async ct =>
         {
             var lines = new List<string>();
             var found = new List<string>();

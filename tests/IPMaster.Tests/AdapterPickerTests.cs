@@ -286,7 +286,7 @@ public class AdapterPickerActionTests
         {
             UiDesignSystemTests.Dispatch();
             if (append) Find<RadioButton>(picker, r => r.Content as string == "Add to the current ranges").IsChecked = true;
-            Find<Button>(picker, b => b.Content as string == "Use Selected Ranges").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Find<Button>(picker, b => b.Content as string == "Use selected ranges").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             await Task.Delay(50, TestContext.Current.CancellationToken);
             UiDesignSystemTests.Dispatch();
             Assert.Equal(append, appended);

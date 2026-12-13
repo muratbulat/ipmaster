@@ -70,9 +70,9 @@ internal sealed class ExternalToolsWindow : Window
         AutomationProperties.SetName(_grid, "External tools");
         _grid.SelectionChanged += (_, _) => ShowDetails(_grid.SelectedItem as ExternalToolRow);
 
-        var checkAll = Action(Ui.Button("Check All", CheckAllAsync));
+        var checkAll = Action(Ui.Button("Check all", CheckAllAsync));
         ToolTip.SetTip(checkAll, "Checks every tool again: saved path, known folders, PATH, then WinGet. Only version checks run.");
-        var installMissing = Action(Ui.Button("Install Missing…", InstallMissingAsync, accent: true));
+        var installMissing = Action(Ui.Button("Install missing…", InstallMissingAsync, accent: true));
         ToolTip.SetTip(installMissing, "Shows what would be installed, skipped or left to you, then asks before anything is installed.");
         _cancel = Ui.Button("Cancel", () =>
         {
@@ -213,14 +213,14 @@ internal sealed class ExternalToolsWindow : Window
             buttons.Add(browse);
             if (s.Status == ExternalToolStatus.NotConfigured && s.Path.Length > 0 && s.Source != "Saved path" && s.Source != "WinGet")
             {
-                var use = Ui.Button("Use This Path", () => RunAsync("Checking " + s.Path, ct => _vm.UsePathAsync(row, s.Path, ct)), accent: true);
+                var use = Ui.Button("Use this path", () => RunAsync("Checking " + s.Path, ct => _vm.UsePathAsync(row, s.Path, ct)), accent: true);
                 ToolTip.SetTip(use, "Saves " + s.Path + " so the feature uses it now. PATH is not changed.");
                 buttons.Add(use);
             }
 
             if (_vm.HasSavedPath(row))
             {
-                var clear = Ui.Button("Clear Path", () => RunAsync("Clearing the saved path", ct => _vm.ClearPathAsync(row, ct)));
+                var clear = Ui.Button("Clear path", () => RunAsync("Clearing the saved path", ct => _vm.ClearPathAsync(row, ct)));
                 ToolTip.SetTip(clear, "Forgets the saved path; the feature searches PATH (and known folders) again.");
                 buttons.Add(clear);
             }
@@ -246,7 +246,7 @@ internal sealed class ExternalToolsWindow : Window
 
         if (_vm.IsManaged(row))
         {
-            var remove = Ui.Button("Remove IPMaster Copy", () => RunAsync("Removing " + spec.Name, ct => _vm.RemoveManagedAsync(row, ct)));
+            var remove = Ui.Button("Remove IPMaster copy", () => RunAsync("Removing " + spec.Name, ct => _vm.RemoveManagedAsync(row, ct)));
             ToolTip.SetTip(remove, "Deletes only the files IPMaster downloaded for this tool (checked by their SHA-256) and clears the saved path.");
             buttons.Add(remove);
         }

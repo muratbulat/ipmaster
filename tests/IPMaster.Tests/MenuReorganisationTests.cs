@@ -287,7 +287,7 @@ public class UnifiedToolWindowTests
             UiDesignSystemTests.Dispatch();
             var grid = w.GetVisualDescendants().OfType<DataGrid>().Single(g => Avalonia.Automation.AutomationProperties.GetName(g) == "SNMP queries");
             Assert.Contains(grid.ItemsSource!.Cast<object>(), r => r.ToString()!.Contains("Uptime test", StringComparison.Ordinal));
-            w.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Manage SNMP Queries…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            w.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Manage SNMP queries…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             UiDesignSystemTests.Dispatch();
             var manager = Assert.IsType<QueryManagerWindow>(Assert.Single(w.OwnedWindows));
             Assert.Equal(QueryKind.Snmp, manager.Kind);

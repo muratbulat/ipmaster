@@ -48,7 +48,7 @@ internal sealed class LdapTesterWindow : Window
         var maxEntries = ToolKit.Number(1000, 1, LdapTester.MaxEntriesLimit, "Maximum entries");
         var quickAttr = ToolKit.Text("Value search attribute", "attribute", 160, "cn");
         var quickValue = ToolKit.Text("Value search text", "literal value (special characters are escaped)", 280);
-        var quick = Ui.Button("Use as Filter", () =>
+        var quick = Ui.Button("Use as filter", () =>
         {
             filter.Text = $"({(quickAttr.Text ?? "cn").Trim()}={ActiveDirectoryFilters.Escape(quickValue.Text ?? "")})";
             return Task.CompletedTask;
@@ -143,7 +143,7 @@ internal sealed class LdapTesterWindow : Window
             if (result is not null) Show(result);
         }
 
-        var test = Ui.Button("Test Bind", () => Run("Binding", LdapTester.BindTestAsync));
+        var test = Ui.Button("Test bind", () => Run("Binding", LdapTester.BindTestAsync));
         var rootDse = Ui.Button("Read RootDSE", async () =>
         {
             await Run("Reading RootDSE", LdapTester.RootDseAsync);
@@ -195,8 +195,8 @@ internal sealed class LdapTesterWindow : Window
 
             await ToolKit.SaveTextAsync(this, w.ToString(), "ldap-results.csv");
         });
-        var actions = Ui.Row(test, rootDse, search, cancel, ToolKit.CopyButton(this, () => last is null ? "" : LdapTester.Report(last), "Copy Report"),
-            ToolKit.ExportButton(this, () => last is null ? "" : LdapTester.Report(last), "ldap-report.txt", "Export Report…"), exportCsv);
+        var actions = Ui.Row(test, rootDse, search, cancel, ToolKit.CopyButton(this, () => last is null ? "" : LdapTester.Report(last), "Copy report"),
+            ToolKit.ExportButton(this, () => last is null ? "" : LdapTester.Report(last), "ldap-report.txt", "Export report…"), exportCsv);
         Content = ToolKit.Layout(new TabControl { Classes = { "compact" }, Items = { new TabItem { Header = "Connection", Content = f.Grid }, new TabItem { Header = "Search", Content = sf.Grid } } }, actions, main, status);
         Closed += (_, _) => runner.Dispose();
     }

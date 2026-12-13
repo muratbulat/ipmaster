@@ -338,7 +338,7 @@ internal sealed class IpCalculatorWindow : Window
 
         Put(examples, 5, 1);
 
-        var export = new Button { Content = "_Export Results ▾" };
+        var export = new Button { Content = "_Export results ▾" };
         export.Flyout = new MenuFlyout
         {
             Items =
@@ -348,7 +348,7 @@ internal sealed class IpCalculatorWindow : Window
             },
         };
         Bound(export, IsEnabledProperty, nameof(_vm.HasResult));
-        var copy = Ui.Button("_Copy Summary", async () =>
+        var copy = Ui.Button("_Copy summary", async () =>
         {
             if (_vm.SummaryText() is { Length: > 0 } s)
             {
@@ -710,7 +710,7 @@ internal sealed class IpCalculatorWindow : Window
     {
         var parent = Text(nameof(_vm.SplitParent), "Parent network", "10.0.0.0/16 or 2001:db8::/48");
         parent.FontFamily = Mono;
-        var use = Ui.Button("Use Calculator Network", () =>
+        var use = Ui.Button("Use calculator network", () =>
         {
             _vm.UseCalculatorNetwork();
             return Task.CompletedTask;
@@ -775,7 +775,7 @@ internal sealed class IpCalculatorWindow : Window
         var pageText = Bound(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 0, 0, 0) }, TextBlock.TextProperty, nameof(_vm.PageText));
         AutomationProperties.SetLiveSetting(pageText, AutomationLiveSetting.Polite);
 
-        var export = new Button { Content = "Export Subnets ▾" };
+        var export = new Button { Content = "Export subnets ▾" };
         export.Flyout = new MenuFlyout
         {
             Items =
@@ -793,7 +793,7 @@ internal sealed class IpCalculatorWindow : Window
         };
         ToolTip.SetTip(export, "The complete set can be exported up to " + IpText.Grouped(SubnetSplit.MaxExportRows) + " subnets; larger splits page by page.");
         Bound(export, IsEnabledProperty, nameof(_vm.HasSplit));
-        var cancel = Ui.Button("Cancel Export", () =>
+        var cancel = Ui.Button("Cancel export", () =>
         {
             _vm.CancelExport();
             return Task.CompletedTask;

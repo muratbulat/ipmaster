@@ -89,7 +89,7 @@ internal sealed class WinGetManagerWindow : Window
         _unavailable = Ui.Banner("", Styling.Theme.Classes.Warning, visible: false);
         _refresh = Ui.Button("Refresh", RefreshAsync);
         ToolTip.SetTip(_refresh, "Reads the installed packages and updates again (winget list).");
-        _install = Ui.Button("Install New…", InstallNewAsync);
+        _install = Ui.Button("Install new…", InstallNewAsync);
         ToolTip.SetTip(_install, "Searches the WinGet catalog and installs packages (winget search, winget install).");
         _filters = FilterNames.Select((t, i) => new RadioButton { Content = t, GroupName = "wingetFilter", IsChecked = i == 0 }).ToArray();
         foreach (var f in _filters) f.IsCheckedChanged += (_, _) => ApplyFilter();
@@ -136,9 +136,9 @@ internal sealed class WinGetManagerWindow : Window
         });
         _grid.SelectionChanged += (_, _) => UpdateButtons();
 
-        _updateSelected = Ui.Button("Update Selected…", () => UpdateAsync(selectedOnly: true));
+        _updateSelected = Ui.Button("Update selected…", () => UpdateAsync(selectedOnly: true));
         ToolTip.SetTip(_updateSelected, "Updates the selected packages that have a confirmed update, one at a time.");
-        _updateAll = Ui.Button("Update All…", () => UpdateAsync(selectedOnly: false), accent: true);
+        _updateAll = Ui.Button("Update all…", () => UpdateAsync(selectedOnly: false), accent: true);
         ToolTip.SetTip(_updateAll, "Updates every package with a confirmed update. Pinned and unknown versions are excluded.");
         _cancel = Ui.Button("Cancel", () =>
         {

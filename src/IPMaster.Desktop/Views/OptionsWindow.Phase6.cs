@@ -46,7 +46,7 @@ public partial class OptionsWindow
         _shortcutSearch.TextChanged += (_, _) => FilterShortcuts();
         var buttons = Ui.Row(
             Ui.Button("Change…", EditShortcutAsync),
-            Ui.Button("Reset All to Defaults", () =>
+            Ui.Button("Reset all to defaults", () =>
             {
                 if (Vm is not null) Vm.Shortcuts = [];
                 LoadShortcuts();
@@ -149,7 +149,7 @@ public partial class OptionsWindow
                 w.Close();
                 return Task.CompletedTask;
             }, accent: true),
-            Ui.Button("No Shortcut", () =>
+            Ui.Button("No shortcut", () =>
             {
                 Show("");
                 return Task.CompletedTask;

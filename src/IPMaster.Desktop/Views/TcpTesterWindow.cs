@@ -179,7 +179,7 @@ internal sealed class TcpTesterWindow : Window
             return sb.ToString();
         }
 
-        var actions = Ui.Row(start, stop, clear, ToolKit.CopyButton(this, () => logBox.Text ?? "", "Copy Log"), ToolKit.ExportButton(this, Csv, "tcp-attempts.csv", "Export CSV…"));
+        var actions = Ui.Row(start, stop, clear, ToolKit.CopyButton(this, () => logBox.Text ?? "", "Copy log"), ToolKit.ExportButton(this, Csv, "tcp-attempts.csv", "Export CSV…"));
         Content = ToolKit.Layout(f.Grid, actions, tabs, status);
         Closed += (_, _) =>
         {

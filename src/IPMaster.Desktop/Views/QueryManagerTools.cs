@@ -137,7 +137,7 @@ internal sealed partial class QueryKindPanel
         var header = new DockPanel { Children = { icon, description } };
         DockPanel.SetDock(icon, Dock.Left);
 
-        var choose = Ui.Button("Choose Location…", async () =>
+        var choose = Ui.Button("Choose location…", async () =>
         {
             var files = await Owner.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
             {
@@ -148,7 +148,7 @@ internal sealed partial class QueryKindPanel
             await _vm.SaveQueriesAsync(_kind == QueryKind.Nmap ? queries with { Nmap = queries.Nmap with { ExecutablePath = p } } : queries with { PythonPath = p });
             await DetectAsync();
         });
-        var detected = Ui.Button("Use Detected", async () =>
+        var detected = Ui.Button("Use detected", async () =>
         {
             var queries = _vm.Settings.Queries;
             await _vm.SaveQueriesAsync(_kind == QueryKind.Nmap ? queries with { Nmap = queries.Nmap with { ExecutablePath = "" } } : queries with { PythonPath = "" });
@@ -195,7 +195,7 @@ internal sealed partial class QueryKindPanel
                 if (sel.Count == 0 || !await Dialogs.MessageAsync(Owner, "Delete", $"Delete {sel.Count} item(s)?", confirm: true)) return;
                 await SaveAsync(items => items.Where(i => !sel.Contains(i.Id)).ToList());
             }),
-            Ui.Button("Mark All/None", async () =>
+            Ui.Button("Mark all/none", async () =>
             {
                 // the visible (searched) items: enable all unless all are enabled already, then disable them
                 var visible = (_grid.ItemsSource as IEnumerable<Row> ?? []).Select(r => r.Query.Id).ToHashSet();

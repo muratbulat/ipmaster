@@ -91,7 +91,7 @@ internal sealed class TlsInspectorWindow : Window
             inspect.IsEnabled = !runner.IsBusy;
             cancel.IsEnabled = runner.IsBusy;
         };
-        var exportCert = Ui.Button("Export Certificate…", async () =>
+        var exportCert = Ui.Button("Export certificate…", async () =>
         {
             if (last is not { Presented.Count: > 0 } r)
             {
@@ -102,7 +102,7 @@ internal sealed class TlsInspectorWindow : Window
             await ToolKit.SaveTextAsync(this, string.Concat(r.Presented.Select(c => c.Pem + "\n")), "certificate-chain.pem");
         });
         ToolTip.SetTip(exportCert, "Saves the certificates the server presented (PEM).");
-        var actions = Ui.Row(inspect, cancel, ToolKit.CopyButton(this, () => report.Text ?? "", "Copy Report"), ToolKit.ExportButton(this, () => report.Text ?? "", "tls-report.txt", "Export Report…"), exportCert);
+        var actions = Ui.Row(inspect, cancel, ToolKit.CopyButton(this, () => report.Text ?? "", "Copy report"), ToolKit.ExportButton(this, () => report.Text ?? "", "tls-report.txt", "Export report…"), exportCert);
         var main = new DockPanel();
         DockPanel.SetDock(verdict, Dock.Top);
         verdict.Margin = new Thickness(0, 0, 0, 6);
