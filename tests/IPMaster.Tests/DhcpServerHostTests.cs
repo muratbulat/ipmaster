@@ -57,7 +57,8 @@ public class DhcpServerHostTests
         Assert.Equal(DhcpMessageType.Ack, ack.Type);
         var lease = Assert.Single(host.Leases);
         Assert.Equal((DhcpLeaseState.Bound, "XCC-7X06"), (lease.State, lease.HostName));
-        Assert.Contains(events, e => e.Kind == DhcpEventKind.Acknowledged);
+        // the server sends the ACK, then reports it: the client can hold the ACK before the event is queued
+        Assert.True(SpinWait.SpinUntil(() => events.Any(e => e.Kind == DhcpEventKind.Acknowledged), Wait), string.Join("; ", events.Select(e => e.Text)));
     }
 
     [Fact]
