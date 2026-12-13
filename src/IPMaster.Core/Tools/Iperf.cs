@@ -207,7 +207,7 @@ public static partial class Iperf
             if (o.Streams is < 1 or > MaxStreams) e.Add($"Streams: 1 to {MaxStreams}.");
             if (o.Direction == IperfDirection.Bidirectional && !engine.Bidirectional) e.Add($"Bidirectional: needs iperf3 3.7 or later ({engine.Name} {engine.VersionText}).");
             if (o.Direction == IperfDirection.Download && !engine.Reverse) e.Add($"Download: needs iperf2 2.1 or later ({engine.VersionText}).");
-            if (o.Protocol == IperfProtocol.Udp && o.UdpBitsPerStream is < 1_000 or > 1_000_000_000_000) e.Add("UDP rate: enter a target rate from 1 Kbps to 1 Tbps per stream.");
+            if (o.Protocol == IperfProtocol.Udp && o.UdpBitsPerStream is < 1_000 or > 1_000_000_000_000) e.Add("UDP rate: enter a target rate from 1 kbit/s to 1 Tbit/s per stream.");
             if (o.OmitSeconds is < 0 or > 600 || (o.OmitSeconds > 0 && engine.Kind != IperfEngineKind.Iperf3)) e.Add("Omit: 0 to 600 seconds, iperf3 only.");
             if (o.Congestion.Length > 0 && (!engine.CongestionControl || !CongestionPattern().IsMatch(o.Congestion))) e.Add("Congestion control: not supported here, or not a valid name.");
             if (o.ZeroCopy && !engine.ZeroCopy) e.Add("Zero-copy: not supported here.");
@@ -482,11 +482,11 @@ public static partial class Iperf
 
     // ---------------- units ----------------
 
-    /// <summary>bit/s with an automatic unit (SI, 1000-based): 87.6 Gbps.</summary>
+    /// <summary>bit/s with an automatic SI unit (1000-based, lowercase k): 87.6 Gbit/s (IPM-DATA-003).</summary>
     public static string Rate(double? bitsPerSecond)
     {
         if (bitsPerSecond is not { } v || !double.IsFinite(v)) return "N/A";
-        string[] units = ["bps", "Kbps", "Mbps", "Gbps", "Tbps", "Pbps"];
+        string[] units = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "Tbit/s", "Pbit/s"];
         var i = 0;
         while (Math.Abs(v) >= 1000 && i < units.Length - 1)
         {
@@ -502,7 +502,7 @@ public static partial class Iperf
     {
         if (bytes is not { } b) return "N/A";
         double v = b;
-        string[] units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
+        string[] units = ["B", "kB", "MB", "GB", "TB", "PB", "EB"];
         var i = 0;
         while (Math.Abs(v) >= 1000 && i < units.Length - 1)
         {

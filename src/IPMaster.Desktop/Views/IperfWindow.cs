@@ -48,7 +48,7 @@ internal sealed class IperfChart : Styling.ThemedControl
         {
             var y = plot.Bottom - (k / 4.0 * plot.Height);
             context.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
-            var t = Label(Iperf.Rate(max * k / 4).Replace("bps", "", StringComparison.Ordinal).Trim(), text);
+            var t = Label(Iperf.Rate(max * k / 4).Replace("bit/s", "", StringComparison.Ordinal).Trim(), text);
             context.DrawText(t, new Point(left - t.Width - 6, y - (t.Height / 2)));
         }
 

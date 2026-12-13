@@ -146,7 +146,7 @@ public class IperfParserTests
         Assert.Equal(95.5e9, run.Result(true)!.SenderBitsPerSecond);
         Assert.Equal(71.5, run.CpuLocal);
         Assert.False(run.HasDirection(false));
-        Assert.Equal("95.4 Gbps", Iperf.Rate(run.Average(true)));
+        Assert.Equal("95.4 Gbit/s", Iperf.Rate(run.Average(true)));
         Assert.Equal("119 GB", Iperf.Bytes(run.Transferred(true)));
     }
 
@@ -156,8 +156,8 @@ public class IperfParserTests
         var text = string.Join('\n', IperfFixtures.Start(64), IperfFixtures.Interval(IperfFixtures.Sum(0, 2.05e11, true)),
             IperfFixtures.End(IperfFixtures.EndSums(2.01e11, 2.0e11, 9_000_000_000_000_000, 0, true)));
         var run = Parse(text);
-        Assert.Equal("200 Gbps", Iperf.Rate(run.Average(true)));
-        Assert.Equal("205 Gbps", Iperf.Rate(run.Peak(true)));
+        Assert.Equal("200 Gbit/s", Iperf.Rate(run.Average(true)));
+        Assert.Equal("205 Gbit/s", Iperf.Rate(run.Peak(true)));
         Assert.Equal(8_999_999_999_999_000L, run.Transferred(true));
         Assert.Equal("9.00 PB", Iperf.Bytes(run.Transferred(true))); // 9 × 10^15 bytes
     }
@@ -232,7 +232,7 @@ public class IperfParserTests
         Assert.False(run.Ended);
         Assert.Empty(run.Results);
         Assert.StartsWith("{\"event\":\"end\"", rest, StringComparison.Ordinal);
-        Assert.Equal("94.6 Gbps", Iperf.Rate(run.Average(true))); // mean of the received intervals (92, 94, 96, 98, …)
+        Assert.Equal("94.6 Gbit/s", Iperf.Rate(run.Average(true))); // mean of the received intervals (92, 94, 96, 98, …)
         Assert.Null(run.Result(true)?.Retransmits);
 
         Assert.False(Iperf.ApplyJson(new IperfRun(), "{\"event\":\"interval\",\"data\":"));
@@ -300,12 +300,12 @@ public class IperfParserTests
     }
 
     [Theory]
-    [InlineData(87.6e9, "87.6 Gbps")]
-    [InlineData(100e9, "100 Gbps")]
-    [InlineData(1.5e12, "1.50 Tbps")]
-    [InlineData(950e6, "950 Mbps")]
-    [InlineData(9.99e3, "9.99 Kbps")]
-    [InlineData(12, "12.0 bps")]
+    [InlineData(87.6e9, "87.6 Gbit/s")]
+    [InlineData(100e9, "100 Gbit/s")]
+    [InlineData(1.5e12, "1.50 Tbit/s")]
+    [InlineData(950e6, "950 Mbit/s")]
+    [InlineData(9.99e3, "9.99 kbit/s")]
+    [InlineData(12, "12.0 bit/s")]
     public void Rates_use_automatic_units(double bps, string text) => Assert.Equal(text, Iperf.Rate(bps));
 
     [Fact]
@@ -316,7 +316,7 @@ public class IperfParserTests
         Assert.Equal("108 GB", Iperf.Bytes(108_000_000_000));
         Assert.Equal(100_000_000L, Iperf.ParseRate("100M"));
         Assert.Equal(2_500_000_000L, Iperf.ParseRate("2.5G"));
-        Assert.Equal(25_000_000_000L, Iperf.ParseRate("25 Gbps"));
+        Assert.Equal(25_000_000_000L, Iperf.ParseRate("25 Gbit/s"));
         Assert.Null(Iperf.ParseRate("fast"));
         Assert.Null(Iperf.ParseRate("-5M"));
         Assert.Equal(4L * 1024 * 1024, IperfWindow.ParseBytes("4M"));
@@ -330,7 +330,7 @@ public class IperfParserTests
         var run = Parse(IperfFixtures.Tcp100G());
         var info = Info(IperfProtocol.Tcp);
         var summary = Iperf.Summary(info, run);
-        foreach (var s in new[] { "iperf3 3.20", "192.0.2.20:5201", "TCP", "Streams:        8", "95.4 Gbps", "Retransmits:  145", "Completed" }) Assert.Contains(s, summary, StringComparison.Ordinal);
+        foreach (var s in new[] { "iperf3 3.20", "192.0.2.20:5201", "TCP", "Streams:        8", "95.4 Gbit/s", "Retransmits:  145", "Completed" }) Assert.Contains(s, summary, StringComparison.Ordinal);
         var csv = Iperf.IntervalsCsv(run).Split('\n', StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(11, csv.Length);
         Assert.Equal("Upload,0,1,11500000000,92000000000,10,,,,0", csv[1]); // complete values, invariant culture
@@ -442,7 +442,7 @@ public class IperfWindowTests
                 await w.RunAsync(Engine, new IperfOptions { Server = "100g-server.lab.example.com", Streams = 8, Seconds = 10 }, server: false);
                 await Settle();
                 Assert.Equal(IperfState.Completed, w.State);
-                Assert.Contains("95.4 Gbps", Text(w), StringComparison.Ordinal);
+                Assert.Contains("95.4 Gbit/s", Text(w), StringComparison.Ordinal);
                 Assert.Contains("145", Text(w), StringComparison.Ordinal);
                 HeadlessUi.Snapshot(w, $"iPerf 100G completed - {variant}");
                 w.Width = w.MinWidth;
@@ -472,7 +472,7 @@ public class IperfWindowTests
         {
             await w.RunAsync(Engine, new IperfOptions { Server = "2001:db8::20", Streams = 2, Seconds = 2, Direction = IperfDirection.Bidirectional }, false);
             await Settle();
-            Assert.Contains("↑ 7.60 Gbps  ↓ 14.2 Gbps", Text(w), StringComparison.Ordinal); // two directions, never one summed figure
+            Assert.Contains("↑ 7.60 Gbit/s  ↓ 14.2 Gbit/s", Text(w), StringComparison.Ordinal); // two directions, never one summed figure
             HeadlessUi.Snapshot(w, "iPerf bidirectional");
         }
         finally
@@ -534,7 +534,7 @@ public class IperfWindowTests
             await Settle();
             Assert.Equal(["-s", "-p", "5201", "-J"], fake.Started[0]);
             var t = Assert.Single(w.ServerTests);
-            Assert.Equal(("192.0.2.10:50000", "10.0 Gbps"), (t.Client, t.Throughput));
+            Assert.Equal(("192.0.2.10:50000", "10.0 Gbit/s"), (t.Client, t.Throughput));
             HeadlessUi.Snapshot(w, "iPerf server");
             w.Close(); // closing stops the server it started
             await run;
