@@ -191,7 +191,7 @@ jobs:
           foreach ($f in @($zip[0], $msi[0])) { if (-not ($sums -match [regex]::Escape($f.Name))) { throw "SHA256SUMS.txt lacks $($f.Name)" } }
           "Package OK: $version ($($zip.Name), $($msi.Name))"
       # kept 7 days for inspection; this is not a release
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: IPMaster-win-x64
           path: |
