@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in IPMaster does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not include real credentials, customer data or addresses of networks you may not share:
+        use example values such as 192.0.2.10 or host.example. Security problems go to SECURITY.md, not here.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help → About, or `IPMaster --cli /version`.
+      placeholder: "IPMaster 0.11.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options: [Windows portable, Windows MSI, Linux, macOS, Built from source]
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11 24H2 x64"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Tools → …
+        2. Enter …
+        3. Select …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected and what happened
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages or logs
+      description: Error text, the scan log or command-line output, with private values replaced.
+      render: text

@@ -126,9 +126,25 @@
       <MenuItem Header="_Tools" x:Name="ToolsMenu" />
       <MenuItem Header="_Help">
         <MenuItem v:ActionIdentity.Id="help.navigator" Header="_Navigator…" InputGesture="F1" Click="OnNavigator" />
+        <MenuItem v:ActionIdentity.Id="help.check-for-updates" Header="_Check for updates…" Click="OnCheckForUpdates" />
+        <MenuItem v:ActionIdentity.Id="help.auto-check-updates" x:Name="AutoUpdateItem" Header="Automatically check for _updates" ToggleType="CheckBox" Click="OnToggleAutoUpdate" />
+        <Separator />
+        <MenuItem v:ActionIdentity.Id="help.third-party-notices" Header="_Third-party notices…" Click="OnThirdPartyNotices" />
         <MenuItem v:ActionIdentity.Id="help.about" Header="_About IPMaster…" Click="OnAbout" />
       </MenuItem>
     </Menu>
+
+    <!-- Update notice (D-141): non-modal, dismissible; nothing is downloaded -->
+    <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Classes="banner success" IsVisible="False" Margin="6,4,6,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button Classes="accent" Content="Download update" Click="OnDownloadUpdate" />
+          <Button Content="Skip this version" Click="OnSkipUpdate" />
+          <Button Content="✕" ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss the update notice" Click="OnDismissUpdate" />
+        </StackPanel>
+        <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </DockPanel>
+    </Border>
 
     <!-- Toolbar -->
     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="4,2">

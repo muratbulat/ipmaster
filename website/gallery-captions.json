@@ -1,0 +1,187 @@
+{
+  "scan-results": {
+    "title": "Scan results",
+    "caption": "Scan of murat.local: addresses, MACs, response times, host names and device types.",
+    "alt": "IPMaster Scan results window with murat.local demo data"
+  },
+  "compare-columns": {
+    "title": "Compare Columns",
+    "caption": "Compare any two columns of the scan side by side.",
+    "alt": "IPMaster Compare Columns window with murat.local demo data"
+  },
+  "device-ip-discovery-dhcp-server": {
+    "title": "Device IP Discovery & DHCP Server",
+    "caption": "Find devices passively, actively or with an isolated DHCP server.",
+    "alt": "IPMaster Device IP Discovery & DHCP Server window with murat.local demo data"
+  },
+  "lldp-cdp-topology-explorer": {
+    "title": "LLDP / CDP Topology Explorer",
+    "caption": "Neighbour links that switches report over SNMP, as a table or graph.",
+    "alt": "IPMaster LLDP / CDP Topology Explorer window with murat.local demo data"
+  },
+  "wi-fi-analyzer-optimizer": {
+    "title": "Wi-Fi Analyzer & Optimizer",
+    "caption": "Networks, channels, roaming and a site survey with channel advice.",
+    "alt": "IPMaster Wi-Fi Analyzer & Optimizer window with murat.local demo data"
+  },
+  "dns-tools": {
+    "title": "DNS Tools",
+    "caption": "Queries to chosen servers, server comparison and forward/reverse checks.",
+    "alt": "IPMaster DNS Tools window with murat.local demo data"
+  },
+  "http-api-tester": {
+    "title": "HTTP / API Tester",
+    "caption": "Requests with headers, auth and timings; redirects and TLS shown.",
+    "alt": "IPMaster HTTP / API Tester window with murat.local demo data"
+  },
+  "network-path-mtu-monitor": {
+    "title": "Network Path & MTU Monitor",
+    "caption": "Continuous traceroute to several targets: per-hop loss, median, 95th percentile and jitter.",
+    "alt": "IPMaster Network Path & MTU Monitor live trace with per-hop statistics, synthetic demo data"
+  },
+  "network-path-mtu-monitor-timeline": {
+    "title": "Path monitor timeline",
+    "caption": "Zoomable latency with a loss band, route changes and optional history.",
+    "alt": "IPMaster Network Path & MTU Monitor timeline with latency, loss band and a route change, synthetic demo data"
+  },
+  "ntp-time-checker": {
+    "title": "NTP Time Checker",
+    "caption": "Offset, delay, stratum and leap status of time servers.",
+    "alt": "IPMaster NTP Time Checker window with murat.local demo data"
+  },
+  "tcp-connection-tester": {
+    "title": "TCP Connection Tester",
+    "caption": "Connect to many targets and ports once or continuously.",
+    "alt": "IPMaster TCP Connection Tester window with murat.local demo data"
+  },
+  "tls-certificate-inspector": {
+    "title": "TLS Certificate Inspector",
+    "caption": "Certificate chain, names, expiry and protocol of any TLS service.",
+    "alt": "IPMaster TLS Certificate Inspector window with murat.local demo data"
+  },
+  "dns-tools-bulk-audit": {
+    "title": "DNS Tools: Bulk Audit",
+    "caption": "Forward, reverse and forward-confirmed reverse DNS for a whole list.",
+    "alt": "IPMaster DNS Tools: Bulk Audit window with murat.local demo data"
+  },
+  "ldap-active-directory-tester": {
+    "title": "LDAP / Active Directory Tester",
+    "caption": "Bind, read RootDSE and search, with STARTTLS or LDAPS.",
+    "alt": "IPMaster LDAP / Active Directory Tester window with murat.local demo data"
+  },
+  "smtp-tools": {
+    "title": "SMTP Tools: client tester",
+    "caption": "Every SMTP stage in one compact table; secrets never written.",
+    "alt": "IPMaster SMTP Tools window, Client tester tab, with murat.local demo data"
+  },
+  "smtp-tools-server-mail-capture": {
+    "title": "SMTP Tools: mail capture",
+    "caption": "A local SMTP server that keeps mail for inspection and never relays it.",
+    "alt": "IPMaster SMTP Tools window, Server and mail capture tab, with synthetic demo messages"
+  },
+  "snmp-tools": {
+    "title": "SNMP Tools",
+    "caption": "GET, WALK and BULK with a MIB tree, v1, v2c and v3.",
+    "alt": "IPMaster SNMP Tools window with murat.local demo data"
+  },
+  "syslog-receiver": {
+    "title": "Syslog Receiver",
+    "caption": "UDP and TCP syslog with severity filters and CSV export.",
+    "alt": "IPMaster Syslog Receiver window with murat.local demo data"
+  },
+  "snmp-tools-interface-monitor": {
+    "title": "SNMP Tools: Interface Monitor",
+    "caption": "Live interface traffic and errors from SNMP counters.",
+    "alt": "IPMaster SNMP Tools: Interface Monitor window with murat.local demo data"
+  },
+  "device-inventory": {
+    "title": "Device Inventory",
+    "caption": "Every device ever seen, with first and last seen times.",
+    "alt": "IPMaster Device Inventory window with murat.local demo data"
+  },
+  "notification-center": {
+    "title": "Notification Center",
+    "caption": "Rules, quiet hours and delivery to ntfy, webhooks, Gotify, e-mail or the desktop.",
+    "alt": "IPMaster Notification Center window with murat.local demo data"
+  },
+  "credential-manager": {
+    "title": "Credential Manager",
+    "caption": "Encrypted credentials for WMI, SSH and SNMP queries.",
+    "alt": "IPMaster Credential Manager window with murat.local demo data"
+  },
+  "remote-query-manager": {
+    "title": "Remote Query Manager",
+    "caption": "WMI queries from the built-in examples, run as scan columns.",
+    "alt": "IPMaster Remote Query Manager window with murat.local demo data"
+  },
+  "wake-on-lan-manager": {
+    "title": "Wake-on-LAN Manager",
+    "caption": "Saved devices to wake one at a time or all at once.",
+    "alt": "IPMaster Wake-on-LAN Manager window with murat.local demo data"
+  },
+  "remote-query-manager-snmp": {
+    "title": "Remote Query Manager: SNMP",
+    "caption": "SNMP OIDs as scan columns.",
+    "alt": "IPMaster Remote Query Manager: SNMP window with murat.local demo data"
+  },
+  "remote-query-manager-scripting": {
+    "title": "Remote Query Manager: Scripting",
+    "caption": "VBScript and JScript scripts as scan columns.",
+    "alt": "IPMaster Remote Query Manager: Scripting window with murat.local demo data"
+  },
+  "remote-query-manager-nmap": {
+    "title": "Remote Query Manager: Nmap",
+    "caption": "Nmap scripts and options as scan columns.",
+    "alt": "IPMaster Remote Query Manager: Nmap window with murat.local demo data"
+  },
+  "group-policy-viewer": {
+    "title": "Group Policy Viewer",
+    "caption": "Applied and filtered GPOs with the reason for each.",
+    "alt": "IPMaster Group Policy Viewer window with murat.local demo data"
+  },
+  "kms-activation-manager": {
+    "title": "KMS Activation Manager",
+    "caption": "Windows and Office licence status, official KMS client keys, verified activation.",
+    "alt": "IPMaster KMS Activation Manager window with murat.local demo data"
+  },
+  "kms-license-conversion": {
+    "title": "KMS License Conversion",
+    "caption": "Retail, OEM, MAK or Evaluation to Volume KMS, with a preview of every change.",
+    "alt": "IPMaster KMS License Conversion window with murat.local demo data"
+  },
+  "winget-manager": {
+    "title": "WinGet Manager",
+    "caption": "Installed packages with available updates; update in one click.",
+    "alt": "IPMaster WinGet Manager window with murat.local demo data"
+  },
+  "external-tools-manager": {
+    "title": "External Tools Manager",
+    "caption": "Nmap, Python, iperf, Npcap and more: versions, updates and verified installs.",
+    "alt": "IPMaster External Tools Manager window with murat.local demo data"
+  },
+  "winget-install-packages": {
+    "title": "WinGet: Install Packages",
+    "caption": "Search and install new WinGet packages, verified afterwards.",
+    "alt": "IPMaster WinGet: Install Packages window with murat.local demo data"
+  },
+  "download-calculator": {
+    "title": "Download Calculator",
+    "caption": "Transfer time for a size, link speed and efficiency.",
+    "alt": "IPMaster Download Calculator window with murat.local demo data"
+  },
+  "ip-calculator": {
+    "title": "IP Calculator",
+    "caption": "IPv4 and IPv6 subnets with a bit-level breakdown and splitting.",
+    "alt": "IPMaster IP Calculator window with murat.local demo data"
+  },
+  "options": {
+    "title": "Options",
+    "caption": "Probe, port, share, browsing and monitoring settings.",
+    "alt": "IPMaster Options window with murat.local demo data"
+  },
+  "raid-calculator": {
+    "title": "RAID Calculator",
+    "caption": "Usable capacity, efficiency and fault tolerance for RAID 0 to 60 and JBOD, with hot spares and a disk layout.",
+    "alt": "IPMaster RAID Calculator: RAID 6 with twelve 8 TB disks, 80 TB usable, tolerating any 2 failed disks"
+  }
+}

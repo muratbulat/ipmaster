@@ -4,7 +4,7 @@
   artifacts/portable, and bin/obj under src, tests and tools.
 .DESCRIPTION
   User data is never deleted silently. If a folder to be removed contains files the portable app writes next to itself
-  (ipmaster.settings.json*, ipmaster.history.db*), the script lists them and stops; move them, or pass
+  (ipmaster.settings.json*, ipmaster.history.db*, ipmaster.paths.db*, ipmaster.update-check), the script lists them and stops; move them, or pass
   -DiscardUserData to delete them too. Settings in %APPDATA%\IPMaster (or IPMASTER_CONFIG_DIR) are never touched.
 .EXAMPLE
   ./scripts/clean.ps1 -WhatIf       # show what would be removed
@@ -20,7 +20,7 @@ $targets += @('src', 'tests', 'tools') | ForEach-Object { Join-Path $repo $_ } |
     ForEach-Object { Get-ChildItem $_ -Recurse -Directory -Include bin, obj -ErrorAction SilentlyContinue } |
     Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/].*[\\/](bin|obj)$' } | Select-Object -ExpandProperty FullName
 
-$patterns = @('ipmaster.settings.json*', 'ipmaster.history.db*')
+$patterns = @('ipmaster.settings.json*', 'ipmaster.history.db*', 'ipmaster.paths.db*', 'ipmaster.update-check')
 $userData = @($targets | ForEach-Object { Get-ChildItem $_ -Recurse -File -ErrorAction SilentlyContinue } |
     Where-Object { $n = $_.Name; $patterns | Where-Object { $n -like $_ } })
 if ($userData.Count -gt 0 -and -not $DiscardUserData) {

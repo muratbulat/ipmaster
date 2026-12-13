@@ -92,17 +92,40 @@ public sealed class SettingsStore
     /// <summary>Set when the last load or save could not create or protect a configuration backup; null when all is well.</summary>
     public string? BackupProblem { get; private set; }
 
-    /// <summary>Placed next to the executable by the MSI (D-105): an installed copy never keeps user data in its program folder.</summary>
+    /// <summary>Placed next to the executable by MSI packages up to 0.10 (D-105); still honoured for copies installed by them.</summary>
     public const string InstalledMarker = "ipmaster.installed";
 
-    public static string ResolveDefaultDirectory() => ResolveDefaultDirectory(AppContext.BaseDirectory, Environment.GetEnvironmentVariable("IPMASTER_CONFIG_DIR"));
+    /// <summary>Written by the MSI from 0.11 (D-142): HKLM\SOFTWARE\IPMaster, InstallDir = the program folder. Only IPMaster.exe is installed.</summary>
+    public const string InstallKey = @"SOFTWARE\IPMaster";
 
-    internal static string ResolveDefaultDirectory(string baseDir, string? env)
+    public static string ResolveDefaultDirectory() =>
+        ResolveDefaultDirectory(AppContext.BaseDirectory, Environment.GetEnvironmentVariable("IPMASTER_CONFIG_DIR"), InstalledDirectory());
+
+    internal static string ResolveDefaultDirectory(string baseDir, string? env, string? installedDir = null)
     {
         if (!string.IsNullOrWhiteSpace(env)) return env;
         // an elevated run of an installed copy could write to Program Files; uninstall and upgrades must not touch user data
-        if (!File.Exists(Path.Combine(baseDir, InstalledMarker)) && IsWritable(baseDir)) return baseDir;
+        if (!IsInstalled(baseDir, installedDir) && IsWritable(baseDir)) return baseDir;
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "IPMaster");
+    }
+
+    private static bool IsInstalled(string baseDir, string? installedDir) =>
+        File.Exists(Path.Combine(baseDir, InstalledMarker))
+        || (!string.IsNullOrWhiteSpace(installedDir) && string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(installedDir)),
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(baseDir)), StringComparison.OrdinalIgnoreCase));
+
+    private static string? InstalledDirectory()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try
+        {
+            using var key = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64).OpenSubKey(InstallKey);
+            return key?.GetValue("InstallDir") as string;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return null; // unreadable: decided by the marker and the folder's write access, as before
+        }
     }
 
     public SettingsLoadResult Load()

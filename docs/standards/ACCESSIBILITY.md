@@ -14,6 +14,7 @@ been done yet (see [docs/QUALITY.md](../QUALITY.md#accessibility)).
 | IPM-A11Y-005 | Status is never colour-only | WCAG 1.4.1 | P1 | words or symbols with colour | Review | — |
 | IPM-A11Y-006 | Text scales with the OS setting; layouts reflow without clipping at the minimum size | WCAG 1.4.4, 1.4.10 | P2 | IPM-UI-005 at 100 %; other scales manual | Auto + Manual | — |
 | IPM-A11Y-007 | Dialogs set default and cancel buttons; validation messages are text next to the field and in the status line | WCAG 3.3.1 | P1 | review | Review | — |
-| IPM-A11Y-W01 | Website: semantic landmarks, one h1, skip link, `lang`, alt text, visible focus, reduced-motion support | WCAG 2.2 AA | P1 | review of `website/` | Review + automated contrast | — |
-| IPM-A11Y-W02 | Website contrast ≥ 4.5:1 for text | WCAG 1.4.3 | P1 | computed ratios (audit) | Review (computed) | — |
-| IPM-A11Y-W03 | Website gallery filters are toggle buttons (`aria-pressed`) and announce the visible count once | WCAG 4.1.3 | P2 | `site.js` | Review | — |
+| IPM-A11Y-W01 | Website: semantic landmarks, one h1, skip link, `lang`, alt text, visible focus, reduced-motion support | WCAG 2.2 AA | P1 | `tests/website` Playwright (one h1, `lang`, skip link, keyboard reach and focus outline, reduced motion, overflow 320–1440 px) and Lighthouse accessibility 100 | Auto (CI Website job) | — |
+| IPM-A11Y-W02 | Website contrast ≥ 4.5:1 for text in the Light and Dark themes (tokens in `styles.css`) | WCAG 1.4.3 | P1 | computed token ratios; Lighthouse colour-contrast in light and dark | Auto (CI Website job) | — |
+| IPM-A11Y-W03 | Website gallery filters are toggle buttons (`aria-pressed`) and announce the visible count once | WCAG 4.1.3 | P2 | `site.js`; Playwright gallery test | Auto | — |
+| IPM-A11Y-W04 | Website themes: Light, Dark and System (default, `prefers-color-scheme`) from one token set; the switch has an accessible name with the current theme | WCAG 1.4.3, 4.1.2 | P2 | Playwright theme test | Auto | — |

@@ -35,7 +35,7 @@ quoting it externally.
 | Changelog | Keep a Changelog 1.1.0 | Guidance | `CHANGELOG.md` | REL |
 | Documentation | Diátaxis | Guidance | tutorials / how-to / reference / explanation split | DOC |
 | Markdown | CommonMark, GitHub Flavored Markdown | Formal / Platform | all docs | DOC |
-| Licence | GNU GPL v3; SPDX `GPL-3.0-only` | Formal | `LICENSE`, notices, `SOURCE.txt` | REL |
+| Licence | GNU GPL v3; SPDX `GPL-3.0-only` | Formal | `LICENSE`, notices embedded in the program (D-142) | REL |
 | Network protocols | IETF RFCs, IEEE 802 | Formal | see NETWORK-PROTOCOLS.md | NET |
 | Data formats | ISO 8601, RFC 3339, RFC 5952, RFC 8259, RFC 4180, BCP 47, SI, IEC 80000-13 | Formal | see DATA-FORMATS.md | DATA |
 | Project policy | CLAUDE.md, AGENTS.md, `docs/internal/` decisions | Project | binding for contributors and agents | all |

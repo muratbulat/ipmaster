@@ -1,29 +1,25 @@
 <#
 .SYNOPSIS
-  Builds the IPMaster release packages: one executable per platform (GUI and CLI), no installer, in two flavours:
-    portable   self-contained: runs without an installed .NET (larger)
-    normal     framework-dependent: needs the .NET 10 runtime installed (smaller)
+  Builds the IPMaster release packages (D-142): one self-contained executable per platform (GUI and CLI, no .NET to install).
 .DESCRIPTION
   Output (relative to -Root, default <repo>/artifacts):
-    release/<rid>/ and release/<rid>-portable/   the unpacked packages: IPMaster.exe (Windows) or IPMaster (Linux),
-                                                 IPMaster.app (macOS), README.md, LICENSE,
-                                                 THIRD-PARTY-NOTICES.md, licenses/, SOURCE.txt (D-115)
-    packages/IPMaster-<version>-<rid>[-portable].zip      Windows
-    packages/IPMaster-<version>-<rid>[-portable].tar.gz   Linux and macOS (executables keep mode 0755)
-  Single-file (portable: self-contained, ReadyToRun and compressed); native libraries are bundled and extracted at first run where
-  the runtime needs them (so the app may create files in a temp folder: it is one file to ship, not one file at run time).
-  The macOS bundle is not signed or notarised (D-066). The executable built for the machine's own platform is run
-  with --cli /version to check it.
+    release/<rid>/                                  the published program: IPMaster.exe, IPMaster or IPMaster.app
+    packages/IPMaster-<version>-win-<arch>-portable.exe   Windows: the executable itself, run from anywhere
+    packages/IPMaster-<version>-win-<arch>-setup.msi      Windows: installs IPMaster.exe only (-Format InstallerMSI or All)
+    packages/IPMaster-<version>-<linux|osx>-<arch>.tar.gz Linux and macOS: the executable (0755) or the unsigned IPMaster.app
+    packages/SHA256SUMS.txt                               every package of this version
+  Packages hold only the program. Third-party notices are embedded in it (Help → Third-party notices, --cli /notices); the
+  licence, notices and source are on GitHub (D-142). Single-file, ReadyToRun and compressed; native libraries are extracted
+  at first run where the runtime needs them. The executable built for this machine's platform is run with --cli /version.
+  Signing (optional, Windows): set IPMASTER_SIGN_THUMBPRINT (a certificate in the user or machine store) or IPMASTER_SIGN_PFX
+  and IPMASTER_SIGN_PFX_PASSWORD, and IPMASTER_SIGN_TIMESTAMP (an RFC 3161 URL); signtool.exe signs IPMaster.exe before
+  it is packaged and the MSI after. Without them the packages are unsigned, and the script says so.
 .EXAMPLE
-  ./scripts/publish.ps1                                   # win-x64 and win-arm64
-  ./scripts/publish.ps1 -Runtimes win-x64
-  ./scripts/publish.ps1 -All                              # every supported RID
-  ./scripts/publish.ps1 -Flavor Portable                  # only the self-contained packages
-  ./scripts/publish.ps1 -Format InstallerMSI -Runtimes win-x64   # only the MSI (framework-dependent, D-105)
-  MSI: packages/IPMaster-<version>-<rid>-setup-framework-dependent.msi (WiX v5, scripts/installer/msi); -All builds the
-  archives and the Windows MSIs. SHA256SUMS.txt lists every package of this version.
-  Refuses to replace a release folder that holds settings or history written by running the portable build there,
-  unless -DiscardUserData is given. User data is never packaged.
+  ./scripts/publish.ps1                                   # win-x64 and win-arm64 portable executables
+  ./scripts/publish.ps1 -Runtimes win-x64 -Format All      # the executable and the MSI
+  ./scripts/publish.ps1 -All                              # every supported RID, with the Windows MSIs
+  Refuses to replace a release folder that holds settings or history written by running the program there, unless
+  -DiscardUserData is given. User data is never packaged.
 #>
 #Requires -Version 7.0
 param(
@@ -31,9 +27,10 @@ param(
     [switch] $All,
     [string] $Configuration = 'Release',
     [string] $Root = (Join-Path $PSScriptRoot '..' 'artifacts'),
-    [ValidateSet('Both', 'Portable', 'Normal')] [string] $Flavor = 'Both',
     [ValidateSet('Packages', 'InstallerMSI', 'All')] [string] $Format = 'Packages',
-    [switch] $DiscardUserData
+    [switch] $DiscardUserData,
+    # stable: the build checks GitHub for newer stable releases automatically (D-141); only release builds pass it
+    [ValidateSet('dev', 'stable')] [string] $Channel = 'dev'
 )
 $ErrorActionPreference = 'Stop'
 # absolute: the MSI project resolves relative paths against its own folder, not the caller's
@@ -45,7 +42,6 @@ if ($All) {
 $buildMsi = $Format -ne 'Packages'
 $buildArchives = $Format -ne 'InstallerMSI'
 if (-not $buildArchives) {
-    $Flavor = 'Normal' # the MSI installs the framework-dependent build
     $Runtimes = @($Runtimes | Where-Object { $_ -like 'win-*' })
     if ($Runtimes.Count -eq 0) { throw 'InstallerMSI needs a Windows runtime (win-x64 or win-arm64).' }
 }
@@ -54,31 +50,33 @@ $version = ([xml](Get-Content (Join-Path $repo 'Directory.Build.props'))).Projec
 $releaseRoot = Join-Path $Root 'release'
 $packages = Join-Path $Root 'packages'
 New-Item -ItemType Directory -Force $releaseRoot, $packages | Out-Null
+# packages of this version in the layout of releases up to 0.10 would otherwise be checksummed and uploaded next to the new ones
+Get-ChildItem $packages -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "IPMaster-$version-*" -and ($_.Extension -eq '.zip' -or $_.Name -like '*-setup-framework-dependent.msi' -or $_.Name -like '*-portable.tar.gz') } | Remove-Item -Force
 
 # Files the portable app writes next to itself (settings with encrypted credentials, history DB, lock/journal files).
 # They belong to whoever ran the build from this folder: never delete them silently, never ship them in an archive.
-$userDataPatterns = @('ipmaster.settings.json*', 'ipmaster.history.db*')
+$userDataPatterns = @('ipmaster.settings.json*', 'ipmaster.history.db*', 'ipmaster.paths.db*', 'ipmaster.update-check')
 function Get-UserData([string] $dir) {
     if (-not (Test-Path $dir)) { return @() }
     @(Get-ChildItem $dir -Recurse -File | Where-Object { $n = $_.Name; $userDataPatterns | Where-Object { $n -like $_ } })
 }
 
-# README, the GPL (D-115), third-party notices and SOURCE.txt (the source revision) go into every package and the MSI.
-$commit = try { git -C $repo rev-parse HEAD 2>$null } catch { $null }
-if ($LASTEXITCODE -ne 0 -or -not $commit) { $commit = 'unknown (not built from a git checkout)'; $dirty = 'unknown' }
-else { $dirty = if (git -C $repo status --porcelain) { 'yes' } else { 'no' } }
-function Copy-PackageDocs([string] $dest) {
-    foreach ($f in 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md') { Copy-Item (Join-Path $repo $f) $dest }
-    Copy-Item (Join-Path $repo 'licenses') $dest -Recurse -Force
-    @(
-        "IPMaster $version"
-        'License: GPL-3.0-only (see LICENSE). Copyright (C) 2026 Murat Bulat.'
-        "Source: https://github.com/muratbulat/ipmaster/tree/$commit"
-        "Commit: $commit"
-        "Uncommitted changes in the checkout at build time: $dirty"
-    ) | Set-Content -Encoding utf8NoBOM (Join-Path $dest 'SOURCE.txt')
+# Authenticode (D-142), only when a certificate is configured; never a self-signed or test certificate in a release.
+$signConfigured = $env:IPMASTER_SIGN_TIMESTAMP -and ($env:IPMASTER_SIGN_THUMBPRINT -or $env:IPMASTER_SIGN_PFX)
+function Invoke-Sign([string] $file) {
+    if (-not $signConfigured) { return }
+    $signtool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
+    if (-not $signtool) {
+        $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
+    }
+    if (-not $signtool) { throw 'signing is configured but signtool.exe was not found (Windows SDK)' }
+    $cert = if ($env:IPMASTER_SIGN_THUMBPRINT) { @('/sha1', $env:IPMASTER_SIGN_THUMBPRINT) } else { @('/f', $env:IPMASTER_SIGN_PFX, '/p', $env:IPMASTER_SIGN_PFX_PASSWORD) }
+    & $signtool sign /fd SHA256 /td SHA256 /tr $env:IPMASTER_SIGN_TIMESTAMP /d IPMaster /du https://github.com/muratbulat/ipmaster @cert $file | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "signing failed: $file" }
+    & $signtool verify /pa $file | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "the signature does not verify: $file" }
 }
-
+if (-not $signConfigured) { Write-Host 'Signing: not configured; the Windows executables and MSIs are unsigned.' }
 # .tar.gz with explicit modes: executables 0755, everything else 0644.
 function Write-TarGz([string] $sourceDir, [string] $prefix, [string] $archive, [string[]] $executables) {
     if (Test-Path $archive) { Remove-Item $archive }
@@ -111,20 +109,21 @@ function Write-TarGz([string] $sourceDir, [string] $prefix, [string] $archive, [
     finally { $fs.Dispose() }
 }
 
-# MSI from the framework-dependent publish output (D-105). Windows Installer versions are major.minor.build (<256.<256.<65536):
+# MSI from the self-contained executable (D-105, D-142): it installs IPMaster.exe only. Windows Installer versions are major.minor.build (<256.<256.<65536):
 # a prerelease suffix is dropped, so 1.2.3-beta and 1.2.3 map to the same MSI version.
 function Build-Msi([string] $rid, [string] $payload) {
     $msiVersion = ($version -split '[-+]')[0]
     $parts = @($msiVersion.Split('.') | ForEach-Object { [int]$_ })
     if ($parts.Count -ne 3 -or $parts[0] -gt 255 -or $parts[1] -gt 255 -or $parts[2] -gt 65535) { throw "version $version cannot be a Windows Installer version" }
     $platform = $rid.Substring(4) # x64 / arm64
-    $name = "IPMaster-$version-$rid-setup-framework-dependent"
+    $name = "IPMaster-$version-$rid-setup"
     $out = Join-Path $Root 'obj' 'msi' $rid
     dotnet build (Join-Path $repo 'scripts/installer/msi/IPMaster.Installer.wixproj') -c Release -p:ProductVersion=$msiVersion -p:InstallerPlatform=$platform `
         "-p:PayloadDir=$payload" "-p:OutputName=$name" "-p:OutputPath=$out\" "-p:IntermediateOutputPath=$(Join-Path $out 'obj')\"
     if ($LASTEXITCODE -ne 0) { throw "MSI build failed ($rid)" }
     $msi = Join-Path $packages "$name.msi"
     Copy-Item (Join-Path $out "$name.msi") $msi -Force
+    Invoke-Sign $msi
     # read the package back: its ProductVersion must be the one asked for
     $wi = New-Object -ComObject WindowsInstaller.Installer
     $db = $wi.OpenDatabase((Resolve-Path $msi).Path, 0)
@@ -139,37 +138,29 @@ function Build-Msi([string] $rid, [string] $payload) {
 }
 
 $hostRid = [System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier -replace '^(win|linux|osx)[^-]*-', '$1-'
-$flavours = @(
-    @{ Suffix = '-portable'; SelfContained = $true }
-    @{ Suffix = ''; SelfContained = $false }
-) | Where-Object { $Flavor -eq 'Both' -or ($Flavor -eq 'Portable') -eq $_.SelfContained }
 foreach ($rid in $Runtimes) {
-foreach ($fl in $flavours) {
-    $suffix = $fl.Suffix
-    $sc = if ($fl.SelfContained) { 'true' } else { 'false' }
-    $compress = if ($fl.SelfContained) { 'true' } else { 'false' } # compression needs a self-contained build
-    # ReadyToRun only for the portable flavour: a framework-dependent single file built with it failed fast at start-up
-    # (0xC0000602) on .NET 10.0.15; without it, it starts normally (verified with --cli /version below)
-    $r2r = $compress
-    $dest = Join-Path $releaseRoot "$rid$suffix"
-    $data = Get-UserData $dest
-    if ($data.Count -gt 0 -and -not $DiscardUserData) {
-        throw "$dest contains user data from running the portable build there ($(($data | ForEach-Object Name) -join ', ')). Move it elsewhere, or pass -DiscardUserData to delete it."
+    $dest = Join-Path $releaseRoot $rid
+    foreach ($old in @($dest, "$dest-portable")) { # -portable: the folder name of releases up to 0.10
+        $data = Get-UserData $old
+        if ($data.Count -gt 0 -and -not $DiscardUserData) {
+            throw "$old contains user data from running the program there ($(($data | ForEach-Object Name) -join ', ')). Move it elsewhere, or pass -DiscardUserData to delete it."
+        }
+        if (Test-Path $old) { Remove-Item -Recurse -Force $old }
     }
-    if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
     $bin = if ($rid -like 'osx-*') { Join-Path $dest 'IPMaster.app' 'Contents' 'MacOS' } else { $dest }
-    dotnet publish (Join-Path $repo 'src/IPMaster.Desktop') -c $Configuration -r $rid --self-contained $sc `
+    dotnet publish (Join-Path $repo 'src/IPMaster.Desktop') -c $Configuration -r $rid --self-contained true `
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none `
-        -p:PublishReadyToRun=$r2r -p:EnableCompressionInSingleFile=$compress `
+        -p:PublishReadyToRun=true -p:EnableCompressionInSingleFile=true "-p:IpmUpdateChannel=$Channel" `
         -o $bin
-    if ($LASTEXITCODE -ne 0) { throw "publish failed ($rid$suffix)" }
+    if ($LASTEXITCODE -ne 0) { throw "publish failed ($rid)" }
     # third-party native symbol files (SkiaSharp, HarfBuzz) are not needed at run time and add ~100 MB
     Get-ChildItem $dest -Recurse -Filter *.pdb | Remove-Item -Force
     $exe = if ($rid -like 'win-*') { 'IPMaster.exe' } else { 'IPMaster' }
     $exePath = Join-Path $bin $exe
     if (-not (Test-Path $exePath)) { throw "missing $exe in $bin" }
-    $others = @(Get-ChildItem $bin -File | Where-Object { $_.Name -ne $exe -and ($_.Extension -eq '.exe' -or ($rid -notlike 'win-*' -and $_.Extension -eq '' -and $_.Name -ne 'README')) })
-    if ($others.Count -gt 0) { throw "more than one executable in ${bin}: $(($others | ForEach-Object Name) -join ', ')" }
+    # the package is the program only: anything else the publish left (docs, extra executables) is an error
+    $extra = @(Get-ChildItem $bin -File | Where-Object { $_.Name -ne $exe })
+    if ($extra.Count -gt 0) { throw "unexpected files next to ${exe}: $(($extra | ForEach-Object Name) -join ', ')" }
     if ($rid -eq $hostRid) {
         $v = & $exePath --cli /version
         if ($LASTEXITCODE -ne 0 -or $v -notmatch '^IPMaster \d+\.\d+\.\d+') { throw "the published executable did not run: $v" }
@@ -177,14 +168,13 @@ foreach ($fl in $flavours) {
     }
 
     if ($rid -like 'win-*') {
-        Copy-PackageDocs $dest
-        if ($buildMsi -and -not $fl.SelfContained) { Build-Msi $rid $dest }
-        if (-not $buildArchives) { continue }
-        $zip =Join-Path $packages "IPMaster-$version-$rid$suffix.zip"
-        if (Test-Path $zip) { Remove-Item $zip }
-        Compress-Archive -Path (Join-Path $dest '*') -DestinationPath $zip
-        Write-Host "Release:  $((Resolve-Path $exePath).Path)"
-        Write-Host "Package:  $((Resolve-Path $zip).Path)"
+        Invoke-Sign $exePath
+        if ($buildArchives) {
+            $portable = Join-Path $packages "IPMaster-$version-$rid-portable.exe"
+            Copy-Item $exePath $portable -Force
+            Write-Host "Package:  $((Resolve-Path $portable).Path) ($([math]::Round((Get-Item $portable).Length / 1MB, 1)) MB)"
+        }
+        if ($buildMsi) { Build-Msi $rid $dest }
         continue
     }
 
@@ -204,6 +194,7 @@ foreach ($fl in $flavours) {
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleExecutable</key><string>IPMaster</string>
+  <key>CFBundleIconFile</key><string>ipmaster.png</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
@@ -215,16 +206,12 @@ foreach ($fl in $flavours) {
         $execs = @('IPMaster')
     }
 
-    Copy-PackageDocs $dest
-    $archive = Join-Path $packages "IPMaster-$version-$rid$suffix.tar.gz"
-    Write-TarGz $dest "IPMaster-$version-$rid$suffix" $archive $execs
-    Write-Host "Release:  $((Resolve-Path $exePath).Path)"
-    Write-Host "Package:  $((Resolve-Path $archive).Path)"
+    $archive = Join-Path $packages "IPMaster-$version-$rid.tar.gz"
+    Write-TarGz $dest "IPMaster-$version-$rid" $archive $execs
+    Write-Host "Package:  $((Resolve-Path $archive).Path) ($([math]::Round((Get-Item $archive).Length / 1MB, 1)) MB)"
 }
-}
-
 # checksums of every package of this version (archives and MSIs), for the release page
-$sums = @(Get-ChildItem $packages -File | Where-Object { $_.Name -like "IPMaster-$version-*" -and $_.Extension -in '.zip', '.gz', '.msi' } | Sort-Object Name)
+$sums = @(Get-ChildItem $packages -File | Where-Object { $_.Name -like "IPMaster-$version-*" -and $_.Extension -in '.exe', '.gz', '.msi' } | Sort-Object Name)
 if ($sums.Count -gt 0) {
     $sums | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" } |
         Set-Content -Encoding utf8NoBOM (Join-Path $packages 'SHA256SUMS.txt')

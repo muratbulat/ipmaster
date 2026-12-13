@@ -67,8 +67,8 @@ jobs:
       - name: Run the executable from each archive
         shell: pwsh
         run: |
-          $archives = @(Get-ChildItem artifacts/ci/packages -Filter "IPMaster-*-$env:RID*.tar.gz")
-          if ($archives.Count -ne 2) { throw "expected the portable and the normal archive, found: $($archives.Name -join ', ')" }
+          $archives = @(Get-ChildItem artifacts/ci/packages -Filter "IPMaster-*-$env:RID.tar.gz")
+          if ($archives.Count -ne 1) { throw "expected one archive, found: $($archives.Name -join ', ')" }
           foreach ($a in $archives) {
             $dir = Join-Path $env:RUNNER_TEMP $a.Name
             New-Item -ItemType Directory -Force $dir | Out-Null
@@ -112,13 +112,57 @@ jobs:
           if ($lic -ne 'GPL-3.0-only') { throw "PackageLicenseExpression is '$lic', expected GPL-3.0-only" }
           $repoUrl = $props.RepositoryUrl | Where-Object { $_ } | Select-Object -First 1
           if ($repoUrl -ne 'https://github.com/muratbulat/ipmaster') { throw "RepositoryUrl is '$repoUrl'" }
-          $wxs = Get-Content scripts/installer/msi/Package.wxs -Raw
-          foreach ($f in @('THIRD-PARTY-NOTICES.md') + @(Get-ChildItem licenses -File | ForEach-Object { "licenses/$($_.Name)" })) {
-            if (-not (Test-Path $f)) { throw "missing $f" }
-            if ($wxs -notmatch [regex]::Escape($f.Replace('/', '\'))) { throw "the MSI does not install $f" }
-          }
+          # D-142: the notices travel inside the executable (embedded in IPMaster.Core); the packages hold only the program
+          $core = Get-Content src/IPMaster.Core/IPMaster.Core.csproj -Raw
+          foreach ($e in 'THIRD-PARTY-NOTICES.md', 'licenses\*.txt') { if ($core -notmatch [regex]::Escape($e)) { throw "IPMaster.Core does not embed $e" } }
+          if (-not (Test-Path THIRD-PARTY-NOTICES.md) -or @(Get-ChildItem licenses -Filter *.txt).Count -lt 1) { throw 'missing the notices' }
           if (Select-String -Path README.md, website/*.html, website/*/*.html -Pattern 'all rights reserved|no (open-source )?licen[cs]e has been published') { throw 'contradictory licence wording' }
           'Licence OK: GPL-3.0-only'
+
+  website:
+    name: Website (release data, Playwright, Lighthouse)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      attestations: read   # website-release.ps1 asks whether the release has build provenance
+    defaults:
+      run:
+        working-directory: tests/website
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/website/package-lock.json
+      # the download links, versions and checksums are those of the latest published stable release, and the gallery
+      # markup is what the rendered screenshots and captions produce
+      - name: Release data and gallery are current
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ../../scripts/website-release.ps1 -Check
+          ../../scripts/website-gallery.ps1 -Check
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium firefox webkit
+      # Chromium, Firefox, WebKit and a mobile viewport; every external link is requested once
+      - name: Playwright
+        run: npx playwright test
+        env:
+          WEBSITE_CHECK_EXTERNAL: '1'
+      # Performance >= 95, Accessibility 100, Best Practices >= 95, SEO 100 (mobile, desktop, dark)
+      - name: Lighthouse
+        run: node lighthouse.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: website-reports
+          path: |
+            tests/website/lighthouse/summary.json
+            tests/website/test-results
+          retention-days: 7
 
   vulnerable-packages:
     name: Vulnerable packages
@@ -137,64 +181,76 @@ jobs:
           if grep -q "has the following vulnerable packages" vulnerable.txt; then exit 1; fi
 
   package:
-    name: Packages (win-x64, portable and normal)
+    name: Packages (win-x64 EXE and MSI)
     runs-on: windows-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json
-      # publish.ps1 itself fails when the executable is missing, a second executable is present, or the published
-      # IPMaster.exe does not answer --cli /version (D-103)
-      - name: Build the portable package
+      # publish.ps1 itself fails when IPMaster.exe is missing, anything else is published next to it, or the published
+      # executable does not answer --cli /version (D-103, D-142)
+      - name: Build the packages
         shell: pwsh
         run: ./scripts/publish.ps1 -Runtimes win-x64 -Root artifacts/ci -Format All
-      - name: Verify the package
+      - name: Verify the packages
         shell: pwsh
         run: |
-          $exe = 'artifacts/ci/release/win-x64/IPMaster.exe'
-          if (-not (Test-Path $exe)) { throw "missing $exe" }
-          $exes = @(Get-ChildItem artifacts/ci/release/win-x64 -Filter *.exe)
-          if ($exes.Count -ne 1) { throw "expected one executable, found: $($exes.Name -join ', ')" }
-          $zip = @(Get-ChildItem artifacts/ci/packages -Filter 'IPMaster-*-win-x64.zip')
-          if ($zip.Count -ne 1) { throw 'missing the versioned zip' }
-          if (@(Get-ChildItem artifacts/ci/packages -Filter 'IPMaster-*-win-x64-portable.zip').Count -ne 1) { throw 'missing the portable zip' }
-          $portable = 'artifacts/ci/release/win-x64-portable/IPMaster.exe'
-          if (-not (Test-Path $portable) -or @(Get-ChildItem (Split-Path $portable) -Filter *.exe).Count -ne 1) { throw "portable package: expected one $portable" }
-          if ((& $portable --cli /version) -notmatch '^IPMaster \d') { throw 'the portable executable did not run' }
-          $version = & $exe --cli /version
+          $pkg = 'artifacts/ci/packages'
+          $exe = @(Get-ChildItem $pkg -Filter 'IPMaster-*-win-x64-portable.exe')
+          $msi = @(Get-ChildItem $pkg -Filter 'IPMaster-*-win-x64-setup.msi')
+          if ($exe.Count -ne 1 -or $msi.Count -ne 1) { throw "expected one portable EXE and one MSI, found: $((Get-ChildItem $pkg).Name -join ', ')" }
+          $others = @(Get-ChildItem $pkg -File | Where-Object { $_.Name -notin $exe[0].Name, $msi[0].Name, 'SHA256SUMS.txt' })
+          if ($others.Count -gt 0) { throw "unexpected packages: $($others.Name -join ', ')" }
+          $env:IPMASTER_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'cfg'
+          $version = & $exe[0].FullName --cli /version
           if ($LASTEXITCODE -ne 0 -or $version -notmatch '^IPMaster \d+\.\d+\.\d+') { throw "unexpected /version output: $version" }
-          & $exe --bogus 2>$null
+          & $exe[0].FullName --bogus 2>$null
           if ($LASTEXITCODE -ne 1) { throw "an unknown argument must exit 1, got $LASTEXITCODE" }
-          & $exe --cli /help > help.txt
+          & $exe[0].FullName --cli /help > help.txt
           if ($LASTEXITCODE -ne 0 -or (Get-Content help.txt).Count -lt 10) { throw 'redirected help is missing' }
-          # MSI (D-105): built by WiX with ICE validation; publish.ps1 already checked its ProductVersion
-          $msi = @(Get-ChildItem artifacts/ci/packages -Filter 'IPMaster-*-win-x64-setup-framework-dependent.msi')
-          if ($msi.Count -ne 1) { throw 'missing the MSI' }
-          # D-115: LICENSE, notices and the source revision in both zips and the MSI
-          $wanted = 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'SOURCE.txt', 'licenses/Apache-2.0.txt'
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          foreach ($z in Get-ChildItem artifacts/ci/packages -Filter 'IPMaster-*-win-x64*.zip') {
-            $a = [System.IO.Compression.ZipFile]::OpenRead($z.FullName)
-            try { $names = @($a.Entries | ForEach-Object { $_.FullName.Replace('\', '/') }) } finally { $a.Dispose() }
-            foreach ($w in $wanted) { if ($names -notcontains $w) { throw "$($z.Name) lacks $w" } }
-          }
+          # the notices the bundled components' licences require, embedded in the program (D-142)
+          $notices = (& $exe[0].FullName --cli /notices) -join "`n"
+          foreach ($w in 'Third-party notices', 'Apache License', 'SQLitePCLRaw', 'ANGLE') { if ($notices -notmatch [regex]::Escape($w)) { throw "/notices lacks '$w'" } }
+          # the MSI installs IPMaster.exe only and runs no custom action or helper program (Trellix review, D-142)
           $wi = New-Object -ComObject WindowsInstaller.Installer
           $db = $wi.OpenDatabase($msi[0].FullName, 0)
-          $view = $db.OpenView("SELECT FileName FROM File")
-          $view.Execute()
-          $files = @(while ($r = $view.Fetch()) { ($r.StringData(1) -split '\|')[-1] })
-          $view.Close()
-          foreach ($w in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'SOURCE.txt', 'Apache-2.0.txt') { if ($files -notcontains $w) { throw "the MSI lacks $w" } }
-          $sums = Get-Content artifacts/ci/packages/SHA256SUMS.txt
-          foreach ($f in @($zip[0], $msi[0])) { if (-not ($sums -match [regex]::Escape($f.Name))) { throw "SHA256SUMS.txt lacks $($f.Name)" } }
-          "Package OK: $version ($($zip.Name), $($msi.Name))"
+          $view = $db.OpenView('SELECT `FileName` FROM `File`'); $view.Execute()
+          $files = @(while ($r = $view.Fetch()) { ($r.StringData(1) -split '\|')[-1] }); $view.Close()
+          if (($files -join ',') -ne 'IPMaster.exe') { throw "the MSI installs: $($files -join ', ')" }
+          $tables = @(); $view = $db.OpenView('SELECT `Name` FROM `_Tables`'); $view.Execute(); while ($r = $view.Fetch()) { $tables += $r.StringData(1) }; $view.Close()
+          foreach ($t in 'CustomAction', 'Binary') { if ($tables -contains $t) { throw "the MSI has a $t table" } }
+          $sums = Get-Content "$pkg/SHA256SUMS.txt"
+          foreach ($f in @($exe[0], $msi[0])) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($sums -notcontains "$h  $($f.Name)") { throw "SHA256SUMS.txt does not match $($f.Name)" }
+          }
+          "Packages OK: $version ($($exe[0].Name) $([math]::Round($exe[0].Length / 1MB, 1)) MB, $($msi[0].Name) $([math]::Round($msi[0].Length / 1MB, 1)) MB)"
+      # install over 0.10, repair and uninstall on the runner (administrator, disposable); user data must survive
+      - name: MSI install, upgrade, repair and uninstall
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.10.0 --repo $env:GITHUB_REPOSITORY --pattern 'IPMaster-0.10.0-win-x64-setup-framework-dependent.msi' --dir $env:RUNNER_TEMP
+          $old = Join-Path $env:RUNNER_TEMP 'IPMaster-0.10.0-win-x64-setup-framework-dependent.msi'
+          $new = (Get-ChildItem artifacts/ci/packages -Filter 'IPMaster-*-win-x64-setup.msi')[0].FullName
+          ./scripts/ci/msi-lifecycle.ps1 -Msi $new -OldMsi $old -LogDir (Join-Path $env:RUNNER_TEMP 'msi-logs')
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: msi-logs
+          path: ${{ runner.temp }}/msi-logs
+          retention-days: 7
       # kept 7 days for inspection; this is not a release
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: IPMaster-win-x64
           path: |
-            artifacts/ci/packages/IPMaster-*-win-x64.zip
-            artifacts/ci/packages/IPMaster-*-win-x64-setup-framework-dependent.msi
+            artifacts/ci/packages/IPMaster-*-win-x64-portable.exe
+            artifacts/ci/packages/IPMaster-*-win-x64-setup.msi
+            artifacts/ci/packages/SHA256SUMS.txt
           retention-days: 7

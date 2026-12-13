@@ -59,6 +59,12 @@ public sealed partial class CliApp
             return ExitCodes.Ok;
         }
 
+        if (o.Notices)
+        {
+            await _out.WriteLineAsync(Core.Legal.ThirdPartyNotices.Text);
+            return ExitCodes.Ok;
+        }
+
         if (o.Errors.Count > 0)
         {
             foreach (var e in o.Errors) await _err.WriteLineAsync("error: " + e);

@@ -54,6 +54,7 @@ public partial class MainWindow : Window, IDialogs
             Vm?.InitContinuous();
             HookContinuous();
             InitPhase6();
+            StartAutomaticUpdateCheck(); // waits 3 s on its own: never delays start-up
             if (Vm?.StartupMessage is { } msg) await ShowMessageAsync("Settings", msg);
             if (Vm is not null) await Vm.AutoLoadAsync();
         };
@@ -656,6 +657,7 @@ public partial class MainWindow : Window, IDialogs
 
         RecentMenu.IsEnabled = s.RecentFiles.Count > 0;
         AutoLoadSaveItem.IsChecked = s.AutoLoadSaveRecent;
+        AutoUpdateItem.IsChecked = s.Updates.AutoCheck;
 
         BookmarksMenu.Items.Clear();
         var add = new MenuItem { Header = "_Add current range…" };
@@ -1134,6 +1136,8 @@ public partial class MainWindow : Window, IDialogs
     /// <summary>About → author line, from the assembly metadata (Directory.Build.props).</summary>
     public static string AuthorLine => "Author: " + (typeof(MainWindow).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyCompanyAttribute), false).OfType<System.Reflection.AssemblyCompanyAttribute>().FirstOrDefault()?.Company ?? "");
 
+    private async void OnThirdPartyNotices(object? sender, RoutedEventArgs e) => await Dialogs.TextAsync(this, "Third-party notices", Core.Legal.ThirdPartyNotices.Text);
+
     private async void OnAbout(object? sender, RoutedEventArgs e)
     {
         if (Vm is null) return;
@@ -1141,7 +1145,7 @@ public partial class MainWindow : Window, IDialogs
         var sb = new StringBuilder();
         var c = CultureInfo.CurrentCulture;
         sb.AppendLine(c, $"IPMaster {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}");
-        sb.AppendLine("Portable network scanner. All scanning runs locally; no account or online service is used.");
+        sb.AppendLine("Portable network scanner. All scanning runs locally; no account is used. The only request to an online service is the update check (GitHub), which you can turn off in the Help menu.");
         sb.AppendLine(AuthorLine);
         sb.AppendLine();
         sb.AppendLine("Capabilities on this computer:");

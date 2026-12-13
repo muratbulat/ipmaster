@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>License — IPMaster</title>
   <meta name="description" content="IPMaster is free software licensed under the GNU General Public License version 3 only (GPL-3.0-only).">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#07080c">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#07080c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+  <script>try{const t=localStorage.getItem('ipm-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <link rel="canonical" href="https://getipmaster.xyz/license/">
   <link rel="license" href="https://github.com/muratbulat/ipmaster/blob/main/LICENSE">
   <link rel="icon" href="../public/images/branding/favicon.ico" sizes="any">
@@ -17,6 +19,11 @@
   <meta property="og:title" content="IPMaster license: GPL-3.0-only">
   <meta property="og:description" content="IPMaster is free software under the GNU General Public License version 3 only.">
   <meta property="og:url" content="https://getipmaster.xyz/license/">
+  <meta property="og:image" content="https://getipmaster.xyz/public/images/branding/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="IPMaster: from SysAdmins, for SysAdmins. Open-source network scanner.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
@@ -33,11 +40,16 @@
           <li><a href="../#features">Features</a></li>
           <li><a href="../#screenshots">Screenshots</a></li>
           <li><a href="../#download">Download</a></li>
+          <li><a href="../#faq">FAQ</a></li>
           <li><a href="../#docs">Docs</a></li>
           <li><a href="./" aria-current="page">License</a></li>
           <li><a class="nav-cta" href="https://github.com/muratbulat/ipmaster">GitHub</a></li>
         </ul>
       </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" hidden aria-label="Theme: System. Change theme">
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor"/></svg>
+        <span class="theme-label">System</span>
+      </button>
     </div>
   </header>
 
@@ -92,5 +104,6 @@
       </nav>
     </div>
   </footer>
+  <script src="../site.js" defer></script>
 </body>
 </html>

@@ -188,6 +188,9 @@ public sealed record AppSettings
 
     public Monitoring.BackgroundSettings Background { get; set; } = new();
 
+    /// <summary>Update check (D-141): automatic daily check of the latest stable GitHub release, skipped version, cache.</summary>
+    public Updates.UpdateSettings Updates { get; set; } = new();
+
     public Monitoring.HistorySettings History { get; set; } = new();
 
     /// <summary>Notification Center (D-122): provider profiles, rules, quiet hours. Off by default.</summary>

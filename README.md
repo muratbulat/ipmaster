@@ -1,130 +1,107 @@
-# IPMaster
+<p align="center">
+  <img src="website/public/images/branding/ipmaster-icon.png" alt="" width="88" height="88">
+</p>
 
-IPMaster is a portable network scanner and administration toolkit for Windows, Linux and macOS. One executable
-provides a desktop application and a command line. Website and downloads: <https://getipmaster.xyz/>.
+<h1 align="center">IPMaster</h1>
+
+<p align="center"><strong>From SysAdmins, for SysAdmins.</strong><br>
+Network scanning, monitoring and diagnostics in one desktop toolkit, with a command line in the same executable.</p>
+
+<p align="center">
+  <a href="https://github.com/muratbulat/ipmaster/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/muratbulat/ipmaster?sort=semver&display_name=tag"></a>
+  <a href="https://github.com/muratbulat/ipmaster/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/muratbulat/ipmaster/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Licence: GPL-3.0-only" src="https://img.shields.io/badge/licence-GPL--3.0--only-blue"></a>
+</p>
+
+<p align="center">
+  <a href="https://getipmaster.xyz/">Website</a> ·
+  <a href="https://github.com/muratbulat/ipmaster/releases/latest">Download</a> ·
+  <a href="docs/INSTALL.md">Install</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
+
+![IPMaster main window after scanning 10.20.0.1-10.20.0.64 of the synthetic murat.local network: sixteen devices with IP address, MAC address, response time, host name and device type](website/public/images/gallery/scan-results.png)
+
+IPMaster is an open-source network scanner and administration toolkit for Windows, with Linux and macOS builds. It finds
+the devices on a network, keeps watching them, and puts the everyday diagnostics a system administrator needs in one place:
+no account, no cloud service, no telemetry.
+
+## Download
+
+| Platform | Package |
+|---|---|
+| Windows 10/11 x64, Arm64 | Portable package (run from anywhere) or MSI installer (all users, silent install, upgrades) |
+| Linux x64, Arm64 | `.tar.gz` with the `IPMaster` executable (preview) |
+| macOS Apple silicon, Intel | `.tar.gz` with `IPMaster.app`, unsigned (preview) |
+
+All packages are on the [latest release](https://github.com/muratbulat/ipmaster/releases/latest) page with `SHA256SUMS.txt`;
+from 0.11 every package is self-contained, so no .NET installation is needed (0.10's MSIs need the .NET 10 Desktop Runtime). Installation, MSI options, verification and where
+settings are kept: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Key capabilities
 
-- IPv4/IPv6 range scanning (ICMP, ARP, TCP ports) with host names, MAC addresses, vendors and device types.
-- Remote queries: WMI, registry, services, performance counters, SNMP v1/v2c/v3, SSH, PowerShell and scripts.
-- Discovery: DHCP servers, UPnP, mDNS, WSD, ONVIF, duplicate IP addresses, Wake-on-LAN.
-- Continuous operations: live monitoring (latency, loss, jitter), background scanning, device history and notifications.
-- Network tools: DNS diagnostics and bulk audit, TCP, TLS, HTTP/API, LDAP, NTP, SMTP tools (client tester and a local server that captures mail for inspection), syslog receiver, SNMP tester and
-  interface monitor, LLDP/CDP topology, path and MTU analysis, iPerf throughput tests (with an installed iperf3 or iperf2), IP calculator, download/transfer calculator, RAID capacity calculator, device IP
-  discovery with an isolated DHCP server, a Wi-Fi analyzer (Windows) and a KMS activation manager (Windows: Windows and Office
-  licence status, official KMS client setup keys, confirmed activation against your own KMS host, and License Conversion: Retail, OEM or MAK to KMS, Windows Server Evaluation to the full edition with DISM, Office Retail to Volume with an Office Deployment Tool configuration, each previewed and verified), a WinGet manager (updates and new installs)
-  (Windows) and a read-only Group Policy viewer (Windows).
-- Exports: CSV, TXT, HTML, XML, JSON, SQLite; light and dark themes; keyboard shortcuts and a command navigator.
+- **Scanning**: IPv4 and IPv6 ranges with ICMP, ARP and TCP ports; host names, MAC addresses, vendors and device types;
+  exports to CSV, TXT, HTML, XML, JSON and SQLite.
+- **Discovery**: DHCP servers, UPnP, mDNS, WS-Discovery, ONVIF, LLDP/CDP topology, duplicate addresses, Wake-on-LAN, and
+  device IP discovery with an isolated DHCP server.
+- **Monitoring**: live latency, loss and jitter, background scans, device history and notifications (ntfy, webhooks,
+  Gotify, e-mail, desktop); a continuous network path and MTU monitor.
+- **Network tools**: DNS diagnostics and bulk audit, TCP, TLS, HTTP/API, LDAP, NTP, SMTP (client tester and a local capture
+  server), syslog receiver, SNMP v1/v2c/v3 with an interface monitor, iPerf throughput tests.
+- **Remote management**: WMI, registry, services, performance counters, SNMP, SSH, PowerShell and script queries as scan
+  columns, with an encrypted credential store.
+- **Windows administration**: Wi-Fi analyzer and optimizer, WinGet manager, read-only Group Policy viewer, KMS activation
+  manager with licence conversion.
+- **Calculators**: IP subnets (IPv4 and IPv6), download/transfer time and RAID capacity.
 
-## Supported operating systems
+<table>
+  <tr>
+    <td width="50%"><img src="website/public/images/gallery/network-path-mtu-monitor.png" alt="Network Path and MTU Monitor with per-hop loss, median, 95th percentile and jitter for a synthetic path"></td>
+    <td width="50%"><img src="website/public/images/gallery/ip-calculator.png" alt="IP Calculator with an IPv4 subnet, its bit-level breakdown and subnet splitting"></td>
+  </tr>
+  <tr>
+    <td><img src="website/public/images/gallery/smtp-tools.png" alt="SMTP Tools client tester showing each SMTP stage of a test against a demo server"></td>
+    <td><img src="website/public/images/gallery/wi-fi-analyzer-optimizer.png" alt="Wi-Fi Analyzer and Optimizer with networks, channels and channel advice from demo data"></td>
+  </tr>
+</table>
 
-- Windows 10/11 (x64, Arm64): all features.
-- Linux and macOS (x64, Arm64): scanning, exports, CLI and most tools; Windows-only features (WMI, registry, Wi-Fi
-  analysis, some management actions) report "unsupported" with a reason.
-- Per-feature details, verification status and the external contracts (CLI, exit codes, files): [COMPATIBILITY.md](COMPATIBILITY.md).
+Screenshots use synthetic demo data. More on the [website](https://getipmaster.xyz/#screenshots).
 
-## Requirements
+## Platforms
 
-- Release packages come in two flavours: **portable** (`…-portable`, self-contained, no .NET installation needed) and
-  **normal** (smaller; needs the [.NET 10 runtime](https://dotnet.microsoft.com/download/dotnet/10.0)). Windows also has
-  an MSI installer of the normal flavour.
-- Building from source needs the .NET 10 SDK (see `global.json`).
-- Optional: Npcap (Windows) or libpcap for packet capture features; Nmap or Python for their query types.
+| | Windows 10/11 | Linux | macOS |
+|---|---|---|---|
+| Desktop application | Yes | Preview, not yet validated | Preview, not yet validated |
+| Command line | Yes | Run on x64 | Built |
+| Scanning, discovery, monitoring, network tools | Yes | Yes | Yes |
+| WMI, registry, Wi-Fi, WinGet, Group Policy, KMS | Yes | Unsupported (with a reason) | Unsupported (with a reason) |
 
-## Build
+Per-feature status and the stable contracts (command line, exit codes, files): [COMPATIBILITY.md](COMPATIBILITY.md).
 
-```powershell
-dotnet build IPMaster.slnx
-dotnet test --project tests/IPMaster.Tests
-./scripts/dev.ps1                  # development build: artifacts/dev/<runtime>/IPMaster(.exe)
-```
-
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for details.
-
-## Usage
-
-```powershell
-IPMaster                           # desktop application
-IPMaster --cli /help               # command-line help
-IPMaster --cli /range:192.168.1.0/24 /auto:results.csv
-IPMaster /version                  # slash switches select the command line directly
-IPMaster --help                    # launcher options
-```
-
-The command line writes results to stdout or the given file, diagnostics to stderr, and returns an exit code
-(0 success, 1 usage, 2 targets, 3 settings, 4 output, 6 scan failed, 130 cancelled).
-
-## Release packages
+## Command line
 
 ```powershell
-./scripts/publish.ps1 -Runtimes win-x64     # or -All for Windows, Linux and macOS
-./scripts/release-dev.ps1                   # the same packages from dev, checked, in artifacts/dev/ (local testing)
+IPMaster --cli /help                                   # all switches
+IPMaster --cli /range:192.168.1.0/24 /auto:results.csv # scan and save
+IPMaster /version                                      # a slash switch selects the command line directly
 ```
 
-Published releases are built from `main` only ([docs/standards/RELEASE.md](docs/standards/RELEASE.md)).
-
-The packages are written to `artifacts/packages/`: `IPMaster-<version>-<runtime>-portable.zip` (self-contained) and
-`IPMaster-<version>-<runtime>.zip` (needs the .NET 10 runtime); Linux and macOS use `.tar.gz`. The unpacked releases are
-in `artifacts/release/<runtime>-portable/` and `artifacts/release/<runtime>/`. Unpack and run `IPMaster`; settings are
-stored next to the executable when that folder is writable, otherwise in the user's application-data folder.
-Every package (and the MSI) also contains `LICENSE`, `THIRD-PARTY-NOTICES.md`, `licenses/` and `SOURCE.txt`, which
-names the source commit the package was built from.
-
-### Windows Installer (MSI)
-
-```powershell
-./scripts/publish.ps1 -Format InstallerMSI -Runtimes win-x64   # -All builds the MSIs with the other packages
-```
-
-`artifacts/packages/IPMaster-<version>-win-x64-setup-framework-dependent.msi` installs the framework-dependent
-`IPMaster.exe` for all users in `Program Files\IPMaster`, adds a Start Menu shortcut and an Installed Apps entry, and
-supports repair and major upgrades. It needs the .NET 10 runtime: the installer checks for it and stops with a link
-when it is missing; it never downloads anything. Settings and history stay in `%APPDATA%\IPMaster` and are not removed
-on uninstall. `SHA256SUMS.txt` lists the checksums of all packages. Built with WiX Toolset v5 (MS-RL).
-
-```powershell
-msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi                         # interactive
-msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn /norestart          # silent
-msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn DESKTOPSHORTCUT=1   # with a desktop shortcut
-msiexec /x IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn /norestart          # silent uninstall
-```
-
-A newer installed version is never replaced by an older MSI; uninstall it first.
-
-## Website
-
-<https://getipmaster.xyz/> is the static site in `website/` (plain HTML, CSS and a small script; no build
-step: the folder is published as is), deployed by `.github/workflows/pages.yml` on pushes to `main` that change it.
-One-time setup: **Settings → Pages → Source: GitHub Actions**. Preview locally with:
-
-```powershell
-python -m http.server 8080 -d website      # then open http://localhost:8080/
-```
-
-Custom domain: `getipmaster.xyz`, set under **Settings → Pages → Custom domain** (an Actions-deployed site needs no
-`CNAME` file). The `canonical` and `og:` URLs in `website/index.html` and `website/license/` use it; change them together
-with the domain.
+Results go to stdout or the given file, diagnostics to stderr; exit codes: 0 success, 1 usage, 2 targets, 3 settings,
+4 output, 6 scan failed, 130 cancelled.
 
 ## Documentation
 
-- [CHANGELOG.md](CHANGELOG.md): changes per release.
-- [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): build, test and contribute.
+- [docs/INSTALL.md](docs/INSTALL.md): packages, MSI options, download verification, settings, updates.
+- [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): build, test, package and contribute.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): projects, layers and the scan engine.
 - [docs/standards/](docs/standards/STANDARDS-REGISTER.md): engineering, UI, writing, accessibility, protocol, security,
-  performance, testing and release rules.
-- [SECURITY.md](SECURITY.md): reporting a vulnerability and verifying a download.
+  performance, testing and release rules; [docs/QUALITY.md](docs/QUALITY.md) for their status.
+- [docs/WEBSITE.md](docs/WEBSITE.md): the website and its quality gates.
+- [SECURITY.md](SECURITY.md): reporting a vulnerability. [SUPPORT.md](SUPPORT.md): getting help.
 
 ## License
 
-Copyright (C) 2026 Murat Bulat.
-
-IPMaster is free software, licensed under the **GNU General Public License version 3 only** (SPDX: `GPL-3.0-only`).
-The full text is in [LICENSE](LICENSE).
-
-- You may use, study and modify IPMaster under the terms of the GPLv3.
-- If you distribute IPMaster or a modified version, you must do so under the GPLv3: keep the copyright and licence
-  notices, mark your changes, and provide the corresponding source code.
-- IPMaster comes with no warranty, to the extent permitted by law (GPLv3 sections 15 and 16).
-- Third-party components keep their own licences: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-Distribution and source details: [docs/LICENSING.md](docs/LICENSING.md). The GPL applies to the source in this
-repository from the commit that added `LICENSE`; it does not change the terms of packages published before then.
+Copyright (C) 2026 Murat Bulat. IPMaster is free software under the **GNU General Public License version 3 only**
+(`GPL-3.0-only`, [LICENSE](LICENSE)), with no warranty. Third-party components keep their own licences
+([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)); distribution and source obligations: [docs/LICENSING.md](docs/LICENSING.md).

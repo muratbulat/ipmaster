@@ -4,15 +4,12 @@
     <OutputType>Package</OutputType>
     <ProductVersion Condition="'$(ProductVersion)' == ''">0.0.0</ProductVersion>
     <InstallerPlatform Condition="'$(InstallerPlatform)' == ''">x64</InstallerPlatform>
-    <!-- framework-dependent publish output: IPMaster.exe, README.md and the licence files (D-115) -->
+    <!-- the self-contained publish output: IPMaster.exe only (D-142) -->
     <PayloadDir Condition="'$(PayloadDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\artifacts\release\win-$(InstallerPlatform)</PayloadDir>
-    <DotNetVersion Condition="'$(DotNetVersion)' == ''">10.0.0</DotNetVersion>
-    <DefineConstants>ProductVersion=$(ProductVersion);PayloadDir=$(PayloadDir);DotNetVersion=$(DotNetVersion);RepoDir=$(MSBuildThisFileDirectory)..\..\..</DefineConstants>
+    <DefineConstants>ProductVersion=$(ProductVersion);PayloadDir=$(PayloadDir);RepoDir=$(MSBuildThisFileDirectory)..\..\..</DefineConstants>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- ICE61 flags AllowSameVersionUpgrades, which is intended: a rebuild of the same version replaces the installed one -->
     <SuppressIces>ICE61</SuppressIces>
   </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="WixToolset.Netfx.wixext" />
-  </ItemGroup>
+
 </Project>

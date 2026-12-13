@@ -65,7 +65,10 @@ public static class ServiceRegistration
         services.AddSingleton(sp => new ScanEngine(sp.GetRequiredService<ScanProbes>(), sp.GetRequiredService<TimeProvider>(),
             sp.GetService<ILogger<ScanEngine>>()));
         services.AddSingleton<ScanPlanner>();
-        services.AddSingleton<Core.Monitoring.IRouteTracer, Monitoring.RouteTracer>();
+        services.AddSingleton<Monitoring.RouteTracer>();
+        services.AddSingleton<Core.Monitoring.IRouteTracer>(sp => sp.GetRequiredService<Monitoring.RouteTracer>());
+        services.AddSingleton<Core.Tools.IPathProber>(sp => sp.GetRequiredService<Monitoring.RouteTracer>());
+        services.AddSingleton(_ => new Updates.UpdateChecker()); // one per process; the automatic check is claimed across processes by a file (D-141)
         services.AddSingleton<Core.Monitoring.IHistoryStore>(sp => new Monitoring.HistoryStore(sp.GetRequiredService<SettingsStore>().Directory));
         services.AddSingleton<Monitoring.NetworkIdentifier>();
         services.AddSingleton(sp => new Monitoring.NotificationDispatcher(sp.GetRequiredService<Security.CredentialVault>()));

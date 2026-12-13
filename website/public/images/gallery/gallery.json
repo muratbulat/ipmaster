@@ -1,0 +1,261 @@
+[
+  {
+    "title": "Scan results",
+    "category": "Scanning",
+    "file": "scan-results.png",
+    "width": 1440,
+    "height": 860
+  },
+  {
+    "title": "Download Calculator",
+    "category": "Calculators",
+    "file": "download-calculator.png",
+    "width": 600,
+    "height": 640
+  },
+  {
+    "title": "IP Calculator",
+    "category": "Calculators",
+    "file": "ip-calculator.png",
+    "width": 1180,
+    "height": 860
+  },
+  {
+    "title": "RAID Calculator",
+    "category": "Calculators",
+    "file": "raid-calculator.png",
+    "width": 760,
+    "height": 820
+  },
+  {
+    "title": "Device IP Discovery \u0026 DHCP Server",
+    "category": "Discovery",
+    "file": "device-ip-discovery-dhcp-server.png",
+    "width": 1200,
+    "height": 860
+  },
+  {
+    "title": "LLDP / CDP Topology Explorer",
+    "category": "Discovery",
+    "file": "lldp-cdp-topology-explorer.png",
+    "width": 1200,
+    "height": 820
+  },
+  {
+    "title": "Wi-Fi Analyzer \u0026 Optimizer",
+    "category": "Discovery",
+    "file": "wi-fi-analyzer-optimizer.png",
+    "width": 1200,
+    "height": 820
+  },
+  {
+    "title": "DNS Tools",
+    "category": "Network Diagnostics",
+    "file": "dns-tools.png",
+    "width": 1150,
+    "height": 800
+  },
+  {
+    "title": "HTTP / API Tester",
+    "category": "Network Diagnostics",
+    "file": "http-api-tester.png",
+    "width": 1100,
+    "height": 800
+  },
+  {
+    "title": "Network Path \u0026 MTU Monitor",
+    "category": "Network Diagnostics",
+    "file": "network-path-mtu-monitor.png",
+    "width": 1240,
+    "height": 840
+  },
+  {
+    "title": "Network Path \u0026 MTU Monitor - Timeline",
+    "category": "Network Diagnostics",
+    "file": "network-path-mtu-monitor-timeline.png",
+    "width": 1240,
+    "height": 840
+  },
+  {
+    "title": "NTP Time Checker",
+    "category": "Network Diagnostics",
+    "file": "ntp-time-checker.png",
+    "width": 1050,
+    "height": 720
+  },
+  {
+    "title": "TCP Connection Tester",
+    "category": "Network Diagnostics",
+    "file": "tcp-connection-tester.png",
+    "width": 1100,
+    "height": 760
+  },
+  {
+    "title": "TLS Certificate Inspector",
+    "category": "Network Diagnostics",
+    "file": "tls-certificate-inspector.png",
+    "width": 1000,
+    "height": 760
+  },
+  {
+    "title": "LDAP / Active Directory Tester",
+    "category": "Network Services",
+    "file": "ldap-active-directory-tester.png",
+    "width": 1150,
+    "height": 820
+  },
+  {
+    "title": "SMTP Tools",
+    "category": "Network Services",
+    "file": "smtp-tools.png",
+    "width": 1180,
+    "height": 820
+  },
+  {
+    "title": "SMTP Tools - Server \u0026 mail capture",
+    "category": "Network Services",
+    "file": "smtp-tools-server-mail-capture.png",
+    "width": 1180,
+    "height": 820
+  },
+  {
+    "title": "SNMP Tools",
+    "category": "Network Services",
+    "file": "snmp-tools.png",
+    "width": 1200,
+    "height": 820
+  },
+  {
+    "title": "Syslog Receiver",
+    "category": "Network Services",
+    "file": "syslog-receiver.png",
+    "width": 1200,
+    "height": 800
+  },
+  {
+    "title": "Credential Manager",
+    "category": "Remote Management",
+    "file": "credential-manager.png",
+    "width": 760,
+    "height": 460
+  },
+  {
+    "title": "Remote Query Manager",
+    "category": "Remote Management",
+    "file": "remote-query-manager.png",
+    "width": 1000,
+    "height": 620
+  },
+  {
+    "title": "Wake-on-LAN Manager",
+    "category": "Remote Management",
+    "file": "wake-on-lan-manager.png",
+    "width": 820,
+    "height": 480
+  },
+  {
+    "title": "Group Policy Viewer",
+    "category": "System Administration",
+    "file": "group-policy-viewer.png",
+    "width": 960,
+    "height": 700
+  },
+  {
+    "title": "KMS Activation Manager",
+    "category": "System Administration",
+    "file": "kms-activation-manager.png",
+    "width": 980,
+    "height": 720
+  },
+  {
+    "title": "KMS License Conversion",
+    "category": "System Administration",
+    "file": "kms-license-conversion.png",
+    "width": 760,
+    "height": 560
+  },
+  {
+    "title": "WinGet Manager",
+    "category": "System Administration",
+    "file": "winget-manager.png",
+    "width": 960,
+    "height": 680
+  },
+  {
+    "title": "Options",
+    "category": "Settings",
+    "file": "options.png",
+    "width": 800,
+    "height": 640
+  },
+  {
+    "title": "Device Inventory",
+    "category": "Monitoring",
+    "file": "device-inventory.png",
+    "width": 1100,
+    "height": 620
+  },
+  {
+    "title": "Compare Columns",
+    "category": "Scanning",
+    "file": "compare-columns.png",
+    "width": 900,
+    "height": 600
+  },
+  {
+    "title": "Remote Query Manager: SNMP",
+    "category": "Remote Management",
+    "file": "remote-query-manager-snmp.png",
+    "width": 1000,
+    "height": 620
+  },
+  {
+    "title": "Remote Query Manager: Scripting",
+    "category": "Remote Management",
+    "file": "remote-query-manager-scripting.png",
+    "width": 1000,
+    "height": 620
+  },
+  {
+    "title": "Remote Query Manager: Nmap",
+    "category": "Remote Management",
+    "file": "remote-query-manager-nmap.png",
+    "width": 1000,
+    "height": 620
+  },
+  {
+    "title": "DNS Tools: Bulk Audit",
+    "category": "Network Diagnostics",
+    "file": "dns-tools-bulk-audit.png",
+    "width": 1150,
+    "height": 800
+  },
+  {
+    "title": "SNMP Tools: Interface Monitor",
+    "category": "Network Services",
+    "file": "snmp-tools-interface-monitor.png",
+    "width": 1200,
+    "height": 820
+  },
+  {
+    "title": "External Tools Manager",
+    "category": "System Administration",
+    "file": "external-tools-manager.png",
+    "width": 1000,
+    "height": 600
+  },
+  {
+    "title": "WinGet: Install Packages",
+    "category": "System Administration",
+    "file": "winget-install-packages.png",
+    "width": 900,
+    "height": 600
+  },
+  {
+    "title": "Notification Center",
+    "category": "Monitoring",
+    "file": "notification-center.png",
+    "width": 1000,
+    "height": 600
+  }
+]

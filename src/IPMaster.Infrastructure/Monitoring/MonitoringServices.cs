@@ -103,7 +103,7 @@ public sealed class NetworkIdentifier(INetworkAdapterProvider adapters, INeighbo
 }
 
 /// <summary>ICMP traceroute (MON-04). Routers often rate-limit ICMP time-exceeded replies, so hop loss may not be real loss.</summary>
-public sealed class RouteTracer : IRouteTracer
+public sealed partial class RouteTracer : IRouteTracer
 {
     public async Task<IReadOnlyList<RouteHop>> TraceAsync(IPAddress destination, int maxHops, TimeSpan timeout, CancellationToken cancellationToken)
     {

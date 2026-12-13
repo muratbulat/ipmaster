@@ -40,7 +40,9 @@ Reproduce: `dotnet run -c Release --project tools/IPMaster.Bench -- 10.0.0.1-10.
 Automated (headless renderer, real key presses): every visible button and input in every window has an accessible name as
 Avalonia's automation peers report it; Tab and Shift+Tab reach every enabled control in every window and wrap without a trap;
 the IP Calculator's address-family choice, address box and tabs work from the keyboard; text tokens meet WCAG 2.2 AA contrast
-in Light and Dark. The website's text contrast is at least 4.5:1 throughout. These checks do not show how a screen reader
+in Light and Dark. The website is checked in CI with Playwright (Chromium, Firefox, WebKit, a mobile viewport: keyboard reach,
+visible focus, reduced motion, no overflow from 320 px, themes) and Lighthouse (accessibility 100 in light and dark, performance
+and best practices at least 95, SEO 100); see docs/WEBSITE.md. These checks do not show how a screen reader
 announces the app.
 
 Not verified yet: use with a screen reader (Narrator, NVDA, Orca, VoiceOver), keyboard-only use by a person, and layouts at

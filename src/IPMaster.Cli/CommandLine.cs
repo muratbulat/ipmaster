@@ -39,6 +39,9 @@ public sealed class CommandLineOptions
 
     public bool Version { get; set; }
 
+    /// <summary>/notices: print the third-party notices embedded in the executable (D-142).</summary>
+    public bool Notices { get; set; }
+
     public string? LoadPath { get; set; }
 
     public string? ConfigPath { get; set; }
@@ -223,6 +226,9 @@ public static class CommandLineParser
                 case "version":
                     o.Version = true;
                     break;
+                case "notices":
+                    o.Notices = true;
+                    break;
                 default:
                     if (FutureSwitches.TryGetValue(name, out var phase)) o.NotImplemented.Add($"/{name.ToLowerInvariant()} ({phase})");
                     else o.Errors.Add($"Unknown switch '/{name}'.");
@@ -328,7 +334,7 @@ public static class CommandLineParser
           /hide            Accepted for compatibility; the CLI never shows a window.
           /yes             Confirm scans larger than the confirmation threshold.
           /quiet           No progress output on stderr.
-          /help, /version
+          /help, /version, /notices (third-party notices and licences)
 
         Exit codes: 0 ok, 1 usage, 2 invalid/empty/oversized targets, 3 settings error,
                     4 output error, 5 switch not implemented in this build, 6 scan failed,

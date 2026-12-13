@@ -51,21 +51,27 @@ Work happens on `dev`; `main` changes only through a pull request from `dev` (D-
 ./scripts/release-main.ps1 [-Runtimes win-x64]  # from main: artifacts/main/; -Tag and -Publish: docs/standards/RELEASE.md
 ./scripts/publish.ps1 -Runtimes win-x64       # the packaging engine alone: one runtime
 ./scripts/publish.ps1 -All                    # win, linux and osx, x64 and arm64
+./scripts/publish.ps1 -Format InstallerMSI -Runtimes win-x64   # the WiX v5 MSI only (D-105; -All builds the MSIs too)
 ```
 
-Each runtime is published in two flavours, both one `IPMaster` executable: **portable** (self-contained, ReadyToRun,
-compressed) and **normal** (framework-dependent: needs the .NET 10 runtime; built without ReadyToRun, which made a
-framework-dependent single file fail at start-up). Native libraries are extracted at first start where the runtime
-needs them. `-Flavor Portable` or `-Flavor Normal` builds only one. The script runs the executable for the build machine's runtime with
+Each runtime is published once, as one self-contained `IPMaster` executable (ReadyToRun, compressed; D-142). Native
+libraries are extracted at first start where the runtime needs them. The package is that file alone (Windows: the EXE
+and the MSI built from it; Linux and macOS: a tar.gz with the executable or `IPMaster.app`); anything else published
+next to it fails the build. The script runs the executable for the build machine's runtime with
 `--cli /version` and refuses to overwrite a release folder that contains settings or history written by running it.
 
+The MSI (`scripts/installer/msi`, WiX Toolset v5, MS-RL build tool, nothing of it is shipped) installs `IPMaster.exe` only,
+with no custom actions; `scripts/ci/msi-lifecycle.ps1` installs, upgrades from 0.10, repairs and uninstalls it on a
+disposable CI runner (never on a workstation). Optional Authenticode signing: `IPMASTER_SIGN_THUMBPRINT` or
+`IPMASTER_SIGN_PFX` (+ `IPMASTER_SIGN_PFX_PASSWORD`) and `IPMASTER_SIGN_TIMESTAMP` (docs/standards/RELEASE.md).
+Installation from the user's side: [INSTALL.md](INSTALL.md). Website: [WEBSITE.md](WEBSITE.md).
 ## Output directories
 
 | Folder | Contents |
 |---|---|
 | `artifacts/dev/<runtime>/` | development build (`dev.ps1`) |
-| `artifacts/release/<runtime>/`, `artifacts/release/<runtime>-portable/` | unpacked releases (`publish.ps1`); macOS: `IPMaster.app` |
-| `artifacts/packages/` | `IPMaster-<version>-<runtime>[-portable].zip` / `.tar.gz` |
+| `artifacts/release/<runtime>/` | the published program (`publish.ps1`); macOS: `IPMaster.app` |
+| `artifacts/packages/` | `IPMaster-<version>-win-<arch>-portable.exe`, `…-setup.msi`, `…-<linux|osx>-<arch>.tar.gz`, `SHA256SUMS.txt` |
 | `artifacts/dev/packages`, `artifacts/main/packages` (and `release/`) | the development and production channels (`release-dev.ps1`, `release-main.ps1`), with `SHA256SUMS.txt` and the SBOM |
 | `src/*/bin`, `src/*/obj` | ordinary SDK build output |
 
