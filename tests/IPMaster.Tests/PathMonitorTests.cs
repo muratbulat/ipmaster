@@ -442,6 +442,31 @@ public class PathProberTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
 
     [Fact]
+    public async Task Every_path_probe_waits_for_the_process_wide_limit()
+    {
+        var global = (SemaphoreSlim)typeof(RouteTracer).GetField("Global", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        var held = 0;
+        try
+        {
+            for (; held < RouteTracer.MaxInFlight; held++) Assert.True(await global.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)); // every slot taken
+            var tracer = new RouteTracer();
+            var round = tracer.ProbeAsync(new PathProbeRequest(IPAddress.Loopback, 8, TimeSpan.FromSeconds(1), TraceHops: false), TestContext.Current.CancellationToken);
+            var trace = tracer.ProbeAsync(new PathProbeRequest(IPAddress.Loopback, 8, TimeSpan.FromSeconds(1), EndToEnd: false), TestContext.Current.CancellationToken);
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            Assert.False(round.IsCompleted); // an endpoint round of any target waits for a slot
+            Assert.False(trace.IsCompleted); // and so does every hop of a route trace
+            global.Release(2);
+            held -= 2;
+            Assert.Equal(HopStatus.Destination, (await round.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).EndToEnd.Status);
+            Assert.Equal(HopStatus.Destination, (await trace.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).Hops[^1].Status);
+        }
+        finally
+        {
+            if (held > 0) global.Release(held);
+        }
+    }
+
+    [Fact]
     public async Task A_round_between_traces_probes_only_the_destination()
     {
         var round = await new RouteTracer().ProbeAsync(new PathProbeRequest(IPAddress.Loopback, 30, Timeout, TraceHops: false), TestContext.Current.CancellationToken);

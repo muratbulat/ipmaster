@@ -25,7 +25,7 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - **RAID Calculator** redesigned as a compact two-column tool: configuration on the left, results on the right (stacked
   in a narrow window). Disks, hot spares and RAID groups are number boxes with arrow buttons (the slider is gone);
   explanations moved to tooltips and only errors you can act on stay visible. A **strip size** (4 KiB to 2,048 KiB, or
-  custom) adds the stripe geometry: data stripe width, full data stripe, redundancy per stripe and physical stripe, per
+  custom) adds the stripe geometry: data stripe width, data stripe size, redundancy per stripe and full stripe size, per
   group for RAID 50/60 and N/A for RAID 1 and JBOD; it never changes the capacity. The disk layout boxes each group,
   mirror pair and the hot spares, and draws the second parity of RAID 6/60 in its own colour.
 

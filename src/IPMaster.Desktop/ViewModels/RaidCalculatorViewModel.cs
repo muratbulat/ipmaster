@@ -166,7 +166,7 @@ public sealed partial class RaidCalculatorViewModel : ObservableObject
             lines.Add($"Data stripe width: {StripeWidth}");
         }
 
-        if (StripeApplies) lines.AddRange([$"Full data stripe: {DataStripe}", $"Redundancy per stripe: {RedundancyStripe}", $"Physical stripe: {PhysicalStripe}"]);
+        if (StripeApplies) lines.AddRange([$"Data stripe size: {DataStripe}", $"Redundancy per stripe: {RedundancyStripe}", $"Full stripe size: {PhysicalStripe}"]);
         if (ArrayStripe.Length > 0) lines.Add($"Whole array: {ArrayStripe}");
         lines.Add("Theoretical capacity before filesystem, metadata and controller overhead.");
         return string.Join(Environment.NewLine, lines);

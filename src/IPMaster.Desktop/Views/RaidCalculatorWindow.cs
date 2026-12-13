@@ -95,8 +95,8 @@ internal sealed class RaidCalculatorWindow : Window
         var presetRow = new WrapPanel { ItemSpacing = Styling.Theme.TightGap, LineSpacing = Styling.Theme.TightGap };
         presetRow.Children.AddRange(presets);
 
-        StripSize = ToolKit.Combo("Strip size", [.. RaidCalculator.StripPresetsKiB.Select(k => k.ToString("N0", CultureInfo.CurrentCulture) + " KiB"), "Custom"], -1, 120);
-        ToolTip.SetTip(StripSize, "The block written to one disk before the next (also called chunk or stripe unit). It sets the stripe geometry, never the capacity.");
+        StripSize = ToolKit.Combo("Strip (chunk) size", [.. RaidCalculator.StripPresetsKiB.Select(k => k.ToString("N0", CultureInfo.CurrentCulture) + " KiB"), "Custom"], -1, 120);
+        ToolTip.SetTip(StripSize, "Strip size (chunk size): the contiguous data written to one member disk before the next (also called stripe unit). It sets the stripe geometry, never the capacity.");
         CustomStrip = Count("Custom strip size in KiB", nameof(vm.StripText), RaidCalculator.MinStripKiB,
             $"Any whole number of KiB from {RaidCalculator.MinStripKiB} to {RaidCalculator.MaxStripKiB:N0}.");
         StripSize.SelectionChanged += (_, _) =>
@@ -112,7 +112,7 @@ internal sealed class RaidCalculatorWindow : Window
         form.Full(presetRow);
         form.Add("Hot spares", Spares);
         var groupRow = form.AddPair("RAID groups", Groups);
-        form.Add("Strip size", new StackPanel { Orientation = Orientation.Horizontal, Spacing = Styling.Theme.TightGap, Children = { StripSize, CustomStrip } });
+        form.Add("Strip (chunk) size", new StackPanel { Orientation = Orientation.Horizontal, Spacing = Styling.Theme.TightGap, Children = { StripSize, CustomStrip } });
         var error = Bound(new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap }, nameof(vm.Error));
         AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Assertive);
         var stripError = Bound(new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap }, nameof(vm.StripError));
@@ -168,14 +168,14 @@ internal sealed class RaidCalculatorWindow : Window
         width.TextWrapping = TextWrapping.Wrap;
         width.TextTrimming = TextTrimming.None;
         var array = Value(nameof(vm.ArrayStripe));
-        var stripeRows = TransferCalculatorWindow.Rows(("Data stripe width", width), ("Full data stripe", Value(nameof(vm.DataStripe))),
-            ("Redundancy per stripe", Value(nameof(vm.RedundancyStripe))), ("Physical stripe", Value(nameof(vm.PhysicalStripe))), ("Whole array", array));
+        var stripeRows = TransferCalculatorWindow.Rows(("Data stripe width", width), ("Data stripe size", Value(nameof(vm.DataStripe))),
+            ("Redundancy per stripe", Value(nameof(vm.RedundancyStripe))), ("Full stripe size", Value(nameof(vm.PhysicalStripe))), ("Whole array", array));
         foreach (var c in stripeRows.Children.Where(c => Grid.GetRow(c) == Grid.GetRow(array)).ToList())
         {
             c.Bind(IsVisibleProperty, new ReflectionBinding(nameof(vm.ArrayStripe)) { Source = vm, Converter = StringConverters.IsNotNullOrEmpty }); // RAID 50/60 only
         }
-        ToolTip.SetTip(stripeRows, "Data stripe width: the strips of one stripe that hold data. Full data stripe: the data one stripe holds (data strips × strip size). "
-            + "Physical stripe: every strip of the stripe, redundancy included. RAID 50 and 60 stripe within each group; the whole array spans every group.");
+        ToolTip.SetTip(stripeRows, "Data stripe width: the strips of one stripe that hold data. Data stripe size: the data one stripe holds (data strips × strip size). "
+            + "Full stripe size: every strip of the stripe, redundancy included. RAID 50 and 60 stripe within each group; the whole array spans every group.");
         var stripe = TransferCalculatorWindow.Card(new StackPanel { Spacing = Styling.Theme.TightGap, Children = { Section("Stripe"), stripeRows } });
 
         var disksPanel = new StackPanel { Spacing = Styling.Theme.ControlGap };
