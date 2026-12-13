@@ -5,17 +5,7 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 
 ## [Unreleased]
 
-### Changed
-- **Release packages** (D-142): Windows downloads are the program itself, `IPMaster-<version>-win-<arch>-portable.exe`, and
-  `IPMaster-<version>-win-<arch>-setup.msi`; Linux and macOS are `IPMaster-<version>-<linux|osx>-<arch>.tar.gz`. Every
-  package is self-contained (no .NET runtime to install) and holds only the program: the ZIPs, the framework-dependent
-  builds and the README, LICENSE, notices and `SOURCE.txt` files are gone. The licence, the third-party notices and the
-  source commit are shown in the program (Help → **Third-party notices…**, `--cli /notices`) and are on GitHub.
-- The MSI installs `IPMaster.exe` only, runs no custom actions or helper programs during setup (the .NET runtime check
-  is gone with the framework-dependent build) and records its folder in `HKLM\SOFTWARE\IPMaster`. It upgrades the 0.10
-  MSI in place; settings and history in `%APPDATA%\IPMaster` are kept.
-- Documentation: a new README, [docs/INSTALL.md](docs/INSTALL.md) (packages, MSI options, verification, settings) and
-  [docs/WEBSITE.md](docs/WEBSITE.md); community files (code of conduct, support, issue forms, pull request template).
+## [0.11.0] - 2026-12-13
 
 ### Added
 - **Update check** (Help → **Check for updates…**, and **Automatically check for updates**, on by default): release builds
@@ -32,7 +22,8 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
   per-minute statistics in a local database with retention, `ipmaster.paths.db`) and Path MTU. Configurable loss, latency
   and route-change alerts; CSV, HTML and PNG export, copy, and saved sessions (JSON). The notes separate real loss from
   routers that only rate-limit ICMP, probes that could not be sent and cancelled rounds, and never claim a definite fault.
-  UDP probing is not offered: it needs raw sockets.- Tools → **SMTP Tools** → **Server & mail capture**: a local SMTP server that keeps every message it receives for
+  UDP probing is not offered: it needs raw sockets.
+- Tools → **SMTP Tools** → **Server & mail capture**: a local SMTP server that keeps every message it receives for
   inspection and never relays or forwards one. Listen address and port (127.0.0.1:2525 by default; another address only
   after a confirmation), Start and Stop with live status, a searchable message list (From, To, subject, time, size,
   attachments), plain text, HTML shown as text (no scripts, no remote images), headers, raw source and attachments (saved
@@ -47,15 +38,23 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
   credentials, profiles, columns and applications stay. Nothing is saved until OK.
 - Release workflow: a CycloneDX SBOM of the shipped executable (listed in `SHA256SUMS.txt`) and SLSA build
   provenance attestations, signed by GitHub, for every package (`gh attestation verify <file> -R muratbulat/ipmaster`).
-- Dependabot update proposals for NuGet packages and the pinned workflow actions.
 - Engineering standards in `docs/standards/` with stable requirement IDs and a public quality summary in `docs/QUALITY.md`.
-
 - Options > View > "ISO 8601 timestamps with UTC offset in results and exports" (off by default).
 - Automated checks for sentence-case labels (in the source and in every rendered window and tab page), keyboard
   reachability (Tab and Shift+Tab in every window) and export column names.
 - CI runs the test suite on macOS too, and unpacks the Linux x64 and macOS Arm64 archives and runs their command line.
 
 ### Changed
+- **Release packages** (D-142): Windows downloads are the program itself, `IPMaster-<version>-win-<arch>-portable.exe`, and
+  `IPMaster-<version>-win-<arch>-setup.msi`; Linux and macOS are `IPMaster-<version>-<linux|osx>-<arch>.tar.gz`. Every
+  package is self-contained (no .NET runtime to install) and holds only the program: the ZIPs, the framework-dependent
+  builds and the README, LICENSE, notices and `SOURCE.txt` files are gone. The licence, the third-party notices and the
+  source commit are shown in the program (Help → **Third-party notices…**, `--cli /notices`) and are on GitHub.
+- The MSI installs `IPMaster.exe` only, runs no custom actions or helper programs during setup (the .NET runtime check
+  is gone with the framework-dependent build) and records its folder in `HKLM\SOFTWARE\IPMaster`. It upgrades the 0.10
+  MSI in place; settings and history in `%APPDATA%\IPMaster` are kept.
+- Documentation: a new README, [docs/INSTALL.md](docs/INSTALL.md) (packages, MSI options, verification, settings) and
+  [docs/WEBSITE.md](docs/WEBSITE.md); community files (code of conduct, support, issue forms, pull request template).
 - Development happens on `dev`; `main` is updated only by pull request from `dev` and is the only source of releases and
   the website. `scripts/release-dev.ps1` builds checked packages of `dev` for local testing (never tagged or uploaded);
   `scripts/release-main.ps1` builds, tags and, after explicit authorization, publishes stable releases from `main`.
@@ -121,7 +120,8 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - First public release: range scanning, device discovery, remote queries, monitoring and network tools; portable and
   framework-dependent packages.
 
-[Unreleased]: https://github.com/muratbulat/ipmaster/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/muratbulat/ipmaster/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/muratbulat/ipmaster/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/muratbulat/ipmaster/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/muratbulat/ipmaster/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/muratbulat/ipmaster/releases/tag/v0.8.0
