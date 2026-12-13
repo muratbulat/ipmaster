@@ -55,7 +55,7 @@ internal sealed class WinGetManagerWindow : Window
         public int Compare(object? x, object? y) => x is Row a && y is Row b ? WinGet.CompareVersions(pick(a), pick(b)) : 0;
     }
 
-    private static readonly string[] FilterNames = ["All", "Updates", "Up to Date"];
+    private static readonly string[] FilterNames = ["All", "Updates", "Up to date"];
     private readonly IWinGetService _service;
     private readonly List<Row> _all = [];
     private readonly ObservableCollection<Row> _rows = [];
@@ -89,7 +89,7 @@ internal sealed class WinGetManagerWindow : Window
         _unavailable = Ui.Banner("", Styling.Theme.Classes.Warning, visible: false);
         _refresh = Ui.Button("Refresh", RefreshAsync);
         ToolTip.SetTip(_refresh, "Reads the installed packages and updates again (winget list).");
-        _install = Ui.Button("Install New…", InstallNewAsync);
+        _install = Ui.Button("Install new…", InstallNewAsync);
         ToolTip.SetTip(_install, "Searches the WinGet catalog and installs packages (winget search, winget install).");
         _filters = FilterNames.Select((t, i) => new RadioButton { Content = t, GroupName = "wingetFilter", IsChecked = i == 0 }).ToArray();
         foreach (var f in _filters) f.IsCheckedChanged += (_, _) => ApplyFilter();
@@ -136,9 +136,9 @@ internal sealed class WinGetManagerWindow : Window
         });
         _grid.SelectionChanged += (_, _) => UpdateButtons();
 
-        _updateSelected = Ui.Button("Update Selected…", () => UpdateAsync(selectedOnly: true));
+        _updateSelected = Ui.Button("Update selected…", () => UpdateAsync(selectedOnly: true));
         ToolTip.SetTip(_updateSelected, "Updates the selected packages that have a confirmed update, one at a time.");
-        _updateAll = Ui.Button("Update All…", () => UpdateAsync(selectedOnly: false), accent: true);
+        _updateAll = Ui.Button("Update all…", () => UpdateAsync(selectedOnly: false), accent: true);
         ToolTip.SetTip(_updateAll, "Updates every package with a confirmed update. Pinned and unknown versions are excluded.");
         _cancel = Ui.Button("Cancel", () =>
         {
@@ -221,7 +221,7 @@ internal sealed class WinGetManagerWindow : Window
         foreach (var r in _rows.Where(r => keep.Contains(r.Id))) _grid.SelectedItems.Add(r);
         var updates = _all.Count(r => r.State == WinGetStatus.UpdateAvailable);
         var current = _all.Count(r => r.State is WinGetStatus.Current or WinGetStatus.Updated);
-        _summary.Text = $"Installed: {_all.Count}     Updates: {updates}     Up to Date: {current}     Other: {_all.Count - updates - current}";
+        _summary.Text = $"Installed: {_all.Count}     Updates: {updates}     Up to date: {current}     Other: {_all.Count - updates - current}";
         UpdateButtons();
     }
 

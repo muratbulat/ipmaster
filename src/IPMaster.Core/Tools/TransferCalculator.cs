@@ -145,11 +145,10 @@ public sealed record DataUnit(string Symbol, string Name, UnitGroup Group, BigIn
 {
     public Rational Factor => Rational.FromInteger(Bits);
 
-    /// <summary>The rate unit's symbol ("MB/s", "Mbps", "MiB/s", "Mib/s").</summary>
+    /// <summary>The rate unit's symbol (IPM-DATA-003): "MB/s", "Mbit/s", "MiB/s", "Mibit/s".</summary>
     public string RateSymbol => Group switch
     {
-        UnitGroup.DecimalBits => Symbol == "b" ? "bps" : Symbol[..^1] + "bps",
-        UnitGroup.BinaryBits => Symbol + "/s",
+        UnitGroup.DecimalBits or UnitGroup.BinaryBits => Symbol[..^1] + "bit/s",
         _ => Symbol + "/s",
     };
 
@@ -183,14 +182,21 @@ public static class DataUnits
 
     public static DataUnit Get(string symbol) => TryGet(symbol) ?? throw new ArgumentException($"Unknown unit '{symbol}'.", nameof(symbol));
 
-    /// <summary>By size symbol ("GiB") or rate symbol ("Mbps", "MB/s", "Kib/s"); case-sensitive (b ≠ B).</summary>
-    public static DataUnit? TryGet(string symbol) =>
-        All.FirstOrDefault(u => u.Symbol == symbol) ?? All.FirstOrDefault(u => u.RateSymbol == symbol);
+    /// <summary>
+    /// By size symbol ("GiB") or rate symbol ("Mbit/s", "MB/s", "Kibit/s"); case-sensitive (b ≠ B). The older spellings "Mbps",
+    /// "kbps" and "Kib/s" are still accepted as input.
+    /// </summary>
+    public static DataUnit? TryGet(string symbol)
+    {
+        ArgumentNullException.ThrowIfNull(symbol);
+        var legacy = symbol.EndsWith("bps", StringComparison.Ordinal) ? symbol[..^3] + "bit/s" : symbol.EndsWith("b/s", StringComparison.Ordinal) ? symbol[..^3] + "bit/s" : symbol;
+        return All.FirstOrDefault(u => u.Symbol == symbol) ?? All.FirstOrDefault(u => u.RateSymbol == symbol) ?? All.FirstOrDefault(u => u.RateSymbol == legacy);
+    }
 
     /// <summary>Most used first: offered above the full catalogue.</summary>
     public static readonly string[] CommonSizes = ["MB", "GB", "TB", "MiB", "GiB", "TiB"];
 
-    public static readonly string[] CommonRates = ["Mbps", "Gbps", "MB/s", "GB/s", "MiB/s"];
+    public static readonly string[] CommonRates = ["Mbit/s", "Gbit/s", "MB/s", "GB/s", "MiB/s"];
 }
 
 public enum TransferMode

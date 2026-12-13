@@ -77,6 +77,8 @@ internal static class Ui
     public static DataGrid Grid(params (string Header, string Path, double Width)[] columns)
     {
         var g = new DataGrid { IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Extended, CanUserSortColumns = true, CanUserResizeColumns = true };
+        // a default accessible name from the columns; callers with a better name set their own (IPM-A11Y-002)
+        Avalonia.Automation.AutomationProperties.SetName(g, string.Join(", ", columns.Select(c => c.Header).Where(h => h.Length > 0).Take(3)));
         foreach (var (h, p, w) in columns)
         {
             // never narrower than the header (title plus sort glyph); fill columns keep a usable minimum
@@ -156,8 +158,8 @@ internal sealed class DiscoveryWindow : Window
         MinHeight = 300;
         var onvif = protocol == DiscoveryProtocol.Onvif;
         var grid = onvif
-            ? Ui.Grid(("Brand & Model", "BrandModel", 220), ("Firmware & Serial", "FirmwareSerial", 200), ("IP Address", "Ip", 140), ("Stream URL", "Url", 0))
-            : Ui.Grid(("Device Type", "Type", 180), ("Device Name", "Name", 220), ("IP Address", "Ip", 140), ("Device User Interface", "Url", 0));
+            ? Ui.Grid(("Brand & model", "BrandModel", 220), ("Firmware & serial", "FirmwareSerial", 200), ("IP address", "Ip", 140), ("Stream URL", "Url", 0))
+            : Ui.Grid(("Device type", "Type", 180), ("Device name", "Name", 220), ("IP address", "Ip", 140), ("Device user interface", "Url", 0));
         var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "status" } };
         var user = new TextBox { PlaceholderText = "user", Width = 140 };
         var pass = new TextBox { PlaceholderText = "password", Width = 140, PasswordChar = '•' };
@@ -190,7 +192,7 @@ internal sealed class DiscoveryWindow : Window
             }
         }
 
-        scan = Ui.Button("Scan Devices", ScanAsync, accent: true);
+        scan = Ui.Button("Scan devices", ScanAsync, accent: true);
         var open = Ui.Button("Open", () =>
         {
             if (grid.SelectedItem is Row r && r.Url.Length > 0) status.Text = Shell.OpenDeviceUrl(r.Url).Message;
@@ -230,16 +232,18 @@ internal sealed class DhcpWindow : Window
         Height = 640;
         MinWidth = Styling.Theme.ToolMinWidth;
         MinHeight = Styling.Theme.ToolMinHeight;
-        var grid = Ui.Grid(("Type", "Type", 70), ("DHCP Server", "Server", 140), ("Offered Address", "Offered", 130), ("Gateway", "Gateway", 130), ("DNS", "Dns", 160),
+        var grid = Ui.Grid(("Type", "Type", 70), ("DHCP server", "Server", 140), ("Offered address", "Offered", 130), ("Gateway", "Gateway", 130), ("DNS", "Dns", 160),
             ("Client", "Client", 140), ("Response", "Response", 0));
         var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "status" }, TextWrapping = TextWrapping.Wrap };
         var custom = new TextBox { Text = customOptions, PlaceholderText = "e.g. 160, 66, 67", Width = 180 };
+        Avalonia.Automation.AutomationProperties.SetName(custom, "Additional DHCP option numbers");
         var adapters = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
             .SelectMany(n => n.GetIPProperties().UnicastAddresses.Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork).Select(u => (n.Name, u.Address))).ToList();
         var adapter = new ComboBox { ItemsSource = Enumerable.Repeat("Default route", 1).Concat(adapters.Select(x => $"{x.Name} ({x.Address})")).ToList(), SelectedIndex = 0, Width = 260 };
         var expected = new TextBox { PlaceholderText = "expected server(s), e.g. 192.0.2.1", Width = 220 };
         var listenSeconds = new NumericUpDown { Value = 30, Minimum = 5, Maximum = 600, Increment = 5, FormatString = "0", Width = 110 };
+        Avalonia.Automation.AutomationProperties.SetName(listenSeconds, "Listen time in seconds");
         var findings = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         // grows with its content up to 140 px and gives way at small window sizes (it scrolls inside)
         var comparison = new TextBox { IsReadOnly = true, AcceptsReturn = true, FontFamily = ToolKit.Mono, MinHeight = 48, MaxHeight = 140, TextWrapping = TextWrapping.NoWrap };
@@ -360,7 +364,8 @@ internal sealed class DuplicateIpWindow : Window
             ItemsSource = interfaces.Select(i => $"{i.Adapter.Name} — {i.Address}").ToList(), SelectedIndex = interfaces.Count > 0 ? 0 : -1, MinWidth = 360,
             IsEnabled = interfaces.Count > 0,
         };
-        var grid = Ui.Grid(("IP Address", "Address", 160), ("MAC Address", "Mac", 180), ("Vendor", "Vendor", 0));
+        Avalonia.Automation.AutomationProperties.SetName(combo, "Network interface");
+        var grid = Ui.Grid(("IP address", "Address", 160), ("MAC address", "Mac", 180), ("Vendor", "Vendor", 0));
         var progress = new ProgressBar { Minimum = 0, Maximum = 100, Width = 160, MinWidth = 0 };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "status" } };
         var cap = scanner.Capability;
@@ -403,8 +408,8 @@ internal sealed class WolManagerWindow : Window
         Height = 480;
         _settings = settings;
         _items = new ObservableCollection<WolTarget>(settings.Targets);
-        var grid = Ui.Grid(("MAC Address", nameof(WolTarget.Mac), 170), ("Destination", nameof(WolTarget.Destination), 180),
-            ("Host Name", nameof(WolTarget.HostName), 180), ("Friendly Name", nameof(WolTarget.FriendlyName), 0));
+        var grid = Ui.Grid(("MAC address", nameof(WolTarget.Mac), 170), ("Destination", nameof(WolTarget.Destination), 180),
+            ("Hostname", nameof(WolTarget.HostName), 180), ("Friendly name", nameof(WolTarget.FriendlyName), 0));
         grid.ItemsSource = _items;
         var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "status" } };
         async Task Persist()
@@ -445,7 +450,7 @@ internal sealed class WolManagerWindow : Window
                 await Persist();
             }),
             Ui.Button("Wake", () => Wake(grid.SelectedItems.OfType<WolTarget>().ToList()), accent: true),
-            Ui.Button("Wake All", () => Wake(_items.ToList())),
+            Ui.Button("Wake all", () => Wake(_items.ToList())),
             Ui.Button("Settings…", async () =>
             {
                 if (await SettingsAsync() is { } s)
@@ -495,7 +500,7 @@ internal sealed class WolManagerWindow : Window
         w.MinHeight = 0;
         w.SizeToContent = SizeToContent.Height;
         var mac = new TextBox { Text = t.Mac, PlaceholderText = "AA-BB-CC-DD-EE-FF" };
-        var kind = new ComboBox { ItemsSource = new[] { "IPv4 destination", "IPv6 destination", "Host name destination" }, SelectedIndex = (int)t.Kind };
+        var kind = new ComboBox { ItemsSource = new[] { "IPv4 destination", "IPv6 destination", "Hostname destination" }, SelectedIndex = (int)t.Kind };
         var dest = new TextBox { Text = t.Destination };
         var host = new TextBox { Text = t.HostName };
         var friendly = new TextBox { Text = t.FriendlyName };
@@ -584,7 +589,7 @@ internal static class ManagementDialogs
         var message = new TextBox { Text = "This computer will be restarted for maintenance.", AcceptsReturn = true, Height = 60 };
         var results = new TextBlock { TextWrapping = TextWrapping.Wrap };
         Button? go = null;
-        go = Ui.Button("Shut Down…", async () =>
+        go = Ui.Button("Shut down…", async () =>
         {
             var verb = reboot.IsChecked == true ? "RESTART" : "SHUT DOWN";
             if (!await Dialogs.MessageAsync(w, "Confirm", $"{verb} these {hosts.Count} device(s){(force.IsChecked == true ? " and force applications to close" : "")}?\n\n{string.Join("\n", hosts.Take(30))}{(hosts.Count > 30 ? "\n…" : "")}", confirm: true)) return;

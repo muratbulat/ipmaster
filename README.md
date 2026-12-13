@@ -21,6 +21,7 @@ provides a desktop application and a command line. Website and downloads: <https
 - Windows 10/11 (x64, Arm64): all features.
 - Linux and macOS (x64, Arm64): scanning, exports, CLI and most tools; Windows-only features (WMI, registry, Wi-Fi
   analysis, some management actions) report "unsupported" with a reason.
+- Per-feature details, verification status and the external contracts (CLI, exit codes, files): [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Requirements
 
@@ -100,6 +101,14 @@ python -m http.server 8080 -d website      # then open http://localhost:8080/
 Custom domain: `getipmaster.xyz`, set under **Settings → Pages → Custom domain** (an Actions-deployed site needs no
 `CNAME` file). The `canonical` and `og:` URLs in `website/index.html` and `website/license/` use it; change them together
 with the domain.
+
+## Documentation
+
+- [CHANGELOG.md](CHANGELOG.md): changes per release.
+- [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): build, test and contribute.
+- [docs/standards/](docs/standards/STANDARDS-REGISTER.md): engineering, UI, writing, accessibility, protocol, security,
+  performance, testing and release rules.
+- [SECURITY.md](SECURITY.md): reporting a vulnerability and verifying a download.
 
 ## License
 

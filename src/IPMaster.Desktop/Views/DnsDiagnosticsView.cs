@@ -37,10 +37,10 @@ internal sealed class DnsDiagnosticsView : UserControl, IDisposable
 
         var f = new Form();
         f.Add("Name or IP", name);
-        f.Add("Record Type", type);
-        f.Add("DNS Servers", new StackPanel { Spacing = 4, Children = { useSystem, Ui.Row(useCustom, custom) } });
+        f.Add("Record type", type);
+        f.Add("DNS servers", new StackPanel { Spacing = 4, Children = { useSystem, Ui.Row(useCustom, custom) } });
         custom.Width = 420;
-        f.Add("Port / Timeout (s) / Retries", Ui.Row(port, timeout, retries));
+        f.Add("Port / timeout (s) / retries", Ui.Row(port, timeout, retries));
         f.Add("Transport", Ui.Row(transport, recursion));
         f.Full(osResolver);
         f.Full(Form.Hint("Direct queries go to the servers above; the OS resolver is shown separately because it may answer from its cache, the hosts file or other name services."));
@@ -99,10 +99,10 @@ internal sealed class DnsDiagnosticsView : UserControl, IDisposable
         }
 
         var query = Run("Query", "Querying", (i, ct) => DnsDiagnostics.QueryAsync(i.Name, i.Type, i.Servers, i.Options, i.Os, ct), accent: true);
-        var compare = Run("Compare Servers", "Comparing servers", (i, ct) => DnsDiagnostics.CompareAsync(i.Name, i.Type, i.Servers, i.Options, ct));
+        var compare = Run("Compare servers", "Comparing servers", (i, ct) => DnsDiagnostics.CompareAsync(i.Name, i.Type, i.Servers, i.Options, ct));
         ToolTip.SetTip(compare, "Asks every listed server the same question and compares the record sets (order ignored; TTL differences listed separately).");
-        var reverse = Run("Check Forward/Reverse", "Checking forward and reverse records", (i, ct) => DnsDiagnostics.ForwardReverseAsync(i.Name, i.Servers[0], i.Options, ct));
-        ToolTip.SetTip(reverse, "Resolves the name (A and AAAA), then the PTR of every address, then those names again: Confirmed, MissingPtr, Mismatch or Inconclusive. Uses the first server.");
+        var reverse = Run("Check forward/reverse", "Checking forward and reverse records", (i, ct) => DnsDiagnostics.ForwardReverseAsync(i.Name, i.Servers[0], i.Options, ct));
+        ToolTip.SetTip(reverse, "Resolves the name (A and AAAA), then the PTR of every address, then those names again: Confirmed, MissingPtr, Mismatch or Inconclusive. Uses the first server."); // ux-exception: DNS check result names
         var cancel = Ui.Button("Cancel", () =>
         {
             runner.Cancel();

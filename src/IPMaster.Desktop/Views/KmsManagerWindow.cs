@@ -91,13 +91,13 @@ internal sealed class KmsManagerWindow : Window
         _description = ToolKit.Text("Profile description", "optional");
         var f = new Form();
         f.Add("Profile", Ui.Row(_profile, Ui.Button("New", NewProfile), Ui.Button("Load", LoadProfile), Ui.Button("Save", SaveAsync),
-            Ui.Button("Save As…", SaveAsAsync), Ui.Button("Rename…", RenameAsync), Ui.Button("Delete", DeleteAsync)));
-        f.Add("KMS Server", Ui.Row(_server, new TextBlock { Text = "Port", VerticalAlignment = VerticalAlignment.Center }, _port));
+            Ui.Button("Save as…", SaveAsAsync), Ui.Button("Rename…", RenameAsync), Ui.Button("Delete", DeleteAsync)));
+        f.Add("KMS server", Ui.Row(_server, new TextBlock { Text = "Port", VerticalAlignment = VerticalAlignment.Center }, _port));
         f.Add("Description", _description);
         f.Full(_error);
         RefreshProfiles();
 
-        var test = Ui.Button("Test Connection", TestAsync);
+        var test = Ui.Button("Test connection", TestAsync);
         ToolTip.SetTip(test, "DNS and TCP only. A connection does not prove a working KMS host.");
         var discover = Ui.Button("Discover DNS", DiscoverAsync);
         ToolTip.SetTip(discover, "Looks up _vlmcs._tcp SRV records. Changes nothing.");
@@ -138,16 +138,16 @@ internal sealed class KmsManagerWindow : Window
             }),
         });
         Col("Expires", nameof(Row.Expires), new DataGridLength(150));
-        Col("KMS Key", nameof(Row.KmsKey), new DataGridLength(90));
+        Col("KMS key", nameof(Row.KmsKey), new DataGridLength(90));
         _grid.SelectionChanged += (_, _) => ShowSelected();
 
-        _install = Ui.Button("Install KMS Key…", () => ApplyAsync(KmsAction.InstallKey));
+        _install = Ui.Button("Install KMS key…", () => ApplyAsync(KmsAction.InstallKey));
         ToolTip.SetTip(_install, "Installs the matching official KMS client key after a confirmation.");
         _activate = Ui.Button("Activate…", () => ApplyAsync(KmsAction.Activate), accent: true);
         ToolTip.SetTip(_activate, "Sets the KMS server (when entered) for this product only and activates it.");
         _install.IsEnabled = _activate.IsEnabled = false;
         var report = Ui.Row(_install, _activate,
-            ToolKit.CopyButton(this, () => Report(false), "Copy Report"),
+            ToolKit.CopyButton(this, () => Report(false), "Copy report"),
             Ui.Button("Export TXT…", () => ToolKit.SaveTextAsync(this, Report(false), $"kms-report-{DateTime.Now:yyyyMMdd-HHmmss}.txt")),
             Ui.Button("Export JSON…", () => ToolKit.SaveTextAsync(this, Report(true), $"kms-report-{DateTime.Now:yyyyMMdd-HHmmss}.json")));
         // table and details share the height; the plan and the buttons below them never scroll away
@@ -160,7 +160,7 @@ internal sealed class KmsManagerWindow : Window
 
         _grid.MinHeight = 90;
         Put(_grid, 0);
-        Put(new TextBlock { Text = "Selected Product", Classes = { Styling.Theme.Classes.Section }, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, Styling.Theme.TightGap) }, 1);
+        Put(new TextBlock { Text = "Selected product", Classes = { Styling.Theme.Classes.Section }, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, Styling.Theme.TightGap) }, 1);
         Put(new ScrollViewer { Content = _details, MinHeight = 60, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto }, 2);
         Put(new StackPanel { Spacing = Styling.Theme.TightGap, Margin = new Thickness(0, Styling.Theme.TightGap, 0, 0), Children = { _plan, report } }, 3);
 
@@ -531,7 +531,7 @@ internal sealed class KmsConversionWindow : Window
             _status.Text = IPMaster.Infrastructure.Management.Shell.OpenUrl(KmsConversion.OfficeDeploymentToolDownload).Message; // Microsoft's download page; nothing is installed
             return Task.CompletedTask;
         });
-        var docs = Ui.Button("Microsoft Documentation", () =>
+        var docs = Ui.Button("Microsoft documentation", () =>
         {
             _status.Text = IPMaster.Infrastructure.Management.Shell.OpenUrl(Selected?.Kind == ConversionKind.OfficeDeploymentTool ? KmsConversion.OfficeLtscDeployDoc
                 : Selected?.Kind == ConversionKind.ServerEvaluation ? KmsConversion.ServerConversionDoc : KmsCatalog.WindowsSource).Message;
@@ -559,7 +559,7 @@ internal sealed class KmsConversionWindow : Window
         var bottom = new StackPanel
         {
             Spacing = Styling.Theme.TightGap,
-            Children = { _reason, _entitled, Ui.Row(_convert, ToolKit.CopyButton(this, () => Selected is { } o ? KmsConversion.Preview(o) : "", "Copy Preview"), _odt, docs, close), _status },
+            Children = { _reason, _entitled, Ui.Row(_convert, ToolKit.CopyButton(this, () => Selected is { } o ? KmsConversion.Preview(o) : "", "Copy preview"), _odt, docs, close), _status },
         };
         var main = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
         void Put(Control c, int row)
@@ -600,7 +600,7 @@ internal sealed class KmsConversionWindow : Window
         {
             ConversionKind.ServerEvaluation => "Convert with DISM…",
             ConversionKind.OfficeDeploymentTool => "Save ODT Configuration…",
-            _ => "Install KMS Key…",
+            _ => "Install KMS key…",
         };
         _odt.IsVisible = o?.Kind == ConversionKind.OfficeDeploymentTool;
         _entitled.IsChecked = false; // confirmed per conversion
@@ -646,7 +646,7 @@ internal sealed class KmsCatalogWindow : Window
         filter.SelectionChanged += (_, _) => Apply();
         search.TextChanged += (_, _) => Apply();
         Apply();
-        var copy = ToolKit.CopyButton(this, () => grid.SelectedItem is GvlkEntry e ? e.Key : "", "Copy Key");
+        var copy = ToolKit.CopyButton(this, () => grid.SelectedItem is GvlkEntry e ? e.Key : "", "Copy key");
         var close = Ui.Button("Close", () =>
         {
             Close();

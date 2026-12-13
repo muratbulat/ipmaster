@@ -106,7 +106,7 @@ internal sealed class MonitoringTabs : IDisposable
     public TabItem RouteTab()
     {
         Button? trace = null;
-        trace = Ui.Button("Trace Route", async () =>
+        trace = Ui.Button("Trace route", async () =>
         {
             trace!.IsEnabled = false;
             _routeStatus.Text = "Tracing…";
@@ -259,11 +259,11 @@ internal static class ContinuousDialogs
             w.Close();
             return Task.CompletedTask;
         }, accent: true);
-        var emailSettings = Ui.Button("E-mail Settings…", async () =>
+        var emailSettings = Ui.Button("E-mail settings…", async () =>
         {
             if (await EmailAsync(w, vm, smtp) is { } x) smtp = x;
         });
-        var testNotification = Ui.Button("Test Notification", () =>
+        var testNotification = Ui.Button("Test notification", () =>
         {
             vm.TestNotification();
             return Task.CompletedTask;
@@ -363,7 +363,7 @@ internal sealed class DeviceHistoryWindow : Window
         Title = $"History — {title}";
         Width = 760;
         Height = 520;
-        var grid = Ui.Grid(("Date/Time", "Time", 170), ("Status", "Status", 90), ("IP Address", "Ip", 140), ("Host Name", "Host", 200), ("Response", "Rtt", 0));
+        var grid = Ui.Grid(("Date/Time", "Time", 170), ("Status", "Status", 90), ("IP address", "Ip", 140), ("Hostname", "Host", 200), ("Response", "Rtt", 0));
         var list = store.Timeline(network, mac, from);
         grid.ItemsSource = list.Select(s => new Row(s.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), s.Online ? "online" : "offline", s.Ip, s.Host,
             s.RttMs is { } r ? (r < 1 ? "<1 ms" : $"{r:0} ms") : "")).ToList();
@@ -385,8 +385,11 @@ internal sealed class InventoryWindow : Window
         var period = Form.Combo(["Last 24 hours", "Last 7 days", "Last 30 days", "Last 90 days", "All time"], 4);
         var show = Form.Combo(["All devices", "New in period", "Disappeared"], 0);
         var find = new TextBox { PlaceholderText = "Find (MAC, IP, host, vendor)", Width = 260 };
-        var grid = Ui.Grid(("MAC Address", "Mac", 160), ("Last IP", "Ip", 130), ("Host Name", "Host", 200), ("First Seen", "FirstSeen", 150), ("Last Seen", "LastSeen", 150),
-            ("Availability", "Availability", 130), ("Recent Response Times", "Recent", 0));
+        Avalonia.Automation.AutomationProperties.SetName(period, "Period");
+        Avalonia.Automation.AutomationProperties.SetName(show, "Show");
+        Avalonia.Automation.AutomationProperties.SetName(find, "Find a device");
+        var grid = Ui.Grid(("MAC address", "Mac", 160), ("Last IP", "Ip", 130), ("Hostname", "Host", 200), ("First seen", "FirstSeen", 150), ("Last seen", "LastSeen", 150),
+            ("Availability", "Availability", 130), ("Recent response times", "Recent", 0));
         var status = new TextBlock { Opacity = 0.8 };
         var network = vm.Ops.HistoryView.Network;
         IReadOnlyDictionary<string, HistoryDevice> all = new Dictionary<string, HistoryDevice>();
@@ -421,6 +424,7 @@ internal sealed class InventoryWindow : Window
         ((MenuItem)grid.ContextMenu.Items[0]!).Click += (_, _) => Open();
         Content = Ui.Layout(Ui.Row(new TextBlock { Text = "Period", VerticalAlignment = VerticalAlignment.Center }, period,
                 new TextBlock { Text = "Show", VerticalAlignment = VerticalAlignment.Center }, show, find), grid, status);
+        Apply(); // initial state ("All time" disables Show) before the history loads asynchronously
         Opened += async (_, _) =>
         {
             if (network is null) await vm.Ops.RefreshHistoryAsync();

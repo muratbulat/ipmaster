@@ -153,7 +153,7 @@ public partial class MainWindow : Window, IDialogs
         {
             var width = layout.TryGetValue(col.Id, out var l) && l.Width > 20 ? new DataGridLength(l.Width) : new DataGridLength(DefaultWidth(col.Id));
             DataGridColumn gridColumn = col.Id switch { "ip" => FirstColumn(), "deviceType" => DeviceTypeColumn(), _ => CellColumn(col.Id) };
-            gridColumn.Header = HeaderText(col.Id, col.Header);
+            gridColumn.Header = HeaderText(col.Id, col.DisplayHeader);
             gridColumn.Tag = col.Id;
             gridColumn.Width = width;
             gridColumn.CanUserSort = true;
@@ -552,7 +552,7 @@ public partial class MainWindow : Window, IDialogs
             var cellValue = CurrentCell(rows[0]);
             if (cellValue is { } cv)
             {
-                menu.Items.Add(Item($"Setup Filter: {cv.Header} = {Shorten(cv.Text)}", () => Vm.AddFilterCondition(cv.Id, FilterOperation.EqualTo, cv.Text)));
+                menu.Items.Add(Item($"Set up filter: {cv.Header} = {Shorten(cv.Text)}", () => Vm.AddFilterCondition(cv.Id, FilterOperation.EqualTo, cv.Text)));
             }
 
             menu.Items.Add(new Separator());
@@ -591,7 +591,7 @@ public partial class MainWindow : Window, IDialogs
     {
         if (Grid.CurrentColumn?.Tag is not string id || Vm?.DisplayColumns.FirstOrDefault(c => c.Id == id) is not { } col) return null;
         var text = row.RawText(id);
-        return text.Length == 0 ? null : (id, col.Header, text);
+        return text.Length == 0 ? null : (id, col.DisplayHeader, text);
     }
 
     private static string SharePath(ResultRow share) => $@"\\{share.Result.Key}\{share.Share!.Name}";
@@ -658,9 +658,11 @@ public partial class MainWindow : Window, IDialogs
         AutoLoadSaveItem.IsChecked = s.AutoLoadSaveRecent;
 
         BookmarksMenu.Items.Clear();
-        var add = new MenuItem { Header = "_Add Current Range…" };
+        var add = new MenuItem { Header = "_Add current range…" };
+        ActionIdentity.SetId(add, "bookmarks.add-current-range");
         add.Click += OnAddBookmark;
-        var manage = new MenuItem { Header = "_Manage Bookmarks…" };
+        var manage = new MenuItem { Header = "_Manage bookmarks…" };
+        ActionIdentity.SetId(manage, "bookmarks.manage-bookmarks");
         manage.Click += OnManageBookmarks;
         BookmarksMenu.Items.Add(add);
         BookmarksMenu.Items.Add(manage);
@@ -693,7 +695,7 @@ public partial class MainWindow : Window, IDialogs
         }
 
         QuickFilterMenu.Items.Clear();
-        var shared = new MenuItem { Header = "_Shared Folders", ToggleType = MenuItemToggleType.CheckBox, IsChecked = Vm.OnlySharedFolders };
+        var shared = new MenuItem { Header = "_Shared folders", ToggleType = MenuItemToggleType.CheckBox, IsChecked = Vm.OnlySharedFolders };
         shared.Click += (_, _) => Vm.OnlySharedFolders = !Vm.OnlySharedFolders;
         QuickFilterMenu.Items.Add(shared);
         foreach (var f in s.SavedFilters)
@@ -773,7 +775,7 @@ public partial class MainWindow : Window, IDialogs
     {
         if (Vm is null) return;
         var text = await Dialogs.EditTextAsync(this, "Import IP/Host Name List",
-            "One entry per line: address, start-end range, address/prefix or host name (IPv4 or IPv6). Unrecognised lines are reported and skipped.",
+            "One entry per line: address, start-end range, address/prefix or hostname (IPv4 or IPv6). Unrecognised lines are reported and skipped.",
             "", allowLoadFile: true);
         if (string.IsNullOrWhiteSpace(text)) return;
         var parsed = TargetParser.ParseList(text);

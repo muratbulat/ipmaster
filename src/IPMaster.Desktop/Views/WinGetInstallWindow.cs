@@ -103,7 +103,7 @@ internal sealed class WinGetInstallWindow : Window
         });
         _grid.SelectionChanged += (_, _) => UpdateButtons();
 
-        _installButton = Ui.Button("Install Selected…", InstallAsync, accent: true);
+        _installButton = Ui.Button("Install selected…", InstallAsync, accent: true);
         ToolTip.SetTip(_installButton, "Installs the selected packages that are not installed yet, one at a time.");
         _cancel = Ui.Button("Cancel", () =>
         {

@@ -24,6 +24,12 @@ internal sealed class Form
     {
         Grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+        // the visible label is the input's accessible name unless the caller gave one (IPM-A11Y-002)
+        if (control is TextBox or ComboBox or NumericUpDown or Slider or CheckBox or DatePicker && string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(control)))
+        {
+            Avalonia.Automation.AutomationProperties.SetName(control, label.TrimEnd(':', ' '));
+        }
+
         Grid.SetRow(l, _row);
         Grid.SetRow(control, _row);
         Grid.SetColumn(control, 1);
@@ -110,7 +116,7 @@ internal sealed partial class QueryKindPanel : UserControl
 
     private static string SummaryHeader(QueryKind kind) => kind switch
     {
-        QueryKind.Wmi => "WQL Statement",
+        QueryKind.Wmi => "WQL statement",
         QueryKind.Registry => "Root \\ Key → Parameter",
         QueryKind.Files => "Full File Name → Property",
         QueryKind.Services => "Service Name → Parameter",
@@ -137,7 +143,7 @@ internal sealed partial class QueryKindPanel : UserControl
             return;
         }
 
-        var cols = new List<(string, string, double)> { ("On", "On", 44), ("Item Name", "Name", 190), (SummaryHeader(kind), "Summary", 0), ("Authentication", "Credential", 150) };
+        var cols = new List<(string, string, double)> { ("On", "On", 44), ("Item name", "Name", 190), (SummaryHeader(kind), "Summary", 0), ("Authentication", "Credential", 150) };
         if (_hasLocal) cols.Add(("Local Value", "Local", 240));
         _grid = Ui.Grid([.. cols]);
         _grid.DoubleTapped += async (_, _) => await EditSelected();
@@ -175,7 +181,7 @@ internal sealed partial class QueryKindPanel : UserControl
                 if (sel.Count == 0 || !await Dialogs.MessageAsync(Owner, "Delete", $"Delete {sel.Count} item(s)?", confirm: true)) return;
                 await SaveAsync(items => items.Where(i => !sel.Contains(i.Id)).ToList());
             }),
-            Ui.Button("Enable / Disable", async () =>
+            Ui.Button("Enable / disable", async () =>
             {
                 var sel = _grid.SelectedItems.OfType<Row>().Select(r => r.Query.Id).ToHashSet();
                 await SaveAsync(items => items.Select(i => sel.Contains(i.Id) ? i with { Enabled = !i.Enabled } : i).ToList());
@@ -518,7 +524,7 @@ internal static class QueryEditor
                 var ns = new TextBox { Text = o.Namespace };
                 var privacy = new CheckBox { Content = "Encrypted connection (packet privacy authentication)", IsChecked = o.PacketPrivacy };
                 f.Add("WQL statement", query);
-                f.Add("Name space", Form.WithButton(ns, Ui.Button("Query Builder…", async () =>
+                f.Add("Name space", Form.WithButton(ns, Ui.Button("Query builder…", async () =>
                 {
                     if (await Browsers.WmiBuilderAsync(w, ns.Text ?? @"root\cimv2") is { } r)
                     {
@@ -629,7 +635,7 @@ internal static class QueryEditor
             {
                 var o = q.PowerShell ??= new PowerShellOptions();
                 var script = Form.Code(o.Script, 160);
-                var ssl = new CheckBox { Content = "Use SSL connection (HTTPS WinRM listener)", IsChecked = o.UseSsl };
+                var ssl = new CheckBox { Content = "Use SSL connection (HTTPS winRM listener)", IsChecked = o.UseSsl };
                 var noProfile = new CheckBox { Content = "Do not load profile", IsChecked = o.NoProfile };
                 f.Add("Script", script);
                 f.Full(Ui.Row(ssl, noProfile, Ui.Button("Run on this computer", async () =>
@@ -678,7 +684,7 @@ internal static class QueryEditor
                 f.Add("SSH command", cmd);
                 f.Add("Port", port);
                 f.Add("Host keys", keys);
-                f.Full(Ui.Row(Ui.Button("Trust Host Key of Test Target…", async () =>
+                f.Full(Ui.Row(Ui.Button("Trust host key of test target…", async () =>
                 {
                     var host = (target.Text ?? "").Trim();
                     var key = await SshQueryProvider.ProbeHostKeyAsync(host, (int)(port.Value ?? 22), CancellationToken.None);
@@ -720,7 +726,7 @@ internal static class QueryEditor
                 if (q.Kind == QueryKind.Json)
                 {
                     f.Full(Ui.Row(
-                        Ui.Button("JSON Query Builder…", async () =>
+                        Ui.Button("JSON query builder…", async () =>
                         {
                             var r = await Browsers.JsonBuilderAsync(w, vm, (target.Text ?? "").Trim(), (int)(port.Value ?? 80), https.IsChecked == true, path.Text ?? "/", insecure.IsChecked == true, redfish: false);
                             if (r is { } x)
@@ -729,7 +735,7 @@ internal static class QueryEditor
                                 expr.Text = x.Expression;
                             }
                         }),
-                        Ui.Button("Redfish Query Builder…", async () =>
+                        Ui.Button("Redfish query builder…", async () =>
                         {
                             var r = await Browsers.JsonBuilderAsync(w, vm, (target.Text ?? "").Trim(), 443, true, "/redfish/v1", insecure.IsChecked == true, redfish: true);
                             if (r is { } x)
@@ -855,7 +861,7 @@ internal static class QueryEditor
                 version.SelectedIndex = Index(SnmpVersion.V3);
                 output.Text = msg;
             }),
-            Ui.Button("Save Credentials…", async () =>
+            Ui.Button("Save credentials…", async () =>
             {
                 var n = await Dialogs.PromptAsync(w, "Save SNMP credentials", "Name", "");
                 if (string.IsNullOrWhiteSpace(n)) return;
@@ -867,7 +873,7 @@ internal static class QueryEditor
                 await vm.SaveQueriesAsync(vm.Settings.Queries with { SnmpProfiles = vm.Settings.Queries.SnmpProfiles.Where(x => x.Name != profile.Name).Append(profile).ToList() });
                 output.Text = $"Saved '{profile.Name}'.";
             }),
-            Ui.Button("Load Credentials…", async () =>
+            Ui.Button("Load credentials…", async () =>
             {
                 var profiles = vm.Settings.Queries.SnmpProfiles;
                 if (profiles.Count == 0)

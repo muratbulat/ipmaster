@@ -42,6 +42,15 @@ public sealed record ColumnFormat
 
     public bool ShowServiceNames { get; init; }
 
+    /// <summary>
+    /// D-130 / IPM-DATA-001: timestamps in result columns (and the text exports that write them as shown) as ISO 8601 / RFC 3339
+    /// with the value's own UTC offset. Off = the released local "yyyy-MM-dd HH:mm:ss" form, kept as the default.
+    /// </summary>
+    public bool IsoTimestamps { get; init; }
+
+    /// <summary>A timestamp in the chosen form; the offset is the one stored with the value, never assumed.</summary>
+    public string Time(DateTimeOffset t) => IsoTimestamps ? t.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture) : Formats.Timestamp(t);
+
     /// <summary>MAC addresses (12 hex digits) seen on more than one IP address; rendered with a "(duplicate)" marker.</summary>
     public IReadOnlySet<string>? DuplicateMacs { get; init; }
 
@@ -60,6 +69,12 @@ public sealed record ColumnFormat
 public sealed record ResultColumn(string Id, string Header, ColumnKind Kind, Func<DeviceResult, ColumnFormat, string> Render,
     Func<DeviceResult, IComparable?>? Value = null)
 {
+    /// <summary>
+    /// The grid caption (D-129, IPM-DATA-011): the built-in column's display name, else <see cref="Header"/>. <see cref="Header"/>
+    /// is the export name — CSV/TXT/HTML/XML/JSON/SQLite headers, CLI tables, notifications — and never changes with UI wording.
+    /// </summary>
+    public string DisplayHeader => ColumnDisplayNames.For(Id) ?? Header;
+
     public string Text(DeviceResult device) => Render(device, ColumnFormat.Default);
 
     public string Text(DeviceResult device, ColumnFormat format) => Render(device, format);
@@ -251,12 +266,12 @@ public static class ColumnCatalog
     public static readonly ResultColumn TlsSubject = new("tlsSubject", "SSL Subject", ColumnKind.Text, (r, _) => ObservationText.Render(r.Tls, t => t.Subject));
     public static readonly ResultColumn TlsIssuer = new("tlsIssuer", "SSL Issuer", ColumnKind.Text, (r, _) => ObservationText.Render(r.Tls, t => t.Issuer));
     public static readonly ResultColumn TlsExpiry = new("tlsExpiry", "SSL Expiry", ColumnKind.DateTime,
-        (r, _) => ObservationText.Render(r.Tls, t => Formats.Timestamp(t.NotAfter) + (t.ChainValid ? "" : " (untrusted)")), r => r.Tls.HasValue ? r.Tls.Value!.NotAfter : null);
+        (r, f) => ObservationText.Render(r.Tls, t => f.Time(t.NotAfter) + (t.ChainValid ? "" : " (untrusted)")), r => r.Tls.HasValue ? r.Tls.Value!.NotAfter : null);
     public static readonly ResultColumn Accounts = new("accounts", "User Accounts", ColumnKind.Text, (r, f) => Join(r.Accounts, f, a => a));
     public static readonly ResultColumn LoggedOnUsers = new("loggedOn", "Logged-on Users", ColumnKind.Text, (r, f) => Join(r.LoggedOnUsers, f, a => a));
     public static readonly ResultColumn LoggedOnSids = new("sids", "Logged-on SIDs", ColumnKind.Text, (r, f) => Join(r.LoggedOnSids, f, a => a));
     public static readonly ResultColumn RemoteTime = new("remoteTime", "Remote Time", ColumnKind.DateTime,
-        (r, _) => ObservationText.Render(r.RemoteTime, t => t.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)), r => r.RemoteTime.HasValue ? r.RemoteTime.Value : null);
+        (r, f) => ObservationText.Render(r.RemoteTime, t => f.IsoTimestamps ? f.Time(t) : t.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)), r => r.RemoteTime.HasValue ? r.RemoteTime.Value : null);
     public static readonly ResultColumn InstalledApps = new("apps", "Installed Applications", ColumnKind.Text,
         (r, f) => Join(r.InstalledApps, f, a => a.Version is { Length: > 0 } v ? $"{a.Name} {v}" : a.Name));
     public static readonly ResultColumn Shares = new("shares", "Shares", ColumnKind.Text,
@@ -265,8 +280,8 @@ public static class ColumnCatalog
     public static readonly ResultColumn Monitors = new("monitors", "Monitor", ColumnKind.Text, (r, f) => Join(r.Monitors, f, m => m.ToString()));
     public static readonly ResultColumn TerminalSessions = new("sessions", "Terminal Sessions", ColumnKind.Text, (r, f) => Join(r.TerminalSessions, f, s => s.ToString()));
     public static readonly ResultColumn Location = new("location", "Location", ColumnKind.Text, (r, _) => ObservationText.Render(r.Location, g => g.ToString()));
-    public static readonly ResultColumn LastScanned = new("lastScanned", "Last Scanned", ColumnKind.DateTime, (r, _) => Formats.Timestamp(r.LastScanned), r => r.LastScanned);
-    public static readonly ResultColumn LastSeen = new("lastSeen", "Last Seen", ColumnKind.DateTime, (r, _) => r.LastSeen is { } t ? Formats.Timestamp(t) : "", r => r.LastSeen);
+    public static readonly ResultColumn LastScanned = new("lastScanned", "Last Scanned", ColumnKind.DateTime, (r, f) => f.Time(r.LastScanned), r => r.LastScanned);
+    public static readonly ResultColumn LastSeen = new("lastSeen", "Last Seen", ColumnKind.DateTime, (r, f) => r.LastSeen is { } t ? f.Time(t) : "", r => r.LastSeen);
 
     public static IReadOnlyList<ResultColumn> All { get; } =
     [
@@ -360,7 +375,7 @@ public static class ColumnCatalog
         {
             var n = raw.Trim();
             if (n.Length == 0) continue;
-            var c = available.FirstOrDefault(c => string.Equals(c.Header, n, StringComparison.OrdinalIgnoreCase)
+            var c = available.FirstOrDefault(c => string.Equals(c.Header, n, StringComparison.OrdinalIgnoreCase) || string.Equals(c.DisplayHeader, n, StringComparison.OrdinalIgnoreCase)
                                             || string.Equals(c.Id, n, StringComparison.OrdinalIgnoreCase));
             if (c is null) unknown.Add(n);
             else if (!cols.Contains(c)) cols.Add(c);
@@ -408,4 +423,27 @@ public static class DuplicateMacs
             .Select(g => g.Key)
             .ToHashSet(StringComparer.Ordinal);
     }
+}
+
+/// <summary>
+/// Display names of the built-in columns, keyed by the stable column id (D-129). Export names stay in each column's
+/// <see cref="ResultColumn.Header"/>; user-defined columns (queries, friendly data, virtual columns) show their own name.
+/// </summary>
+public static class ColumnDisplayNames
+{
+    private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
+    {
+        ["ip"] = "IP address", ["status"] = "Status", ["rtt"] = "Response time", ["hostName"] = "Hostname", ["mac"] = "MAC address",
+        ["vendor"] = "NIC vendor", ["deviceType"] = "Device type", ["ttl"] = "TTL", ["pingMethod"] = "Ping method", ["loss"] = "Packet loss",
+        ["jitter"] = "Jitter", ["netbios"] = "NetBIOS name", ["workgroup"] = "Workgroup/domain", ["os"] = "Windows version",
+        ["ipv6"] = "IPv6 address", ["tcpPorts"] = "Open TCP ports", ["udpPorts"] = "UDP ports", ["banners"] = "Services",
+        ["rtsp"] = "RTSP streams", ["tlsSubject"] = "TLS subject", ["tlsIssuer"] = "TLS issuer", ["tlsExpiry"] = "TLS expiry",
+        ["accounts"] = "User accounts", ["loggedOn"] = "Logged-on users", ["sids"] = "Logged-on SIDs", ["remoteTime"] = "Remote time",
+        ["apps"] = "Installed applications", ["shares"] = "Shares", ["monitors"] = "Monitor", ["sessions"] = "Terminal sessions",
+        ["location"] = "Location", ["lastScanned"] = "Last scanned", ["lastSeen"] = "Last seen",
+        ["h:first"] = "First seen", ["h:last"] = "Last seen (history)", ["h:avail"] = "Availability", ["friendly"] = "Friendly name",
+    };
+
+    /// <summary>The display name of a built-in column; null for columns that show their own name.</summary>
+    public static string? For(string id) => Names.GetValueOrDefault(id);
 }

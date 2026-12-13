@@ -85,7 +85,7 @@ internal sealed class NotificationCenterWindow : Window
     private readonly NumericUpDown _flapThreshold = ToolKit.Number(6, 0, 100, "Flap threshold");
     private readonly NumericUpDown _flapWindow = ToolKit.Number(10, 1, 1440, "Flap window minutes");
     private readonly CheckBox _redactAddresses = Check("Replace IP and MAC addresses with [redacted] in sent text");
-    private readonly CheckBox _redactHosts = Check("Replace host names with [redacted] in sent text");
+    private readonly CheckBox _redactHosts = Check("Replace hostnames with [redacted] in sent text");
     private readonly CheckBox _quiet = Check("Quiet hours");
     private readonly TextBox _quietStart = ToolKit.Text("Quiet hours start", "HH:mm", 90);
     private readonly TextBox _quietEnd = ToolKit.Text("Quiet hours end", "HH:mm", 90);
@@ -115,9 +115,9 @@ internal sealed class NotificationCenterWindow : Window
         MinHeight = 440;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        _sendTest = Ui.Button("Send Test", SendTestAsync, accent: true);
+        _sendTest = Ui.Button("Send test", SendTestAsync, accent: true);
         ToolTip.SetTip(_sendTest, "Sends one test message to the selected profile now. Rules and quiet hours do not apply. The result is recorded in the history.");
-        _retry = Ui.Button("Retry Failed", RetryFailedAsync);
+        _retry = Ui.Button("Retry failed", RetryFailedAsync);
         ToolTip.SetTip(_retry, "Sends the selected failed entries again to their profiles (same redacted text).");
         _toggleProfile = Ui.Button("Enable/Disable", () => ToggleProfileAsync());
         _toggleRule = Ui.Button("Enable/Disable", () => ToggleRuleAsync());
@@ -651,7 +651,7 @@ internal sealed class NotificationCenterWindow : Window
         var severities = Enum.GetValues<NotificationSeverity>();
         var severity = f.Add("Minimum severity", ToolKit.Combo("Minimum severity", severities.Select(s => s.ToString()), Array.IndexOf(severities, r.MinSeverity), 180));
         var targets = f.Add("Targets", ToolKit.Text("Target filter", "empty = all; e.g. 10.0.0.5, 192.168.1.0/24, srv-*", text: r.TargetFilter));
-        f.Full(Form.Info("Targets: IP addresses, CIDR blocks or host names with * and ?, separated by commas. A recovery event matches whatever its severity."));
+        f.Full(Form.Info("Targets: IP addresses, CIDR blocks or hostnames with * and ?, separated by commas. A recovery event matches whatever its severity."));
         var profiles = new StackPanel { Spacing = 2 };
         var profileBoxes = Current.Profiles.Select(p => (p.Id, Box: new CheckBox { Content = $"{p.Name} ({ProviderName(p.Kind)}{(p.Enabled ? "" : ", disabled")})", IsChecked = r.ProfileIds.Contains(p.Id) })).ToList();
         foreach (var (_, box) in profileBoxes) profiles.Children.Add(box);
@@ -858,7 +858,7 @@ internal sealed class NotificationCenterWindow : Window
         f.Full(Form.Info("Events for matching targets are suppressed during a maintenance window and recorded as suppressed."));
         _maintenance.Height = 140;
         f.Full(_maintenance);
-        f.Full(Ui.Row(Ui.Button("Add Window…", AddMaintenanceAsync), Ui.Button("Delete Window", () =>
+        f.Full(Ui.Row(Ui.Button("Add window…", AddMaintenanceAsync), Ui.Button("Delete window", () =>
         {
             var gone = _maintenance.SelectedItems.OfType<MaintenanceRow>().Select(r => r.Window).ToHashSet();
             _maintenanceEdit = [.. _maintenanceEdit.Where(m => !gone.Contains(m))];

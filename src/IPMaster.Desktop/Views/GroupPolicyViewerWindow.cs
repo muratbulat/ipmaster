@@ -67,7 +67,7 @@ internal sealed class GroupPolicyViewerWindow : Window
         AutomationProperties.SetName(_grid, "Group Policy Objects");
         _grid.Columns.Add(new DataGridTemplateColumn
         {
-            Header = "GPO Name", Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 180, SortMemberPath = nameof(GpoEntry.Name),
+            Header = "GPO name", Width = new DataGridLength(1, DataGridLengthUnitType.Star), MinWidth = 180, SortMemberPath = nameof(GpoEntry.Name),
             CellTemplate = new FuncDataTemplate<GpoEntry>((g, _) =>
             {
                 var t = new TextBlock { Text = g?.Name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0), TextTrimming = TextTrimming.CharacterEllipsis };
@@ -101,7 +101,7 @@ internal sealed class GroupPolicyViewerWindow : Window
 
         var settings = Ui.Button("Settings…", () => _report is null ? Task.CompletedTask : new GpoSettingsWindow(_report.Settings).ShowDialog(this));
         ToolTip.SetTip(settings, "Effective settings that the report lists, with the winning GPO.");
-        var copy = ToolKit.CopyButton(this, () => _report is null ? "" : GroupPolicy.Summary(_report), "Copy Summary");
+        var copy = ToolKit.CopyButton(this, () => _report is null ? "" : GroupPolicy.Summary(_report), "Copy summary");
         var txt = Ui.Button("Export TXT…", () => _report is null ? Task.CompletedTask : ToolKit.SaveTextAsync(this, GroupPolicy.Summary(_report), $"gpo-summary-{DateTime.Now:yyyyMMdd-HHmmss}.txt"));
         var html = Ui.Button("Export HTML…", () => ExportNativeAsync(true));
         var xml = Ui.Button("Export XML…", () => ExportNativeAsync(false));

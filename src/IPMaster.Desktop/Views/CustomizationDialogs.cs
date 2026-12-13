@@ -180,7 +180,7 @@ internal static partial class Dialogs
 
         var error = new TextBlock { Classes = { "error" } };
         var ok = new Button { Content = "OK", IsDefault = true, Classes = { "accent" } };
-        var reset = new Button { Content = "Reset to Default View" };
+        var reset = new Button { Content = "Reset to default view" };
         var cancel = new Button { Content = "Cancel", IsCancel = true };
         (string, ColumnStyle?)? result = null;
         static bool ValidColor(string? s) => string.IsNullOrWhiteSpace(s) || Color.TryParse(s.Trim(), out _);

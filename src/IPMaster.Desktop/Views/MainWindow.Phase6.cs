@@ -17,20 +17,12 @@ namespace IPMaster.Desktop.Views;
 /// <summary>Phase 6: command registry, customisable shortcuts, Navigator, toolbar settings, tray, new windows.</summary>
 public partial class MainWindow
 {
-    /// <summary>Toolbar button name → command id whose shortcut is shown in the tooltip.</summary>
-    private static readonly Dictionary<string, string> ToolCommands = new(StringComparer.Ordinal)
-    {
-        ["Load results"] = "File/Load Results",
-        ["Save results"] = "File/Save Results",
-        ["Find"] = "View/Find",
-        ["Advanced filter"] = "View/Advanced Filter",
-        ["Scan options"] = "Options/Scan Options",
-    };
 
     private static readonly HashSet<string> DynamicMenus = new(StringComparer.Ordinal) { "RecentMenu", "BookmarksMenu", "QuickFilterMenu" };
 
     private readonly Dictionary<string, string> _defaultGestures = new(StringComparer.Ordinal);
-    private readonly List<(Control Control, string Name)> _tools = [];
+    /// <summary>Toolbar buttons: the stable action id (stored setting, D-128) and the display name (tooltip, check box).</summary>
+    private readonly List<(Control Control, string Id, string Name)> _tools = [];
     private List<AppCommand> _commands = [];
     private Dictionary<(Key, KeyModifiers), AppCommand> _keyMap = [];
     private ITray? _tray;
@@ -43,7 +35,8 @@ public partial class MainWindow
         {
             var tip = ToolTip.GetTip(c) as string ?? "";
             var i = tip.IndexOf(" (", StringComparison.Ordinal);
-            _tools.Add((c, i > 0 ? tip[..i] : tip));
+            var name = i > 0 ? tip[..i] : tip;
+            _tools.Add((c, ActionIdentity.GetId(c) ?? name, name));
         }
 
         BuildCommands();
@@ -91,7 +84,7 @@ public partial class MainWindow
             Walk(top, category);
         }
 
-        _commands.Add(new AppCommand(new ShortcutCommand("Actions/Assign Friendly Name", "Assign Friendly Name", "Actions", "F2"), null, () =>
+        _commands.Add(new AppCommand(new ShortcutCommand("actions.assign-friendly-name", "Assign friendly name", "Actions", "F2"), null, () =>
         {
             if (SelectedNodes().FirstOrDefault() is { } n) _ = AssignFriendlyNameAsync(n);
         }));
@@ -114,14 +107,16 @@ public partial class MainWindow
         {
             if (item.Name is { } n && DynamicMenus.Contains(n)) continue;
             var header = Navigator.Clean(HeaderText(item));
-            if (header.Length == 0) continue;
+            // a bound caption may still be empty (no view model yet); an item with a declared id is a command all the same
+            if (header.Length == 0 && ActionIdentity.GetId(item) is null) continue;
             if (item.Items.OfType<MenuItem>().Any())
             {
                 Walk(item, path + " › " + header);
                 continue;
             }
 
-            var id = item.Name is { Length: > 0 } name ? name : _commandIds.TryGetValue(item, out var stable) ? stable : path.Replace(" › ", "/", StringComparison.Ordinal) + "/" + header;
+            // the declared stable id (D-128); the menu-path fallback exists only for a menu item someone forgot to tag, which a test rejects
+            var id = ActionIdentity.GetId(item) ?? (_commandIds.TryGetValue(item, out var stable) ? stable : path.Replace(" › ", "/", StringComparison.Ordinal) + "/" + header);
             if (!_defaultGestures.ContainsKey(id)) _defaultGestures[id] = item.InputGesture?.ToString() ?? "";
             var mi = item;
             _commands.Add(new AppCommand(new ShortcutCommand(id, header, path, _defaultGestures[id]), mi, () => InvokeMenuItem(mi)));
@@ -165,10 +160,10 @@ public partial class MainWindow
         }
 
         OptionsWindow.Catalog = _commands.Select(c => c.Info).ToList();
-        foreach (var (control, name) in _tools)
+        foreach (var (control, id, name) in _tools)
         {
             var tip = name;
-            if (ToolCommands.TryGetValue(name, out var id) && effective.TryGetValue(id, out var g) && g.Length > 0) tip += $" ({g})";
+            if (effective.TryGetValue(id, out var g) && g.Length > 0) tip += $" ({g})";
             ToolTip.SetTip(control, tip);
             AutomationProperties.SetName(control, name);
         }
@@ -189,7 +184,7 @@ public partial class MainWindow
     private async void OnNavigator(object? sender, RoutedEventArgs e)
     {
         if (Vm is null) return;
-        var items = _commands.Where(c => c.Info.Id != "Help/Navigator")
+        var items = _commands.Where(c => c.Info.Id != "help.navigator")
             .Select(c => new NavigatorItem(NavigatorKind.Command, c.Info.Name, c.Info.Category, "cmd:" + c.Info.Id, c.Item?.InputGesture?.ToString() ?? ""))
             .ToList();
         items.AddRange(OptionsWindow.Index());
@@ -234,8 +229,8 @@ public partial class MainWindow
     private void ApplyToolbar()
     {
         if (Vm is null) return;
-        var hidden = Vm.Settings.View.HiddenToolbarButtons.ToHashSet(StringComparer.Ordinal);
-        foreach (var (control, name) in _tools) control.IsVisible = !hidden.Contains(name);
+        var hidden = ActionIds.MigrateToolbar(Vm.Settings.View.HiddenToolbarButtons).ToHashSet(StringComparer.Ordinal);
+        foreach (var (control, id, _) in _tools) control.IsVisible = !hidden.Contains(id);
         // a separator shows only between two groups that both have a visible button
         var seenVisible = false;
         Separator? pending = null;
@@ -264,19 +259,19 @@ public partial class MainWindow
     private async void OnToolbarSettings(object? sender, RoutedEventArgs e)
     {
         if (Vm is null) return;
-        var hidden = Vm.Settings.View.HiddenToolbarButtons.ToHashSet(StringComparer.Ordinal);
-        var boxes = _tools.Select(t => new CheckBox { Content = t.Name, IsChecked = !hidden.Contains(t.Name) }).ToList();
-        var w = Ui.Window("Toolbar Settings", 460, 560);
+        var hidden = ActionIds.MigrateToolbar(Vm.Settings.View.HiddenToolbarButtons).ToHashSet(StringComparer.Ordinal);
+        var boxes = _tools.Select(t => new CheckBox { Content = t.Name, Tag = t.Id, IsChecked = !hidden.Contains(t.Id) }).ToList();
+        var w = Ui.Window("Toolbar settings", 460, 560);
         var list = new StackPanel { Spacing = 2 };
         foreach (var b in boxes) list.Children.Add(b);
         var ok = false;
         var buttons = Ui.Row(
-            Ui.Button("Mark All", () =>
+            Ui.Button("Mark all", () =>
             {
                 foreach (var b in boxes) b.IsChecked = true;
                 return Task.CompletedTask;
             }),
-            Ui.Button("Mark None", () =>
+            Ui.Button("Mark none", () =>
             {
                 foreach (var b in boxes) b.IsChecked = false;
                 return Task.CompletedTask;
@@ -295,7 +290,7 @@ public partial class MainWindow
         w.Content = Ui.Layout(new TextBlock { Text = "Buttons shown on the toolbar:" }, new ScrollViewer { Content = list }, buttons);
         await w.ShowDialog(this);
         if (!ok) return;
-        var newHidden = boxes.Where(b => b.IsChecked != true).Select(b => (string)b.Content!).ToList();
+        var newHidden = boxes.Where(b => b.IsChecked != true).Select(b => (string)b.Tag!).ToList();
         await Vm.UpdateSettingsAsync(s => s with { View = s.View with { HiddenToolbarButtons = newHidden } });
     }
 

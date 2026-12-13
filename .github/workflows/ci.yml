@@ -25,7 +25,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        # OS-specific tests (DPAPI, WMI, cscript, Windows paths) return early elsewhere; see docs/standards/TESTING.md
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -39,16 +40,49 @@ jobs:
       - run: dotnet tests/IPMaster.Tests/bin/Release/net10.0/IPMaster.Tests.dll -longRunning 60
         timeout-minutes: 15
 
-  build-macos:
-    name: Build (macOS)
-    runs-on: macos-latest
-    timeout-minutes: 20
+  package-unix:
+    # command-line smoke test of both packages on their own platform; the desktop GUI is not exercised (no display)
+    name: Packages (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      RID: ${{ matrix.rid }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json
-      - run: dotnet build IPMaster.slnx -c Release
+      # publish.ps1 runs the published executable with --cli /version when the runtime matches the runner
+      - name: Build the packages
+        shell: pwsh
+        run: ./scripts/publish.ps1 -Runtimes $env:RID -Root artifacts/ci
+      - name: Run the executable from each archive
+        shell: pwsh
+        run: |
+          $archives = @(Get-ChildItem artifacts/ci/packages -Filter "IPMaster-*-$env:RID*.tar.gz")
+          if ($archives.Count -ne 2) { throw "expected the portable and the normal archive, found: $($archives.Name -join ', ')" }
+          foreach ($a in $archives) {
+            $dir = Join-Path $env:RUNNER_TEMP $a.Name
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            tar -xzf $a.FullName -C $dir
+            $exe = Get-ChildItem $dir -Recurse -File -Filter IPMaster | Select-Object -First 1
+            if (-not $exe) { throw "no IPMaster executable in $($a.Name)" }
+            $env:IPMASTER_CONFIG_DIR = Join-Path $dir 'cfg'
+            $v = & $exe.FullName --cli /version
+            if ($LASTEXITCODE -ne 0 -or $v -notmatch '^IPMaster \d+\.\d+\.\d+') { throw "$($a.Name): $v" }
+            & $exe.FullName --bogus 2>$null
+            if ($LASTEXITCODE -ne 1) { throw "$($a.Name): an unknown argument must exit 1, got $LASTEXITCODE" }
+            "OK $($a.Name): $v"
+          }
+          exit 0 # $LASTEXITCODE is still 1 from the deliberate unknown-argument check
 
   format:
     name: Formatting

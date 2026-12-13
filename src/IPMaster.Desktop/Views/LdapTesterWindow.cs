@@ -48,7 +48,7 @@ internal sealed class LdapTesterWindow : Window
         var maxEntries = ToolKit.Number(1000, 1, LdapTester.MaxEntriesLimit, "Maximum entries");
         var quickAttr = ToolKit.Text("Value search attribute", "attribute", 160, "cn");
         var quickValue = ToolKit.Text("Value search text", "literal value (special characters are escaped)", 280);
-        var quick = Ui.Button("Use as Filter", () =>
+        var quick = Ui.Button("Use as filter", () =>
         {
             filter.Text = $"({(quickAttr.Text ?? "cn").Trim()}={ActiveDirectoryFilters.Escape(quickValue.Text ?? "")})";
             return Task.CompletedTask;
@@ -56,18 +56,18 @@ internal sealed class LdapTesterWindow : Window
         ToolTip.SetTip(quick, "Builds an equality filter; * ( ) \\ and NUL in the value are escaped (RFC 4515), so they match literally.");
 
         var f = new Form();
-        f.Add("Server / Port", Ui.Row(server, port));
-        f.Add("Security / Timeout (s)", Ui.Row(security, timeout));
+        f.Add("Server / port", Ui.Row(server, port));
+        f.Add("Security / timeout (s)", Ui.Row(security, timeout));
         f.Add("Bind", bind);
-        f.Add("User / Password", Ui.Row(user, password));
+        f.Add("User / password", Ui.Row(user, password));
         f.Full(allowPlain);
-        f.Add("Certificate Exception", pin);
+        f.Add("Certificate exception", pin);
         var sf = new Form();
-        sf.Add("Base DN / Scope", Ui.Row(baseDn, scope));
+        sf.Add("Base DN / scope", Ui.Row(baseDn, scope));
         sf.Add("Filter", filter);
-        sf.Add("Value Search", Ui.Row(quickAttr, quickValue, quick));
+        sf.Add("Value search", Ui.Row(quickAttr, quickValue, quick));
         sf.Add("Attributes", attributes);
-        sf.Add("Page Size / Max Entries", Ui.Row(pageSize, maxEntries));
+        sf.Add("Page size / max entries", Ui.Row(pageSize, maxEntries));
         f.Full(Form.Hint("Read-only: binds and searches only, nothing in the directory is changed. Referrals are not followed. Server certificates are validated (trust chain and name); "
                          + "the only exception is the exact certificate entered above. Secret attributes (passwords, LAPS, BitLocker keys) are never shown."));
         var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
@@ -143,7 +143,7 @@ internal sealed class LdapTesterWindow : Window
             if (result is not null) Show(result);
         }
 
-        var test = Ui.Button("Test Bind", () => Run("Binding", LdapTester.BindTestAsync));
+        var test = Ui.Button("Test bind", () => Run("Binding", LdapTester.BindTestAsync));
         var rootDse = Ui.Button("Read RootDSE", async () =>
         {
             await Run("Reading RootDSE", LdapTester.RootDseAsync);
@@ -195,8 +195,8 @@ internal sealed class LdapTesterWindow : Window
 
             await ToolKit.SaveTextAsync(this, w.ToString(), "ldap-results.csv");
         });
-        var actions = Ui.Row(test, rootDse, search, cancel, ToolKit.CopyButton(this, () => last is null ? "" : LdapTester.Report(last), "Copy Report"),
-            ToolKit.ExportButton(this, () => last is null ? "" : LdapTester.Report(last), "ldap-report.txt", "Export Report…"), exportCsv);
+        var actions = Ui.Row(test, rootDse, search, cancel, ToolKit.CopyButton(this, () => last is null ? "" : LdapTester.Report(last), "Copy report"),
+            ToolKit.ExportButton(this, () => last is null ? "" : LdapTester.Report(last), "ldap-report.txt", "Export report…"), exportCsv);
         Content = ToolKit.Layout(new TabControl { Classes = { "compact" }, Items = { new TabItem { Header = "Connection", Content = f.Grid }, new TabItem { Header = "Search", Content = sf.Grid } } }, actions, main, status);
         Closed += (_, _) => runner.Dispose();
     }

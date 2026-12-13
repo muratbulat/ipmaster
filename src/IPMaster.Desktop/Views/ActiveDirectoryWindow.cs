@@ -22,7 +22,7 @@ internal static class ActiveDirectoryWindow
         var credItems = new List<(Guid? Id, string Label)> { (null, "Current account") };
         credItems.AddRange(vm.Settings.Credentials.Select(c => ((Guid?)c.Id, c.Display)));
         var cred = Form.Combo(credItems.Select(c => c.Label), 0);
-        var grid = Ui.Grid(("Name", "Name", 180), ("DNS Host Name", "DnsHostName", 280), ("Operating System", "OperatingSystem", 0));
+        var grid = Ui.Grid(("Name", "Name", 180), ("DNS hostname", "DnsHostName", 280), ("Operating system", "OperatingSystem", 0));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "status" } };
         void Rebuild()
         {
@@ -73,7 +73,7 @@ internal static class ActiveDirectoryWindow
             }
         }, accent: true);
         IReadOnlyList<string>? result = null;
-        var add = Ui.Button("Add to Ranges", () =>
+        var add = Ui.Button("Add to ranges", () =>
         {
             var chosen = grid.SelectedItems.Count > 0 ? grid.SelectedItems.OfType<AdComputer>().ToList() : found.ToList();
             result = chosen.Select(c => c.Target).Where(t => t.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -86,7 +86,7 @@ internal static class ActiveDirectoryWindow
         f.Add("Filter preset", Ui.Row(preset, text));
         f.Add("LDAP filter", filter);
         f.Add("Authentication", cred);
-        f.Full(Form.Hint("LDAP with Negotiate (Kerberos/NTLM) signing and sealing. Host names are added as targets and resolved when the scan starts. Select rows to add only those."));
+        f.Full(Form.Hint("LDAP with Negotiate (Kerberos/NTLM) signing and sealing. Hostnames are added as targets and resolved when the scan starts. Select rows to add only those."));
         w.Content = Ui.Layout(new StackPanel { Spacing = 8, Children = { f.Grid, Ui.Row(search) } }, grid,
             new StackPanel { Spacing = 6, Children = { status, Ui.Row(add, Ui.Button("Cancel", () => { w.Close(); return Task.CompletedTask; })) } });
         await w.ShowDialog(owner);

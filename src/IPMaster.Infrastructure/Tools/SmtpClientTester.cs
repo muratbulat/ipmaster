@@ -599,7 +599,7 @@ public sealed class SmtpClientTester : ISmtpTester
             case SslHandshakeException or AuthenticationException when c.Security == SmtpConnectionSecurity.ImplicitTls:
                 run.Set(SmtpStage.Tls, StageOutcome.Failed, elapsed, Inner(ex),
                     c.Port is 25 or 587
-                        ? $"TLS mismatch: port {c.Port} normally starts in plaintext and upgrades with STARTTLS. Choose STARTTLS Required (or port 465 for implicit TLS)."
+                        ? $"TLS mismatch: port {c.Port} normally starts in plaintext and upgrades with STARTTLS. Choose STARTTLS required (or port 465 for implicit TLS)."
                         : "TLS negotiation failed: the server did not complete a TLS handshake (not a TLS port, no common protocol version/cipher, or the connection was reset).");
                 return;
             case SslHandshakeException:
@@ -657,7 +657,7 @@ public sealed class SmtpClientTester : ISmtpTester
         if (!client.IsEncrypted && !c.AllowPlaintextAuth)
         {
             run.Set(SmtpStage.Authentication, StageOutcome.Failed, null, "Not attempted: the connection is not encrypted.",
-                "Credentials are never sent over an unencrypted connection unless the lab override is ticked. Use STARTTLS Required or Implicit TLS.");
+                "Credentials are never sent over an unencrypted connection unless the lab override is ticked. Use STARTTLS required or Implicit TLS.");
             return false;
         }
 

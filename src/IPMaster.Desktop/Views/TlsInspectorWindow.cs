@@ -22,7 +22,7 @@ internal sealed class TlsInspectorWindow : Window
         var report = ToolKit.ReportBox("TLS report");
         TlsInspection? last = null;
 
-        var server = ToolKit.Text("Server", "host name or IP address", text: target ?? "");
+        var server = ToolKit.Text("Server", "hostname or IP address", text: target ?? "");
         var port = ToolKit.Number(443, 1, 65535, "Port");
         var mode = ToolKit.Combo("Mode", ["Direct TLS", "SMTP STARTTLS"], 0, 200);
         mode.SelectionChanged += (_, _) =>
@@ -35,12 +35,12 @@ internal sealed class TlsInspectorWindow : Window
         var timeout = ToolKit.Number(10, 1, 120, "Timeout in seconds");
         var revocation = ToolKit.Combo("Revocation check", ["Online (CRL/OCSP)", "Offline (cached data only)", "Not checked"], 0, 240);
         var f = new Form();
-        f.Add("Server / Port", Ui.Row(server, port));
+        f.Add("Server / port", Ui.Row(server, port));
         server.Width = 360;
         f.Add("Mode", mode);
         f.Add("SNI", sni);
-        f.Add("Expected Name", expected);
-        f.Add("Timeout (s) / Revocation", Ui.Row(timeout, revocation));
+        f.Add("Expected name", expected);
+        f.Add("Timeout (s) / revocation", Ui.Row(timeout, revocation));
         f.Full(Form.Hint("One TLS handshake is made and closed; nothing else is sent (SMTP STARTTLS: greeting, EHLO and STARTTLS only, no login or mail). "
                          + "Validation problems are recorded and the certificate is still shown for diagnosis, clearly marked untrusted. One handshake shows one negotiated protocol and cipher, not everything the server supports."));
         var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
@@ -91,7 +91,7 @@ internal sealed class TlsInspectorWindow : Window
             inspect.IsEnabled = !runner.IsBusy;
             cancel.IsEnabled = runner.IsBusy;
         };
-        var exportCert = Ui.Button("Export Certificate…", async () =>
+        var exportCert = Ui.Button("Export certificate…", async () =>
         {
             if (last is not { Presented.Count: > 0 } r)
             {
@@ -102,7 +102,7 @@ internal sealed class TlsInspectorWindow : Window
             await ToolKit.SaveTextAsync(this, string.Concat(r.Presented.Select(c => c.Pem + "\n")), "certificate-chain.pem");
         });
         ToolTip.SetTip(exportCert, "Saves the certificates the server presented (PEM).");
-        var actions = Ui.Row(inspect, cancel, ToolKit.CopyButton(this, () => report.Text ?? "", "Copy Report"), ToolKit.ExportButton(this, () => report.Text ?? "", "tls-report.txt", "Export Report…"), exportCert);
+        var actions = Ui.Row(inspect, cancel, ToolKit.CopyButton(this, () => report.Text ?? "", "Copy report"), ToolKit.ExportButton(this, () => report.Text ?? "", "tls-report.txt", "Export report…"), exportCert);
         var main = new DockPanel();
         DockPanel.SetDock(verdict, Dock.Top);
         verdict.Margin = new Thickness(0, 0, 0, 6);

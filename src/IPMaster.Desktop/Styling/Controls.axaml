@@ -5,6 +5,23 @@
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- selectable read-only text (results, reports) is not a Tab stop (IPM-A11Y-003, D-132): report-heavy windows had a Tab
+       stop per value line, so keyboard users had to press Tab through every result. Still selectable with the mouse; reports
+       have Copy buttons. -->
+  <Style Selector="SelectableTextBlock">
+    <Setter Property="IsTabStop" Value="False" />
+  </Style>
+
+  <!-- tab headers are Tab stops (IPM-A11Y-003, D-135): with Fluent's "Once" tab strip, Avalonia 12.1 could not wrap Tab past a
+       window whose last control is on a tab page (IP Calculator: focus stuck on Reset and on IPv4) -->
+  <Style Selector="TabControl">
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <WrapPanel KeyboardNavigation.TabNavigation="Continue" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+
   <!-- toolbar buttons -->
   <Style Selector="Button.tool">
     <Setter Property="Padding" Value="6,4" />

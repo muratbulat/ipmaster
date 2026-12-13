@@ -105,19 +105,19 @@ public class TransferCalculatorSliderTests
     {
         var vm = Vm();
         vm.SpeedPosition = 2.5;
-        Assert.Equal(("316", "Mbps"), (vm.SpeedText, vm.SpeedUnit));
+        Assert.Equal(("316", "Mbit/s"), (vm.SpeedText, vm.SpeedUnit));
         Assert.Equal(2.5, vm.SpeedPosition); // not moved back to the rounded value while dragging
         vm.SpeedPosition = 8;
-        Assert.Equal(("100", "Gbps"), (vm.SpeedText, vm.SpeedUnit));
-        Assert.Equal("100 Gbps", vm.ActivePreset);
-        Assert.Equal("0.8 seconds", vm.Result); // 10 GB at 100 Gbps
+        Assert.Equal(("100", "Gbit/s"), (vm.SpeedText, vm.SpeedUnit));
+        Assert.Equal("100 Gbit/s", vm.ActivePreset);
+        Assert.Equal("0.8 seconds", vm.Result); // 10 GB at 100 Gbit/s
     }
 
     [Fact]
     public void Typing_moves_the_slider_and_is_never_rounded()
     {
         var vm = Vm();
-        vm.SpeedUnit = "Gbps";
+        vm.SpeedUnit = "Gbit/s";
         vm.SpeedText = "1.2345";
         Assert.Equal("1.2345", vm.SpeedText);
         Assert.InRange(vm.SpeedPosition, 3.0, 4.0);
@@ -134,9 +134,9 @@ public class TransferCalculatorSliderTests
     {
         var vm = Vm();
         vm.SpeedUnit = "MB/s";
-        vm.SpeedPosition = 3; // 1 Gbps
+        vm.SpeedPosition = 3; // 1 Gbit/s
         Assert.Equal(("125", "MB/s"), (vm.SpeedText, vm.SpeedUnit));
-        vm.SpeedPosition = 9; // 200 Gbps = 25 GB/s
+        vm.SpeedPosition = 9; // 200 Gbit/s = 25 GB/s
         Assert.Equal(("25", "GB/s"), (vm.SpeedText, vm.SpeedUnit));
     }
 
@@ -144,8 +144,8 @@ public class TransferCalculatorSliderTests
     public void Presets_update_field_slider_and_highlight()
     {
         var vm = Vm();
-        Assert.Equal("100 Mbps", vm.ActivePreset);
-        foreach (var (preset, position) in new[] { ("1 Gbps", 3.0), ("10 Gbps", 5.0), ("25 Gbps", 6.0), ("100 Gbps", 8.0), ("100 Mbps", 2.0) })
+        Assert.Equal("100 Mbit/s", vm.ActivePreset);
+        foreach (var (preset, position) in new[] { ("1 Gbit/s", 3.0), ("10 Gbit/s", 5.0), ("25 Gbit/s", 6.0), ("100 Gbit/s", 8.0), ("100 Mbit/s", 2.0) })
         {
             vm.ApplyPreset(preset);
             Assert.Equal(preset, vm.ActivePreset);
@@ -159,7 +159,7 @@ public class TransferCalculatorSliderTests
     [Fact]
     public void Efficiency_changes_the_time_and_is_marked_as_an_estimate()
     {
-        var vm = Vm(); // 10 GB at 100 Mbps = 800 s
+        var vm = Vm(); // 10 GB at 100 Mbit/s = 800 s
         Assert.Equal(("100 %", "Theoretical throughput", false), (vm.EfficiencyText, vm.ResultNote, vm.IsEstimate));
         vm.EfficiencyIndex = 3; // 80 %
         Assert.Equal("1,000", vm.Seconds);
@@ -176,14 +176,14 @@ public class TransferCalculatorSliderTests
     public void Technical_figures_are_exact()
     {
         var vm = Vm();
-        vm.ApplyPreset("1 Gbps");
+        vm.ApplyPreset("1 Gbit/s");
         vm.SizeText = "250";
         Assert.Equal("33m 20s", vm.Result);
         Assert.Equal(("125 MB/s", "250 GB", "2 Tb"), (vm.Throughput, vm.TotalSize, vm.TotalData));
         Assert.Equal(("1,000,000,000 bit/s", "125,000,000 B/s"), (vm.BitsPerSecond, vm.BytesPerSecond));
         Assert.Equal(("250,000,000,000 B", "2,000,000,000,000 bit"), (vm.TotalBytes, vm.TotalBits));
         Assert.Equal(("2,000", "33.333", "0.5556", "0.02315"), (vm.Seconds, vm.Minutes, vm.Hours, vm.Days));
-        Assert.Equal("1 Gbps = 125 MB/s", vm.EffectiveSpeed);
+        Assert.Equal("1 Gbit/s = 125 MB/s", vm.EffectiveSpeed);
     }
 
     [Fact]
@@ -192,14 +192,14 @@ public class TransferCalculatorSliderTests
         var vm = Vm();
         vm.SizeUnit = "PB";
         vm.SizeText = "1e20";
-        vm.SpeedUnit = "kbps";
+        vm.SpeedUnit = "kbit/s";
         vm.SpeedText = "1";
         Assert.Equal("", vm.Error);
         Assert.Contains("years", vm.Result, StringComparison.Ordinal);
         Assert.Contains("10^", vm.TotalBits, StringComparison.Ordinal);
-        vm.SizeUnit = "KB";
+        vm.SizeUnit = "kB";
         vm.SizeText = "1";
-        vm.SpeedUnit = "Gbps";
+        vm.SpeedUnit = "Gbit/s";
         vm.SpeedText = "200";
         Assert.Equal("", vm.Error);
         Assert.EndsWith("µs", vm.Result, StringComparison.Ordinal);
@@ -220,15 +220,15 @@ public class TransferCalculatorWindowTests
             UiDesignSystemTests.Dispatch();
             var slider = w.GetVisualDescendants().OfType<Slider>().Single();
             var speed = w.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Transfer speed");
-            var presets = w.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Content is string s && s.EndsWith("bps", StringComparison.Ordinal)).ToList();
+            var presets = w.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Content is string s && s.EndsWith("bit/s", StringComparison.Ordinal)).ToList();
             Assert.Equal(TransferCalculatorViewModel.QuickSpeeds, presets.Select(b => (string)b.Content!));
             Assert.Equal(2, slider.Value, 9);
-            Assert.True(presets.Single(b => (string)b.Content! == "100 Mbps").IsChecked);
+            Assert.True(presets.Single(b => (string)b.Content! == "100 Mbit/s").IsChecked);
 
             slider.Value = 5; // keyboard or drag ends here
             UiDesignSystemTests.Dispatch();
             Assert.Equal("10", speed.Text);
-            Assert.True(presets.Single(b => (string)b.Content! == "10 Gbps").IsChecked);
+            Assert.True(presets.Single(b => (string)b.Content! == "10 Gbit/s").IsChecked);
             Assert.Single(presets, b => b.IsChecked == true);
 
             speed.Text = "40";
@@ -236,7 +236,7 @@ public class TransferCalculatorWindowTests
             Assert.Equal(7, slider.Value, 9);
             Assert.All(presets, b => Assert.False(b.IsChecked));
 
-            presets.Single(b => (string)b.Content! == "25 Gbps").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            presets.Single(b => (string)b.Content! == "25 Gbit/s").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             UiDesignSystemTests.Dispatch();
             Assert.Equal(("25", 6.0), (speed.Text, slider.Value));
             Assert.Equal("3.2 seconds", vm.Result);
@@ -258,7 +258,7 @@ public class TransferCalculatorWindowTests
                 UiDesignSystemTests.AssertNoActionCutOff(w, "Download Calculator details");
             }
 
-            Assert.Equal(("200", "Gbps", "5d 3h"), (vm.SpeedText, vm.SpeedUnit, vm.Result)); // 10 PB = 8e16 b ÷ 1.8e11 b/s = 444,444 s
+            Assert.Equal(("200", "Gbit/s", "5d 3h"), (vm.SpeedText, vm.SpeedUnit, vm.Result)); // 10 PB = 8e16 b ÷ 1.8e11 b/s = 444,444 s
         }
         finally
         {

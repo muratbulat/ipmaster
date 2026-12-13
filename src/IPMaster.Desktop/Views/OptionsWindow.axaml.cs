@@ -40,11 +40,11 @@ public partial class OptionsWindow : Window
 
     private async void OnRestoreDefaults(object? sender, RoutedEventArgs e)
     {
-        if (Vm is null || !await Dialogs.MessageAsync(this, "Restore Defaults",
-                "Restore every option to its default value?\nRanges, credentials, profiles and applications stay. Nothing is saved until you choose OK.", confirm: true)) return;
+        if (Vm is null || !await Dialogs.MessageAsync(this, "Reset to defaults",
+                "Reset every option to its default value?\nRanges, credentials, profiles and applications stay. Nothing is saved until you choose OK.", confirm: true)) return;
         Vm.RestoreDefaultsCommand.Execute(null);
         ErrorText.Text = "";
-        FindResult.Text = "Defaults restored. Choose OK to keep them.";
+        FindResult.Text = "Options reset to defaults. Choose OK to keep them.";
     }
 
     private async void OnEditApplications(object? sender, RoutedEventArgs e)

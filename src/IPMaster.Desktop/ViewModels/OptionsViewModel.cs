@@ -147,6 +147,7 @@ public sealed partial class OptionsViewModel : ObservableObject
         FontSize = v.FontSize <= 0 ? null : (decimal)v.FontSize;
         CaseInsensitiveSort = v.CaseInsensitiveSort;
         AutoExpand = v.AutoExpand;
+        IsoTimestamps = v.IsoTimestamps;
         CsvDelimiterIndex = v.CsvDelimiter switch
         {
             null => 0,
@@ -267,7 +268,7 @@ public sealed partial class OptionsViewModel : ObservableObject
     {
         MacMethod.Arp => "ARP query / neighbour cache (local subnets)",
         MacMethod.NetBios => "NetBIOS query (works across routers)",
-        MacMethod.Wmi => "WMI query (Windows targets; uses the Workstation credential)",
+        MacMethod.Wmi => "WMI query (Windows targets; uses the credential from the Workstation tab)", // ux-exception: names the Workstation tab
         _ => "Router MIB query (SNMP ARP tables of the gateways and listed routers)",
     };
 
@@ -359,6 +360,7 @@ public sealed partial class OptionsViewModel : ObservableObject
     [ObservableProperty] public partial decimal? FontSize { get; set; }
     [ObservableProperty] public partial bool CaseInsensitiveSort { get; set; }
     [ObservableProperty] public partial bool AutoExpand { get; set; }
+    [ObservableProperty] public partial bool IsoTimestamps { get; set; }
     [ObservableProperty] public partial int CsvDelimiterIndex { get; set; }
     [ObservableProperty] public partial string CsvCustomDelimiter { get; set; } = "|";
     [ObservableProperty] public partial int CsvEncodingIndex { get; set; }
@@ -507,6 +509,7 @@ public sealed partial class OptionsViewModel : ObservableObject
                 FontSize = FontSize is { } fs ? Math.Clamp((double)fs, 6, 40) : 0,
                 CaseInsensitiveSort = CaseInsensitiveSort,
                 AutoExpand = AutoExpand,
+                IsoTimestamps = IsoTimestamps,
             },
             Browsing = new Core.Management.BrowsingSettings { CheckIcmp = CheckIcmp, CheckArp = CheckArp, CheckNetBios = CheckNetBios },
             Monitoring = _original.Monitoring with

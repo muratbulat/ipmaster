@@ -102,7 +102,7 @@ internal sealed class PathAnalyzerWindow : Window
             _stop?.Invoke();
             return Task.CompletedTask;
         });
-        start = Ui.Button("Start Tracing", async () =>
+        start = Ui.Button("Start tracing", async () =>
         {
             var name = host.Text?.Trim() ?? "";
             if (name.Length == 0)
@@ -161,7 +161,7 @@ internal sealed class PathAnalyzerWindow : Window
         stop.IsEnabled = false;
 
         var mtuRunner = new ToolRunner(status);
-        var mtu = Ui.Button("Discover Path MTU", async () =>
+        var mtu = Ui.Button("Discover path MTU", async () =>
         {
             var name = host.Text?.Trim() ?? "";
             var wait = TimeSpan.FromMilliseconds(Math.Max(1000, (double)(timeout.Value ?? 1000)));
@@ -201,7 +201,7 @@ internal sealed class PathAnalyzerWindow : Window
 
             if (lastMtu is { } m) sb.AppendLine().AppendLine("Path MTU: " + m.Evidence);
             return sb.ToString();
-        }, "path-report.txt", "Export Report…");
+        }, "path-report.txt", "Export report…");
 
         var inputs = new WrapPanel
         {

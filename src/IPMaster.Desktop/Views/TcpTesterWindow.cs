@@ -63,17 +63,17 @@ internal sealed class TcpTesterWindow : Window
         var f = new Form();
         f.Add("Targets", targets);
         f.Add("Ports", ports);
-        f.Add("Source Address", source);
-        f.Add("Timeout (ms) / Concurrency", Ui.Row(timeout, concurrency));
-        f.Add("Mode / Interval (s)", Ui.Row(mode, interval));
+        f.Add("Source address", source);
+        f.Add("Timeout (ms) / concurrency", Ui.Row(timeout, concurrency));
+        f.Add("Mode / interval (s)", Ui.Row(mode, interval));
         f.Add("DNS", dns);
         f.Full(Form.Hint("Each attempt opens a TCP connection and closes it at once; no data is sent. Failures are connection failures, not packet loss. "
                          + "A source address binds the local side only; the OS routing table still decides the path. On Windows a refused port is retried by the OS for about 2 s, so a shorter timeout can show it as a timeout."));
         var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
         f.Full(error);
 
-        var grid = Ui.Grid(("Target", "Target", 200), ("Connected IP", "Ip", 170), ("OK", "Successes", 60), ("Failed", "Failures", 80), ("Consecutive Failures", "Consecutive", 175),
-            ("Last Success", "LastSuccess", 120), ("Last Failure", "LastFailure", 120), ("Last Result", "LastResult", 220), ("Avg ms", "Average", 80), ("Min ms", "Min", 80), ("Max ms", "Max", 80));
+        var grid = Ui.Grid(("Target", "Target", 200), ("Connected IP", "Ip", 170), ("OK", "Successes", 60), ("Failed", "Failures", 80), ("Consecutive failures", "Consecutive", 175),
+            ("Last success", "LastSuccess", 120), ("Last failure", "LastFailure", 120), ("Last result", "LastResult", 220), ("Avg ms", "Average", 80), ("Min ms", "Min", 80), ("Max ms", "Max", 80));
         Avalonia.Automation.AutomationProperties.SetName(grid, "Targets summary");
         var chart = new ConnectChart();
         var logBox = ToolKit.ReportBox("Attempt log");
@@ -179,7 +179,7 @@ internal sealed class TcpTesterWindow : Window
             return sb.ToString();
         }
 
-        var actions = Ui.Row(start, stop, clear, ToolKit.CopyButton(this, () => logBox.Text ?? "", "Copy Log"), ToolKit.ExportButton(this, Csv, "tcp-attempts.csv", "Export CSV…"));
+        var actions = Ui.Row(start, stop, clear, ToolKit.CopyButton(this, () => logBox.Text ?? "", "Copy log"), ToolKit.ExportButton(this, Csv, "tcp-attempts.csv", "Export CSV…"));
         Content = ToolKit.Layout(f.Grid, actions, tabs, status);
         Closed += (_, _) =>
         {

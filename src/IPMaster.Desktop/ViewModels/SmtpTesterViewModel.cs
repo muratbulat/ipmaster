@@ -26,7 +26,7 @@ public sealed record SmtpSendDecision(bool SendToAcceptedOnly);
 /// <summary>Tools → SMTP Client Tester. Network work happens in <see cref="ISmtpTester"/>; this class holds UI state only.</summary>
 public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
 {
-    public static readonly IReadOnlyList<string> SecurityNames = ["None", "STARTTLS Required", "Implicit TLS"];
+    public static readonly IReadOnlyList<string> SecurityNames = ["None", "STARTTLS required", "Implicit TLS"];
     public static readonly IReadOnlyList<string> AuthNames = ["None", "Username and Password"];
     public static readonly IReadOnlyList<string> BodyFormatNames = ["Plain Text", "HTML"];
 
@@ -251,19 +251,19 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
     {
         var e = new List<string>();
         var host = Server.Trim().Trim('[', ']');
-        if (host.Length == 0) e.Add("SMTP Server: enter a host name or an IPv4/IPv6 address.");
+        if (host.Length == 0) e.Add("SMTP server: enter a hostname or an IPv4/IPv6 address.");
         else if (Uri.CheckHostName(host) == UriHostNameType.Unknown) e.Add($"SMTP Server: '{host}' is not a valid host name or IP address.");
         if (Port is not (>= 1 and <= 65535)) e.Add("Port: enter a number from 1 to 65535.");
-        if (ConnectTimeout is not (>= 1 and <= 600)) e.Add("Connection Timeout: 1–600 seconds.");
-        if (OperationTimeout is not (>= 1 and <= 600)) e.Add("Operation Timeout: 1–600 seconds.");
-        if (EhloName.Trim().Length > 0 && Uri.CheckHostName(EhloName.Trim().Trim('[', ']')) == UriHostNameType.Unknown) e.Add("Local EHLO Name: enter a host name or an address literal.");
+        if (ConnectTimeout is not (>= 1 and <= 600)) e.Add("Connection timeout: 1–600 seconds.");
+        if (OperationTimeout is not (>= 1 and <= 600)) e.Add("Operation timeout: 1–600 seconds.");
+        if (EhloName.Trim().Length > 0 && Uri.CheckHostName(EhloName.Trim().Trim('[', ']')) == UriHostNameType.Unknown) e.Add("Local EHLO name: enter a hostname or an address literal.");
         if (UsesAuth)
         {
             if (UserName.Trim().Length == 0) e.Add("Username: required for authentication.");
             if (Credential?.Id is null && Password.Length == 0) e.Add("Password: type it (kept for this session only) or choose a stored credential.");
             if ((SmtpConnectionSecurity)SecurityIndex == SmtpConnectionSecurity.None && !AllowPlaintextAuth)
             {
-                e.Add("Authentication over an unencrypted connection is disabled: choose STARTTLS Required or Implicit TLS (or tick the lab override).");
+                e.Add("Authentication over an unencrypted connection is disabled: choose STARTTLS required or implicit TLS (or tick the lab override).");
             }
         }
 

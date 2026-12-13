@@ -57,8 +57,8 @@ internal sealed class HttpTesterWindow : Window
 
         var authForm = new Form();
         authForm.Add("Type", auth);
-        authForm.Add("User Name (Basic)", user);
-        authForm.Add("Password / Token", secret);
+        authForm.Add("User name (Basic)", user);
+        authForm.Add("Password / token", secret);
         authForm.Full(Form.Hint("Credentials are kept for this session only and are removed from requests that a redirect sends to another origin. Reports and exports never contain them."));
         var bodyPanel = new DockPanel();
         var bodyTop = Ui.Row(bodyKind);
@@ -67,9 +67,9 @@ internal sealed class HttpTesterWindow : Window
         bodyPanel.Children.Add(bodyTop);
         bodyPanel.Children.Add(body);
         var settings = new Form();
-        settings.Add("Timeout (s) / Redirects", Ui.Row(timeout, redirects));
+        settings.Add("Timeout (s) / redirects", Ui.Row(timeout, redirects));
         settings.Add("Proxy", Ui.Row(proxy, proxyUrl));
-        settings.Add("Response Limit (MB)", maxBody);
+        settings.Add("Response limit (MB)", maxBody);
         settings.Full(cookies);
         settings.Full(validate);
         settings.Full(Form.Hint("Requests are never retried automatically. A redirect that would resend a POST/PUT/PATCH/DELETE body (307/308) is shown, not followed."));
@@ -119,13 +119,13 @@ internal sealed class HttpTesterWindow : Window
         }
 
         pretty.IsCheckedChanged += (_, _) => ShowBody();
-        var saveBody = Ui.Button("Save Body…", async () =>
+        var saveBody = Ui.Button("Save body…", async () =>
         {
             if (last is not { Body.Length: > 0 } r) return;
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Save Response Body", SuggestedFileName = "response.bin" });
             if (file?.TryGetLocalPath() is { } p) await File.WriteAllBytesAsync(p, r.Body); // raw bytes, also for binary content
         });
-        var bodyBar = Ui.Row(pretty, search, ToolKit.CopyButton(this, () => responseBody.Text ?? "", "Copy Body"), saveBody);
+        var bodyBar = Ui.Row(pretty, search, ToolKit.CopyButton(this, () => responseBody.Text ?? "", "Copy body"), saveBody);
         var bodyTab = new DockPanel();
         DockPanel.SetDock(bodyBar, Dock.Top);
         bodyBar.Margin = new Thickness(0, 0, 0, 6);
@@ -143,7 +143,7 @@ internal sealed class HttpTesterWindow : Window
                 new TabItem { Header = "Diagnostics", Content = diagnostics },
             },
         };
-        var summary = new SelectableTextBlock { FontWeight = FontWeight.SemiBold, FontSize = 15, TextWrapping = TextWrapping.Wrap };
+        var summary = new SelectableTextBlock { FontWeight = FontWeight.SemiBold, FontSize = Styling.Theme.TypeScale.Section, TextWrapping = TextWrapping.Wrap };
         AutomationProperties.SetLiveSetting(summary, AutomationLiveSetting.Polite);
 
         static List<KeyValuePair<string, string>> Pairs(string? text, char sep) =>
@@ -198,7 +198,7 @@ internal sealed class HttpTesterWindow : Window
         var left = Ui.Row(method);
         DockPanel.SetDock(left, Dock.Left);
         left.Margin = new Thickness(0, 0, 8, 0);
-        var right = Ui.Row(send, cancel, ToolKit.ExportButton(this, () => diagnostics.Text ?? "", "http-report.txt", "Export Report…"));
+        var right = Ui.Row(send, cancel, ToolKit.ExportButton(this, () => diagnostics.Text ?? "", "http-report.txt", "Export report…"));
         DockPanel.SetDock(right, Dock.Right);
         right.Margin = new Thickness(8, 0, 0, 0);
         line.Children.Add(left);

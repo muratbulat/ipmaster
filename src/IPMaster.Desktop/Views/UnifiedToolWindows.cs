@@ -14,7 +14,7 @@ internal sealed class DnsToolsWindow : ToolTabsWindow
     public const int BulkAuditTab = 1;
 
     public DnsToolsWindow(string? target = null, int tab = DiagnosticsTab)
-        : base("DNS Tools", 1150, 800, 680, 460) => AddTabs(tab, ("Diagnostics", new DnsDiagnosticsView(target)), ("Bulk Audit", new BulkDnsAuditView()));
+        : base("DNS Tools", 1150, 800, 680, 460) => AddTabs(tab, ("Diagnostics", new DnsDiagnosticsView(target)), ("Bulk audit", new BulkDnsAuditView()));
 }
 
 /// <summary>
@@ -29,7 +29,7 @@ internal sealed class SnmpToolsWindow : ToolTabsWindow
 
     public SnmpToolsWindow(MainWindowViewModel? vm, string? target = null, int tab = TesterTab)
         : base("SNMP Tools", 1200, 820, 700, 480) =>
-        AddTabs(tab, ("Tester", new SnmpTesterView(target)), ("Interface Monitor", new SnmpInterfaceMonitorView(target)), ("Queries", new SnmpQueriesView(vm)));
+        AddTabs(tab, ("Tester", new SnmpTesterView(target)), ("Interface monitor", new SnmpInterfaceMonitorView(target)), ("Queries", new SnmpQueriesView(vm)));
 }
 
 /// <summary>SNMP Tools → Queries: the SNMP query columns, read-only; Manage SNMP Queries… opens the Remote Query Manager on SNMP.</summary>
@@ -39,7 +39,7 @@ internal sealed class SnmpQueriesView : UserControl
 
     public SnmpQueriesView(MainWindowViewModel? vm)
     {
-        var grid = Ui.Grid(("On", nameof(Row.On), 44), ("Item Name", nameof(Row.Name), 220), ("Version and MIB OID", nameof(Row.Summary), 0));
+        var grid = Ui.Grid(("On", nameof(Row.On), 44), ("Item name", nameof(Row.Name), 220), ("Version and MIB OID", nameof(Row.Summary), 0));
         Avalonia.Automation.AutomationProperties.SetName(grid, "SNMP queries");
         var status = ToolKit.StatusLine();
         void Refresh()
@@ -49,7 +49,7 @@ internal sealed class SnmpQueriesView : UserControl
             status.Text = vm is null ? "Not available: no configuration is loaded." : $"{items.Count} SNMP quer{(items.Count == 1 ? "y" : "ies")}, {items.Count(q => q.Enabled)} enabled.";
         }
 
-        var manage = Ui.Button("Manage SNMP Queries…", () =>
+        var manage = Ui.Button("Manage SNMP queries…", () =>
         {
             if (vm is not null && TopLevel.GetTopLevel(this) is Window owner) new QueryManagerWindow(vm, QueryKind.Snmp).Show(owner);
             return Task.CompletedTask;
@@ -80,7 +80,7 @@ internal sealed class IpAddressToolsWindow : ToolTabsWindow
             vm.SetRanges(chosen.Select(c => new RangeEntryViewModel { Target = c.Range, Comment = c.Adapter }), append);
             return $"{(append ? "Added" : "Set")} {chosen.Count} range(s) in the main window.";
         }, Close);
-        AddTabs(tab, ("Local Range", local), ("From Host Name", new HostRangeView(vm)), ("External IP", new ExternalIpView(vm, lookUpAtOnce: tab == ExternalIpTab)));
+        AddTabs(tab, ("Local range", local), ("From hostname", new HostRangeView(vm)), ("External IP", new ExternalIpView(vm, lookUpAtOnce: tab == ExternalIpTab)));
     }
 }
 
@@ -97,8 +97,8 @@ internal sealed class HostRangeView : UserControl, IDisposable
         var answer = new SelectableTextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         IReadOnlyList<IPAddress> addrs = [];
         string name = "";
-        var useAddress = Ui.Button("Use Address", () => Use(false));
-        var useRange = Ui.Button("Use Class C Range", () => Use(true));
+        var useAddress = Ui.Button("Use address", () => Use(false));
+        var useRange = Ui.Button("Use class C range", () => Use(true));
         void Buttons() => (useAddress.IsEnabled, useRange.IsEnabled) = (addrs.Count > 0 && !_runner.IsBusy, addrs.Count > 0 && addrs[0].AddressFamily == AddressFamily.InterNetwork && !_runner.IsBusy);
 
         Task Use(bool range)
@@ -119,7 +119,7 @@ internal sealed class HostRangeView : UserControl, IDisposable
             Buttons();
             if (name.Length == 0)
             {
-                status.Text = "Enter a host name.";
+                status.Text = "Enter a hostname.";
                 return;
             }
 
@@ -151,7 +151,7 @@ internal sealed class HostRangeView : UserControl, IDisposable
         };
         Buttons();
         var f = new Form();
-        f.Add("Host Name", Ui.Row(host, resolve));
+        f.Add("Host name", Ui.Row(host, resolve));
         f.Full(answer);
         Content = ToolKit.Layout(f.Grid, Ui.Row(useAddress, useRange), new Panel(), status);
     }
@@ -173,7 +173,7 @@ internal sealed class ExternalIpView : UserControl, IDisposable
         _runner = new ToolRunner(status);
         var text = new SelectableTextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, Text = "Look Up asks " + ExternalIp.TraceUrl.Host + " for this network's public addresses." };
         var addresses = new List<string>();
-        var use = Ui.Button("Use as Target", () =>
+        var use = Ui.Button("Use as target", () =>
         {
             if (addresses.FirstOrDefault() is { } ip)
             {
@@ -185,7 +185,7 @@ internal sealed class ExternalIpView : UserControl, IDisposable
         });
         var copy = ToolKit.CopyButton(this, () => string.Join(Environment.NewLine, addresses));
         use.IsEnabled = copy.IsEnabled = false;
-        var lookUp = Ui.Button("Look Up", () => _runner.RunAsync("Asking " + ExternalIp.TraceUrl.Host, async ct =>
+        var lookUp = Ui.Button("Look up", () => _runner.RunAsync("Asking " + ExternalIp.TraceUrl.Host, async ct =>
         {
             var lines = new List<string>();
             var found = new List<string>();

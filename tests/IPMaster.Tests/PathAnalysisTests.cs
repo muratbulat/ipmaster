@@ -122,6 +122,15 @@ public class PathAnalysisTests
     }
 
     [Fact]
+    public void The_mtu_probe_payload_has_the_exact_length_and_is_never_all_zero()
+    {
+        // D-131: all-zero echo payloads went unanswered in bursts on a Windows host; the length is what the probe measures
+        var p = IPMaster.Infrastructure.Tools.PathProbes.Payload(1472);
+        Assert.Equal(1472, p.Length);
+        Assert.Equal("abcdefghijklmnopqrstuvwab"u8.ToArray(), p[..25]);
+        Assert.DoesNotContain((byte)0, p);
+    }
+    [Fact]
     public async Task Real_dont_fragment_ping_on_loopback()
     {
         // loopback only: nothing leaves the computer

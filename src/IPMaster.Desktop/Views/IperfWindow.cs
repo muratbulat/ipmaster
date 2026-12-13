@@ -48,7 +48,7 @@ internal sealed class IperfChart : Styling.ThemedControl
         {
             var y = plot.Bottom - (k / 4.0 * plot.Height);
             context.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
-            var t = Label(Iperf.Rate(max * k / 4).Replace("bps", "", StringComparison.Ordinal).Trim(), text);
+            var t = Label(Iperf.Rate(max * k / 4).Replace("bit/s", "", StringComparison.Ordinal).Trim(), text);
             context.DrawText(t, new Point(left - t.Width - 6, y - (t.Height / 2)));
         }
 
@@ -132,7 +132,7 @@ internal sealed class IperfWindow : Window
     private readonly TextBlock _engineNote = new() { TextWrapping = TextWrapping.Wrap, Classes = { Styling.Theme.Classes.Hint } };
     private readonly RadioButton _client = new() { Content = "Client", GroupName = "iperfMode", IsChecked = true };
     private readonly RadioButton _server = new() { Content = "Server", GroupName = "iperfMode" };
-    private readonly TextBox _host = ToolKit.Text("Server", "host name, IPv4 or IPv6 address", 300);
+    private readonly TextBox _host = ToolKit.Text("Server", "hostname, IPv4 or IPv6 address", 300);
     private readonly NumericUpDown _port = ToolKit.Number(5201, 1, 65535, "Port", 110);
     private readonly ComboBox _protocol = ToolKit.Combo("Protocol", Protocols, 0, 110);
     private readonly ComboBox _direction = ToolKit.Combo("Direction", Directions, 0, 150);
@@ -158,7 +158,7 @@ internal sealed class IperfWindow : Window
     private readonly Button _stop;
     private readonly TextBlock _state = new() { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _error = new() { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock _current = new() { FontSize = 34, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly TextBlock _current = new() { FontSize = Styling.Theme.TypeScale.Display, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _currentLabel = new() { HorizontalAlignment = HorizontalAlignment.Center, Classes = { Styling.Theme.Classes.Label } };
     private readonly IperfChart _chart = new() { MinHeight = 140 };
     private readonly Dictionary<string, (TextBlock Label, TextBlock Value)> _metrics = [];
@@ -228,7 +228,7 @@ internal sealed class IperfWindow : Window
         foreach (var c in udpPair) c.IsVisible = false;
         var adv = new Form();
         adv.Add("Window", _window);
-        adv.Add("Omit / Interval (s)", Ui.Row(_omit, _interval));
+        adv.Add("Omit / interval (s)", Ui.Row(_omit, _interval));
         adv.Add("Source address", _bind);
         var cc = adv.AddPair("Congestion", _congestion);
         _linuxOnly = [.. cc, adv.Full(_zeroCopy)];
@@ -246,7 +246,7 @@ internal sealed class IperfWindow : Window
         _serverPanel = new StackPanel { Spacing = Styling.Theme.SectionGap, IsVisible = false, Children = { sf.Grid } };
         _client.IsCheckedChanged += (_, _) => ModeChanged();
 
-        _start = Ui.Button("Start Test", StartAsync, accent: true);
+        _start = Ui.Button("Start test", StartAsync, accent: true);
         _stop = Ui.Button("Stop", () =>
         {
             StopProcess(user: true);
@@ -274,7 +274,7 @@ internal sealed class IperfWindow : Window
         for (var i = 0; i < names.Length; i++)
         {
             var label = new TextBlock { Text = names[i], Classes = { Styling.Theme.Classes.Label } };
-            var value = new TextBlock { Text = "—", FontSize = 16, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+            var value = new TextBlock { Text = "—", FontSize = Styling.Theme.TypeScale.Value, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
             Grid.SetColumn(label, i % 4);
             Grid.SetRow(label, i / 4 * 2);
             Grid.SetColumn(value, i % 4);
@@ -294,7 +294,7 @@ internal sealed class IperfWindow : Window
         Col("Throughput", nameof(ServerTest.Throughput), new DataGridLength(120));
         Col("Transferred", nameof(ServerTest.Transferred), new DataGridLength(110));
 
-        var copy = ToolKit.CopyButton(this, () => _runEngine is null ? "" : Iperf.Summary(Info(), _run), "Copy Summary");
+        var copy = ToolKit.CopyButton(this, () => _runEngine is null ? "" : Iperf.Summary(Info(), _run), "Copy summary");
         var json = Ui.Button("Export JSON…", () => _runEngine is null ? Task.CompletedTask : ToolKit.SaveTextAsync(this, Iperf.Json(Info(), _run, _raw), $"iperf-{_startedAt:yyyyMMdd-HHmmss}.json"));
         var csv = Ui.Button("Export CSV…", () => _runEngine is null ? Task.CompletedTask : ToolKit.SaveTextAsync(this, Iperf.IntervalsCsv(_run), $"iperf-{_startedAt:yyyyMMdd-HHmmss}.csv"));
         var details = Ui.Button("Details…", ShowDetailsAsync);

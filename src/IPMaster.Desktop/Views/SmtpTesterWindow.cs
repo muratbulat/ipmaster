@@ -146,7 +146,7 @@ internal sealed class SmtpTesterWindow : Window
                 var name = _vm.SelectedProfile ?? await Dialogs.PromptAsync(this, "Save Profile", "Profile name:", _vm.Server.Trim());
                 if (!string.IsNullOrWhiteSpace(name)) await _vm.SaveProfileAsync(name);
             }),
-            Ui.Button("Save As…", async () =>
+            Ui.Button("Save as…", async () =>
             {
                 if (await Dialogs.PromptAsync(this, "Save Profile As", "Profile name:", _vm.SelectedProfile ?? _vm.Server.Trim()) is { } name) await _vm.SaveProfileAsync(name);
             }),
@@ -172,7 +172,7 @@ internal sealed class SmtpTesterWindow : Window
     private Control ConnectionForm()
     {
         var f = new Form();
-        f.Add("SMTP Server", Text(nameof(_vm.Server), "SMTP Server", "mail.example.com, 192.0.2.10 or 2001:db8::25"));
+        f.Add("SMTP server", Text(nameof(_vm.Server), "SMTP Server", "mail.example.com, 192.0.2.10 or 2001:db8::25"));
         var presets = Ui.Row(Number(nameof(_vm.Port), "Port", 1, 65535));
         foreach (var p in new[] { 25, 587, 465 })
         {
@@ -184,16 +184,16 @@ internal sealed class SmtpTesterWindow : Window
         }
 
         f.Add("Port", presets);
-        f.Add("Connection Security", Combo(SmtpTesterViewModel.SecurityNames, nameof(_vm.SecurityIndex), "Connection Security"));
-        f.Add("Connection Timeout (s)", Number(nameof(_vm.ConnectTimeout), "Connection Timeout in seconds", 1, 600));
-        f.Add("Operation Timeout (s)", Number(nameof(_vm.OperationTimeout), "Operation Timeout in seconds", 1, 600));
-        f.Add("Local EHLO Name", Text(nameof(_vm.EhloName), "Local EHLO Name", $"default: {_vm.DefaultEhlo}"));
+        f.Add("Connection security", Combo(SmtpTesterViewModel.SecurityNames, nameof(_vm.SecurityIndex), "Connection Security"));
+        f.Add("Connection timeout (s)", Number(nameof(_vm.ConnectTimeout), "Connection Timeout in seconds", 1, 600));
+        f.Add("Operation timeout (s)", Number(nameof(_vm.OperationTimeout), "Operation Timeout in seconds", 1, 600));
+        f.Add("Local EHLO name", Text(nameof(_vm.EhloName), "Local EHLO Name", $"default: {_vm.DefaultEhlo}"));
         f.Add("Authentication", Combo(SmtpTesterViewModel.AuthNames, nameof(_vm.AuthIndex), "Authentication"));
 
         var cred = new ComboBox { ItemsSource = _vm.Credentials, HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(cred, "Password source");
         Bound(cred, SelectingItemsControl.SelectedItemProperty, nameof(_vm.Credential), BindingMode.TwoWay);
-        f.Add("Password Source", Bound(cred, IsEnabledProperty, nameof(_vm.UsesAuth)));
+        f.Add("Password source", Bound(cred, IsEnabledProperty, nameof(_vm.UsesAuth)));
         f.Add("Username", Bound(Text(nameof(_vm.UserName), "Username"), IsEnabledProperty, nameof(_vm.UsesAuth)));
 
         var pass = Text(nameof(_vm.Password), "Password");
@@ -212,11 +212,11 @@ internal sealed class SmtpTesterWindow : Window
         var mech = new ComboBox { ItemsSource = SmtpTesterViewModel.Mechanisms, MinWidth = 220 };
         AutomationProperties.SetName(mech, "Authentication Mechanism");
         Bound(mech, SelectingItemsControl.SelectedIndexProperty, nameof(_vm.MechanismIndex), BindingMode.TwoWay);
-        f.Add("Authentication Mechanism", Bound(mech, IsEnabledProperty, nameof(_vm.UsesAuth)));
-        f.Full(Check("Validate Server Certificate", nameof(_vm.ValidateCertificate)));
+        f.Add("Authentication mechanism", Bound(mech, IsEnabledProperty, nameof(_vm.UsesAuth)));
+        f.Full(Check("Validate server certificate", nameof(_vm.ValidateCertificate)));
         f.Full(Bound(Check("Allow password authentication over an unencrypted connection (isolated lab diagnostics only)", nameof(_vm.AllowPlaintextAuth)), IsEnabledProperty, nameof(_vm.UsesAuth)));
         f.Full(Form.Hint("TLS validates the certificate against, and sends SNI for, the name entered in SMTP Server. Connecting by IP address usually fails the certificate name check — the result explains it. "
-                         + "STARTTLS Required never falls back to plaintext. Auto chooses the strongest password mechanism the server offers; OAuth (XOAUTH2/OAUTHBEARER) is not supported."));
+                         + "STARTTLS required never falls back to plaintext. Auto chooses the strongest password mechanism the server offers; OAuth (XOAUTH2/OAUTHBEARER) is not supported."));
         return f.Grid;
     }
 
@@ -224,8 +224,8 @@ internal sealed class SmtpTesterWindow : Window
     private Control MessageForm()
     {
         var f = new Form();
-        f.Add("Envelope Sender", Text(nameof(_vm.EnvelopeSender), "Envelope Sender", "default: the From address"));
-        f.Add("Envelope Recipients", Text(nameof(_vm.EnvelopeRecipients), "Envelope Recipients", "default: To + Cc + Bcc (separate with , or ;)"));
+        f.Add("Envelope sender", Text(nameof(_vm.EnvelopeSender), "Envelope Sender", "default: the From address"));
+        f.Add("Envelope recipients", Text(nameof(_vm.EnvelopeRecipients), "Envelope Recipients", "default: To + Cc + Bcc (separate with , or ;)"));
         f.Full(Bound(new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "hint" } }, TextBlock.TextProperty, nameof(_vm.EnvelopePreview)));
         f.Add("From", Text(nameof(_vm.From), "From", "Name <sender@example.com>"));
         f.Add("To", Text(nameof(_vm.To), "To", "one or more addresses"));
@@ -234,8 +234,8 @@ internal sealed class SmtpTesterWindow : Window
         f.Add("Subject", Text(nameof(_vm.Subject), "Subject"));
         var body = Text(nameof(_vm.Body), "Message Body", "", multiline: true, height: 170);
         body.FontFamily = Mono;
-        f.Add("Message Body", body);
-        f.Add("Body Format", Combo(SmtpTesterViewModel.BodyFormatNames, nameof(_vm.BodyFormatIndex), "Body Format"));
+        f.Add("Message body", body);
+        f.Add("Body format", Combo(SmtpTesterViewModel.BodyFormatNames, nameof(_vm.BodyFormatIndex), "Body Format"));
 
         var list = new ListBox { ItemsSource = _vm.Attachments, Height = 90 };
         AutomationProperties.SetName(list, "Attachments");
@@ -258,12 +258,12 @@ internal sealed class SmtpTesterWindow : Window
         att.Children.Add(buttons);
         att.Children.Add(list);
         f.Add("Attachments", att);
-        var gen = Ui.Button("Generate Test Message", () =>
+        var gen = Ui.Button("Generate test message", () =>
         {
             _vm.GenerateTestMessage();
             return Task.CompletedTask;
         });
-        ToolTip.SetTip(gen, "Fills Subject and Body with a clearly marked diagnostic message, a timestamp and a unique test id.");
+        ToolTip.SetTip(gen, "Fills the subject and body with a clearly marked diagnostic message, a timestamp and a unique test id.");
         f.Full(gen);
         f.Full(Form.Hint("Envelope addresses default to the message fields; override them to test MAIL FROM / RCPT TO separately. Bcc recipients are only in the envelope. Message content and attachments are summarised in the log, not logged."));
         return f.Grid;
@@ -289,9 +289,9 @@ internal sealed class SmtpTesterWindow : Window
         var row = new WrapPanel { Margin = new Thickness(0, 8, 12, 10) };
         foreach (var b in new Control[]
                  {
-                     Act("Test Connection", _vm.TestConnectionAsync, "DNS, TCP, greeting/EHLO, TLS and authentication. Sends no MAIL FROM, RCPT TO or message."),
-                     Act("Test Recipient Acceptance", _vm.TestRecipientsAsync, "MAIL FROM and RCPT TO for each recipient, then RSET. Never sends DATA."),
-                     Act("Send Test Email", _vm.SendAsync, "Submits the message after a confirmation showing the server and recipients.", accent: true),
+                     Act("Test connection", _vm.TestConnectionAsync, "DNS, TCP, greeting/EHLO, TLS and authentication. Sends no MAIL FROM, RCPT TO or message."),
+                     Act("Test recipient acceptance", _vm.TestRecipientsAsync, "MAIL FROM and RCPT TO for each recipient, then RSET. Never sends DATA."),
+                     Act("Send test email", _vm.SendAsync, "Submits the message after a confirmation showing the server and recipients.", accent: true),
                      cancel,
                  })
         {
@@ -327,24 +327,24 @@ internal sealed class SmtpTesterWindow : Window
 
         _logBox = new TextBox
         {
-            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = Mono, FontSize = 12,
+            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small,
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(_logBox, ScrollBarVisibility.Auto);
-        AutomationProperties.SetName(_logBox, "SMTP Session Log");
+        AutomationProperties.SetName(_logBox, "SMTP session log");
         Bound(_logBox, TextBox.TextProperty, nameof(_vm.LogText));
         var logHeader = new DockPanel { Margin = new Thickness(0, 8, 0, 4) };
         var logButtons = Ui.Row(
-            Ui.Button("Copy Log", () => Ui.CopyAsync(this, _vm.ExportLog())),
-            Ui.Button("Save Log…", SaveLogAsync),
-            Ui.Button("Clear Log", () =>
+            Ui.Button("Copy log", () => Ui.CopyAsync(this, _vm.ExportLog())),
+            Ui.Button("Save log…", SaveLogAsync),
+            Ui.Button("Clear log", () =>
             {
                 _vm.ClearLog();
                 return Task.CompletedTask;
             }));
         DockPanel.SetDock(logButtons, Dock.Right);
         logHeader.Children.Add(logButtons);
-        var logTitle = new TextBlock { Text = "SMTP Session Log", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        ToolTip.SetTip(logTitle, "Passwords, authentication data and message content are never recorded; Copy and Save export the same redacted text.");
+        var logTitle = new TextBlock { Text = "SMTP session log", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        ToolTip.SetTip(logTitle, "Passwords, authentication data and message content are never recorded; copying and saving the log export the same redacted text.");
         logHeader.Children.Add(logTitle);
 
         var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,2*,Auto,Auto,3*"), Margin = new Thickness(0, 8, 0, 0) };
@@ -382,7 +382,7 @@ internal sealed class SmtpTesterWindow : Window
         var panel = new StackPanel { Margin = new Thickness(0, 3, 0, 5), Children = { head } };
         if (r.Summary.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = r.Summary, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(14, 1, 0, 0) });
         if (r.Explanation.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = "→ " + r.Explanation, TextWrapping = TextWrapping.Wrap, FontStyle = FontStyle.Italic, Margin = new Thickness(14, 1, 0, 0) });
-        if (r.Response.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = "Server: " + r.Response, TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = 12, Classes = { "label" }, Margin = new Thickness(14, 1, 0, 0) });
+        if (r.Response.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = "Server: " + r.Response, TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small, Classes = { "label" }, Margin = new Thickness(14, 1, 0, 0) });
         AutomationProperties.SetName(panel, $"{r.Stage}: {r.Outcome}. {r.Summary} {r.Explanation}");
         return panel;
     }
@@ -400,7 +400,7 @@ internal sealed class SmtpTesterWindow : Window
         head.Children.Add(result);
         head.Children.Add(code);
         var panel = new StackPanel { Margin = new Thickness(0, 2, 0, 4), Children = { head } };
-        panel.Children.Add(new SelectableTextBlock { Text = "Server: " + r.Response, TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = 12, Classes = { "label" }, Margin = new Thickness(14, 1, 0, 0) });
+        panel.Children.Add(new SelectableTextBlock { Text = "Server: " + r.Response, TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small, Classes = { "label" }, Margin = new Thickness(14, 1, 0, 0) });
         if (r.Explanation.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = "→ " + r.Explanation, TextWrapping = TextWrapping.Wrap, FontStyle = FontStyle.Italic, Margin = new Thickness(14, 1, 0, 0) });
         AutomationProperties.SetName(panel, $"{r.Address}: {r.Result}, {r.Response}. {r.Explanation}");
         return panel;

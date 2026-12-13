@@ -71,11 +71,11 @@ internal sealed partial class QueryKindPanel
             };
         }
 
-        g.Columns.Add(TextColumn("Item Name", nameof(Row.Name), 200));
+        g.Columns.Add(TextColumn("Item name", nameof(Row.Name), 200));
         if (_kind == QueryKind.Nmap)
         {
-            g.Columns.Add(TextColumn("Scan Type", nameof(Row.Detail1), 150));
-            g.Columns.Add(TextColumn("Response XPath Query", nameof(Row.Detail2), 0));
+            g.Columns.Add(TextColumn("Scan type", nameof(Row.Detail1), 150));
+            g.Columns.Add(TextColumn("Response XPath query", nameof(Row.Detail2), 0));
         }
         else
         {
@@ -137,7 +137,7 @@ internal sealed partial class QueryKindPanel
         var header = new DockPanel { Children = { icon, description } };
         DockPanel.SetDock(icon, Dock.Left);
 
-        var choose = Ui.Button("Choose Location…", async () =>
+        var choose = Ui.Button("Choose location…", async () =>
         {
             var files = await Owner.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
             {
@@ -148,7 +148,7 @@ internal sealed partial class QueryKindPanel
             await _vm.SaveQueriesAsync(_kind == QueryKind.Nmap ? queries with { Nmap = queries.Nmap with { ExecutablePath = p } } : queries with { PythonPath = p });
             await DetectAsync();
         });
-        var detected = Ui.Button("Use Detected", async () =>
+        var detected = Ui.Button("Use detected", async () =>
         {
             var queries = _vm.Settings.Queries;
             await _vm.SaveQueriesAsync(_kind == QueryKind.Nmap ? queries with { Nmap = queries.Nmap with { ExecutablePath = "" } } : queries with { PythonPath = "" });
@@ -162,14 +162,15 @@ internal sealed partial class QueryKindPanel
             return Task.CompletedTask;
         });
         ToolTip.SetTip(download, "Opens " + url + " in your browser. IPMaster does not download or install anything.");
-        var actions = new DockPanel { LastChildFill = false };
+        // the row wraps in the star column, so Settings… keeps its width and comes last in Tab order, as it is laid out
+        var actions = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var left = Ui.Row(choose, detected, download, ExternalToolsWindow.OpenButton(_vm, _kind == QueryKind.Nmap ? IPMaster.Core.Tools.ExternalToolId.Nmap : IPMaster.Core.Tools.ExternalToolId.Python));
-        DockPanel.SetDock(left, Dock.Left);
         actions.Children.Add(left);
         if (_kind == QueryKind.Nmap)
         {
             var settings = Ui.Button("Settings…", NmapSettingsAsync);
-            DockPanel.SetDock(settings, Dock.Right);
+            settings.VerticalAlignment = VerticalAlignment.Top;
+            Grid.SetColumn(settings, 1);
             actions.Children.Add(settings);
         }
 
@@ -195,7 +196,7 @@ internal sealed partial class QueryKindPanel
                 if (sel.Count == 0 || !await Dialogs.MessageAsync(Owner, "Delete", $"Delete {sel.Count} item(s)?", confirm: true)) return;
                 await SaveAsync(items => items.Where(i => !sel.Contains(i.Id)).ToList());
             }),
-            Ui.Button("Mark All/None", async () =>
+            Ui.Button("Mark all/none", async () =>
             {
                 // the visible (searched) items: enable all unless all are enabled already, then disable them
                 var visible = (_grid.ItemsSource as IEnumerable<Row> ?? []).Select(r => r.Query.Id).ToHashSet();

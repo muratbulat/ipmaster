@@ -43,8 +43,8 @@ public partial class MainWindow
         if (pw is null) return;
         try
         {
-            await Vm.SetMasterPasswordAsync(pw);
-            Vm.StatusText = "Master password set; the configuration is now encrypted.";
+            if (await Vm.SetMasterPasswordAsync(pw) is { } problem) await ShowMessageAsync("Master password", problem);
+            else Vm.StatusText = "Master password set; the configuration and its backups are now encrypted.";
         }
         catch (InvalidOperationException ex)
         {
@@ -64,8 +64,8 @@ public partial class MainWindow
         if (!await ConfirmAsync("Remove Master Password", "Store the configuration unencrypted again? Credentials stay encrypted with a key protected by Windows for your account (not portable).")) return;
         try
         {
-            await Vm.RemoveMasterPasswordAsync();
-            Vm.StatusText = "Master password removed.";
+            if (await Vm.RemoveMasterPasswordAsync() is { } problem) await ShowMessageAsync("Master password", problem);
+            else Vm.StatusText = "Master password removed. Backups encrypted earlier still need the old password.";
         }
         catch (InvalidOperationException ex)
         {
@@ -82,13 +82,13 @@ public partial class MainWindow
         Vm.StatusText = $"Added {targets.Count} computer(s) from Active Directory.";
     }
 
-    /// <summary>Context menu "Rescan Column": reruns one query column for the selected devices (SCN-04).</summary>
+    /// <summary>Context menu "Rescan column": reruns one query column for the selected devices (SCN-04).</summary>
     private void AddQueryRescanItems(ContextMenu menu, IReadOnlyList<DeviceNode> nodes, Func<string, Action, MenuItem> item)
     {
         if (Vm is null) return;
         var queries = Vm.Settings.Queries.Enabled.ToList();
         if (queries.Count == 0) return;
-        var root = new MenuItem { Header = "Rescan Column" };
+        var root = new MenuItem { Header = "Rescan column" };
         foreach (var group in queries.GroupBy(q => q.Kind).OrderBy(g => g.Key))
         {
             foreach (var q in group)

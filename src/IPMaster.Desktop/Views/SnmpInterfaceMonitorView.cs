@@ -149,7 +149,7 @@ internal sealed class SnmpInterfaceMonitorView : UserControl, IDisposable
 
         statGrid.SelectionChanged += (_, _) => ShowChart();
 
-        var discover = Ui.Button("Discover Interfaces", async () =>
+        var discover = Ui.Button("Discover interfaces", async () =>
         {
             Styling.Theme.SetState(status, null);
             if (agent.Validate() is { } missing)
@@ -189,7 +189,7 @@ internal sealed class SnmpInterfaceMonitorView : UserControl, IDisposable
             _stopPoll?.Invoke();
             return Task.CompletedTask;
         });
-        start = Ui.Button("Start Monitoring", () =>
+        start = Ui.Button("Start monitoring", () =>
         {
             var selected = ifGrid.SelectedItems.OfType<IfRow>().Select(r => r.I).Take(MaxMonitored).ToList();
             if (selected.Count == 0 || resolve is null)

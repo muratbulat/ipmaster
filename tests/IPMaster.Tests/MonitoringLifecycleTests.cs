@@ -166,7 +166,9 @@ public class MonitoringLifecycleTests
         var icmp = new FakeIcmp { SilentDelay = TimeSpan.FromMilliseconds(700) };
         using var m = new LiveMonitor(icmp) { Settings = new MonitoringSettings { IntervalMs = 200, PingTimeoutMs = 700 } };
         m.Start(AddressKey.From(IPAddress.Parse("10.0.0.4")));
-        await Task.Delay(1800, TestContext.Current.CancellationToken);
+        // lagging needs two completed samples (700 ms each): wait for them instead of a fixed sleep, which failed on a busy CI runner
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (m.LaggingCount() == 0 && DateTime.UtcNow < deadline) await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal(1, m.LaggingCount());
         await m.StopAsync().WaitAsync(Cap);
     }

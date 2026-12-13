@@ -46,7 +46,7 @@ public partial class OptionsWindow
         _shortcutSearch.TextChanged += (_, _) => FilterShortcuts();
         var buttons = Ui.Row(
             Ui.Button("Change…", EditShortcutAsync),
-            Ui.Button("Reset All to Defaults", () =>
+            Ui.Button("Reset all to defaults", () =>
             {
                 if (Vm is not null) Vm.Shortcuts = [];
                 LoadShortcuts();
@@ -109,7 +109,7 @@ public partial class OptionsWindow
         w.MinHeight = 0;
         w.SizeToContent = SizeToContent.Height;
         var current = effective[command.Id];
-        var shown = new TextBlock { FontSize = 20, Text = current.Length > 0 ? current : "(none)" };
+        var shown = new TextBlock { FontSize = Styling.Theme.TypeScale.Headline, Text = current.Length > 0 ? current : "(none)" };
         var warn = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
         string? result = null;
         void Show(string g)
@@ -149,7 +149,7 @@ public partial class OptionsWindow
                 w.Close();
                 return Task.CompletedTask;
             }, accent: true),
-            Ui.Button("No Shortcut", () =>
+            Ui.Button("No shortcut", () =>
             {
                 Show("");
                 return Task.CompletedTask;

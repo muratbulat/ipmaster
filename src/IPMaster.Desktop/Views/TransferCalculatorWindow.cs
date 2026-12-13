@@ -42,7 +42,7 @@ internal sealed class TransferCalculatorWindow : Window
             Ticks = [.. Enumerable.Range(0, SpeedScale.Labels.Count).Select(i => (double)i)], Margin = new Thickness(0, 4, 0, 0),
         };
         slider.Bind(RangeBase.ValueProperty, new ReflectionBinding(nameof(vm.SpeedPosition)) { Source = vm, Mode = BindingMode.TwoWay });
-        AutomationProperties.SetName(slider, "Transfer speed, 1 Mbps to 200 Gbps");
+        AutomationProperties.SetName(slider, "Transfer speed, 1 Mbit/s to 200 Gbit/s");
         ToolTip.SetTip(slider, "Drag or use the arrow keys (Page Up / Page Down: next mark). Type a value in the field for an exact speed.");
 
         var presets = TransferCalculatorViewModel.QuickSpeeds.Select(p =>
@@ -81,7 +81,7 @@ internal sealed class TransferCalculatorWindow : Window
         var output = new StackPanel
         {
             Spacing = 2, Margin = new Thickness(0, Styling.Theme.SectionGap * 2, 0, Styling.Theme.SectionGap),
-            Children = { new TextBlock { Text = "ESTIMATED TRANSFER TIME", Classes = { "label" }, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, result, note, error },
+            Children = { new TextBlock { Text = "Estimated transfer time", Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, HorizontalAlignment = HorizontalAlignment.Center }, result, note, error },
         };
 
         // --- summary and technical details ---
@@ -106,7 +106,7 @@ internal sealed class TransferCalculatorWindow : Window
                 new TextBlock { Text = TransferCalculatorViewModel.UnitsNote, Classes = { "hint" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) },
             },
         };
-        var expander = new Expander { Header = "Technical Details", Content = details, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
+        var expander = new Expander { Header = "Technical details", Content = details, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
         AutomationProperties.SetName(expander, "Technical details");
 
         // --- actions ---
@@ -115,8 +115,8 @@ internal sealed class TransferCalculatorWindow : Window
             vm.Reset();
             return Task.CompletedTask;
         });
-        ToolTip.SetTip(reset, "10 GB at 100 Mbps, 100 % efficiency");
-        var copy = ToolKit.CopyButton(this, vm.CopyText, "Copy Result");
+        ToolTip.SetTip(reset, "10 GB at 100 Mbit/s, 100 % efficiency");
+        var copy = ToolKit.CopyButton(this, vm.CopyText, "Copy result");
         ToolTip.SetTip(copy, "Copy the inputs and the result as text");
         var buttons = new DockPanel { LastChildFill = false, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
         DockPanel.SetDock(reset, Dock.Left);
@@ -185,7 +185,7 @@ internal sealed class TransferCalculatorWindow : Window
     }
 
     private static Label Heading(string text, Control target) =>
-        new() { Content = new TextBlock { Text = text, Classes = { "label" }, FontSize = 11, FontWeight = FontWeight.SemiBold }, Target = target, Padding = new Thickness(0) };
+        new() { Content = new TextBlock { Text = text, Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, FontWeight = FontWeight.SemiBold }, Target = target, Padding = new Thickness(0) };
 
     private static Control Spacer() => new Border { Height = Styling.Theme.TightGap };
 
@@ -209,7 +209,7 @@ internal sealed class TransferCalculatorWindow : Window
         for (var i = 0; i < n; i++)
         {
             g.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
-            var t = new TextBlock { Text = SpeedScale.Labels[i], Classes = { "label" }, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center };
+            var t = new TextBlock { Text = SpeedScale.Labels[i], Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, HorizontalAlignment = HorizontalAlignment.Center };
             Grid.SetColumn(t, i);
             g.Children.Add(t);
         }

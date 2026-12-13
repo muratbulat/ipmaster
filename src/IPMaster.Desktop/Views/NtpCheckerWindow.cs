@@ -26,7 +26,7 @@ internal sealed class NtpCheckerWindow : Window
         var rows = new ObservableCollection<Row>();
         var results = new List<NtpServerResult>();
 
-        var servers = ToolKit.Text("NTP servers", "one per line: host name or IP address, optionally :port", text: target ?? ConfiguredServers());
+        var servers = ToolKit.Text("NTP servers", "one per line: hostname or IP address, optionally :port", text: target ?? ConfiguredServers());
         servers.AcceptsReturn = true;
         servers.Height = 90;
         var samples = ToolKit.Number(4, 1, NtpChecker.MaxSamples, "Samples per server");
@@ -34,7 +34,7 @@ internal sealed class NtpCheckerWindow : Window
         var timeout = ToolKit.Number(3, 1, 30, "Timeout in seconds");
         var f = new Form();
         f.Add("Servers", servers);
-        f.Add("Samples / Interval (s) / Timeout (s)", Ui.Row(samples, interval, timeout));
+        f.Add("Samples / interval (s) / timeout (s)", Ui.Row(samples, interval, timeout));
         f.Full(Form.Hint("Only compares: the local clock is never changed. Positive offset = this computer is behind the server. Each query uses a random nonce and replies that "
                          + "do not echo it are ignored; a Kiss-o'-Death (e.g. RATE) stops further queries to that server."));
         var error = new TextBlock { Classes = { "error" } };
@@ -119,7 +119,7 @@ internal sealed class NtpCheckerWindow : Window
             check.IsEnabled = !runner.IsBusy;
             cancel.IsEnabled = runner.IsBusy;
         };
-        var actions = Ui.Row(check, cancel, ToolKit.CopyButton(this, () => report.Text ?? "", "Copy Report"), ToolKit.ExportButton(this, () => report.Text ?? "", "ntp-report.txt", "Export Report…"));
+        var actions = Ui.Row(check, cancel, ToolKit.CopyButton(this, () => report.Text ?? "", "Copy report"), ToolKit.ExportButton(this, () => report.Text ?? "", "ntp-report.txt", "Export report…"));
         Content = ToolKit.Layout(f.Grid, actions, main, status);
         Closed += (_, _) => runner.Dispose();
     }
