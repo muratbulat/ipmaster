@@ -44,11 +44,17 @@ public sealed record HopProbe(int Ttl, IPAddress? Address, double? RttMs, HopSta
     public bool Answered => Status is HopStatus.TimeExceeded or HopStatus.Destination or HopStatus.Unreachable;
 }
 
-/// <summary>One trace: the hops up to the destination (or the maximum) and the end-to-end probe.</summary>
-public sealed record PathRound(DateTimeOffset At, IReadOnlyList<HopProbe> Hops, HopProbe EndToEnd);
+/// <summary>One round: the hops up to the destination (or the maximum) and the end-to-end probe. A round that probed only the
+/// destination (<see cref="PathProbeRequest.TraceHops"/> false, D-144) has no hops.</summary>
+public sealed record PathRound(DateTimeOffset At, IReadOnlyList<HopProbe> Hops, HopProbe EndToEnd)
+{
+    public bool Traced => Hops.Count > 0;
+}
 
+/// <param name="TraceHops">Probe every hop (a route trace); false: only the destination (D-144).</param>
+/// <param name="EndToEnd">Measure the destination too; false for a trace that runs beside the end-to-end rounds (its end-to-end probe is then <see cref="HopStatus.Cancelled"/>, so nothing is counted twice).</param>
 public sealed record PathProbeRequest(IPAddress Destination, int MaxHops, TimeSpan Timeout, PathProbeProtocol Protocol = PathProbeProtocol.Icmp, int TcpPort = 443,
-    int Parallelism = 8);
+    int Parallelism = 8, bool TraceHops = true, bool EndToEnd = true);
 
 /// <summary>One round of probes to a destination (Infrastructure: ICMP with increasing TTL in parallel, TCP connect).</summary>
 public interface IPathProber
@@ -73,11 +79,22 @@ public sealed record RouteEpoch(int Number, DateTimeOffset Started, DateTimeOffs
 
 public sealed record RouteChange(DateTimeOffset At, int FromEpoch, int ToEpoch, int Ttl, IPAddress? Before, IPAddress? After, string Description);
 
-/// <summary>One round for the timeline: the round trip per TTL (index TTL − 1; NaN = no reply, negative = not sent) and end to end.</summary>
+/// <summary>One round for the timeline: the round trip per TTL (index TTL − 1; NaN = no reply, negative = not sent) and end to end.
+/// <see cref="HopMs"/> is empty for a round that probed only the destination.</summary>
 public sealed record TimelinePoint(DateTimeOffset At, int Epoch, float EndToEndMs, float[] HopMs)
 {
     public const float NoReply = float.NaN;
     public const float NotSent = -1;
+
+    /// <summary>The end-to-end value of a trace that ran beside the end-to-end rounds (D-144): not probed, unlike <see cref="NotSent"/>.</summary>
+    public const float NotProbed = -2;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Traced => HopMs.Length > 0;
+
+    /// <summary>A trace beside the end-to-end rounds has no end-to-end value of its own: the end-to-end chart and the measured interval skip it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool EndToEndRound => EndToEndMs != NotProbed;
 
     public float Hop(int ttl) => ttl == 0 ? EndToEndMs : ttl >= 1 && ttl <= HopMs.Length ? HopMs[ttl - 1] : NotSent;
 }
@@ -85,17 +102,31 @@ public sealed record TimelinePoint(DateTimeOffset At, int Epoch, float EndToEndM
 /// <summary>Everything the window shows of one target, for a live monitor or a loaded session.</summary>
 public sealed record PathSnapshot(string Target, IPAddress Destination, PathProbeProtocol Protocol, int TcpPort, DateTimeOffset? Started, DateTimeOffset? LastRound,
     int Rounds, HopSummary EndToEnd, int Epoch, IReadOnlyList<HopSummary> Hops, IReadOnlyList<RouteEpoch> Epochs, IReadOnlyList<RouteChange> Changes,
-    IReadOnlyList<TimelinePoint> Timeline);
+    IReadOnlyList<TimelinePoint> Timeline, double? IntervalMs = null)
+{
+    /// <summary>The measured time between rounds (median of the recent ones), or null before two rounds.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double? MeasuredIntervalMs => IntervalMs;
+}
 
 public sealed record PathMonitorLimits
 {
     public int MaxHops { get; init; } = 64;
 
-    /// <summary>Rounds kept for the timeline (one hour at one round per second).</summary>
-    public int MaxTimeline { get; init; } = 3600;
+    /// <summary>Rounds kept for the timeline: one hour at 100 ms, the shortest interval (D-144); <see cref="TimelineSpan"/> also applies.</summary>
+    public int MaxTimeline { get; init; } = 36_000;
 
-    /// <summary>Round trips kept per hop for the median and 95th percentile.</summary>
+    /// <summary>The timeline keeps this much time, whatever the interval.</summary>
+    public TimeSpan TimelineSpan { get; init; } = TimeSpan.FromHours(1);
+
+    /// <summary>Round trips kept per hop for the median and 95th percentile (hops are traced at most once a second by default).</summary>
     public int SamplesPerHop { get; init; } = 1000;
+
+    /// <summary>End-to-end round trips kept for the median and 95th percentile: ten minutes at 100 ms.</summary>
+    public int EndToEndSamples { get; init; } = 6000;
+
+    /// <summary>Recent end-to-end results kept for alerts (the largest alert window).</summary>
+    public int RecentRounds { get; init; } = 3600;
 
     public int MaxAddressesPerHop { get; init; } = 16;
 
@@ -120,6 +151,9 @@ public sealed class PathMonitor
     private readonly List<RouteEpoch> _closed = [];
     private readonly List<RouteChange> _changes = [];
     private readonly Queue<TimelinePoint> _timeline = new();
+    private readonly float[] _recent; // end-to-end results of the last rounds (a ring), for alerts without a snapshot
+    private int _recentCount;
+    private int _recentNext;
     private readonly HopStats _endToEnd;
     private Epoch _epoch;
     private PathRound? _pending;
@@ -133,7 +167,8 @@ public sealed class PathMonitor
         Protocol = protocol;
         TcpPort = tcpPort;
         Limits = limits ?? new PathMonitorLimits();
-        _endToEnd = new HopStats(Limits);
+        _endToEnd = new HopStats(Limits, Limits.EndToEndSamples);
+        _recent = new float[Math.Max(1, Limits.RecentRounds)];
         _epoch = new Epoch(1, Limits);
     }
 
@@ -154,11 +189,18 @@ public sealed class PathMonitor
         ArgumentNullException.ThrowIfNull(round);
         lock (_lock)
         {
-            Rounds++;
+            if (round.EndToEnd.Status != HopStatus.Cancelled) Rounds++; // a trace beside the rounds is not a round of its own
             _started ??= round.At;
             _last = round.At;
             _endToEnd.Add(round.EndToEnd);
-            if (_epoch.Rounds >= Limits.LearningRounds && Deviation(round) is { } deviation)
+            Timeline(round);
+            if (!round.Traced)
+            {
+                _epoch.Count(round.At); // the route's round count; its hops wait for the next trace (and a pending change for the next trace too)
+                return;
+            }
+
+            if (_epoch.Traces >= Limits.LearningRounds && Deviation(round) is { } deviation)
             {
                 if (_pending is null || _pendingWhy is not { } why || why.Ttl != deviation.Ttl || !Equals(why.After, deviation.After) || why.Text != deviation.Text)
                 {
@@ -188,14 +230,59 @@ public sealed class PathMonitor
 
     private (int Ttl, IPAddress? Before, IPAddress? After, string Text)? _pendingWhy;
 
-    private void Record(PathRound round)
+    /// <summary>The hop statistics of a trace (a deviating trace waits for the next one to decide its route).</summary>
+    private void Record(PathRound round) => _epoch.Add(round);
+
+    /// <summary>Every round goes on the timeline when it arrives, in time order; a trace that later starts a new route keeps the
+    /// route number it arrived under (only the timeline's colouring of that one round).</summary>
+    private void Timeline(PathRound round)
     {
-        _epoch.Add(round);
         var hops = new float[Math.Min(round.Hops.Count == 0 ? 0 : round.Hops.Max(h => h.Ttl), Limits.MaxHops)];
         Array.Fill(hops, TimelinePoint.NotSent);
         foreach (var h in round.Hops.Where(h => h.Ttl >= 1 && h.Ttl <= hops.Length)) hops[h.Ttl - 1] = Ms(h);
-        _timeline.Enqueue(new TimelinePoint(round.At, _epoch.Number, Ms(round.EndToEnd), hops));
-        while (_timeline.Count > Limits.MaxTimeline) _timeline.Dequeue();
+        var e2e = round.EndToEnd.Status == HopStatus.Cancelled && round.Traced ? TimelinePoint.NotProbed : Ms(round.EndToEnd);
+        _timeline.Enqueue(new TimelinePoint(round.At, _epoch.Number, e2e, hops));
+        while (_timeline.Count > Limits.MaxTimeline || (_timeline.Count > 1 && round.At - _timeline.Peek().At > Limits.TimelineSpan)) _timeline.Dequeue();
+        if (round.EndToEnd.Status == HopStatus.Cancelled) return; // a trace beside the end-to-end rounds: not an end-to-end result
+        _recent[_recentNext] = e2e;
+        _recentNext = (_recentNext + 1) % _recent.Length;
+        _recentCount = Math.Min(_recentCount + 1, _recent.Length);
+    }
+
+    /// <summary>The route currently measured (1 = the first).</summary>
+    public int CurrentRoute
+    {
+        get
+        {
+            lock (_lock) return _epoch.Number;
+        }
+    }
+
+    /// <summary>The end-to-end result of the last <paramref name="count"/> rounds, oldest first (NaN = no reply, negative = not sent): alerts read this every round instead of a snapshot.</summary>
+    public float[] RecentEndToEnd(int count)
+    {
+        lock (_lock)
+        {
+            var n = Math.Clamp(count, 0, _recentCount);
+            var result = new float[n];
+            for (var i = 0; i < n; i++) result[i] = _recent[(_recentNext - n + i + _recent.Length) % _recent.Length];
+            return result;
+        }
+    }
+
+    /// <summary>Route changes that started a route after <paramref name="epoch"/>.</summary>
+    public IReadOnlyList<RouteChange> ChangesAfter(int epoch)
+    {
+        lock (_lock) return _epoch.Number <= epoch ? [] : [.. _changes.Where(c => c.ToEpoch > epoch)];
+    }
+
+    /// <summary>The median time between the last rounds (up to 20 gaps), from the timeline.</summary>
+    private double? MeasuredInterval()
+    {
+        var recent = _timeline.Reverse().Where(p => p.EndToEndRound).Take(21).Select(p => p.At).ToList();
+        if (recent.Count < 2) return null;
+        var gaps = recent.Zip(recent.Skip(1), (a, b) => (a - b).TotalMilliseconds).Order().ToList();
+        return gaps[gaps.Count / 2];
     }
 
     private static float Ms(HopProbe p) => p.Answered && p.RttMs is { } ms ? (float)ms : p.Status == HopStatus.NoReply ? TimelinePoint.NoReply : TimelinePoint.NotSent;
@@ -235,7 +322,7 @@ public sealed class PathMonitor
         {
             var current = _epoch.Summary(null, Destination);
             return new PathSnapshot(Target, Destination, Protocol, TcpPort, _started, _last, Rounds, _endToEnd.Summary(0, Destination, EndToEndNote()), _epoch.Number,
-                current.Hops, [.. _closed, current], [.. _changes], [.. _timeline]);
+                current.Hops, [.. _closed, current], [.. _changes], [.. _timeline], MeasuredInterval());
         }
     }
 
@@ -252,7 +339,17 @@ public sealed class PathMonitor
 
         public int Rounds { get; private set; }
 
+        /// <summary>Route traces in this route (rounds that probed every hop).</summary>
+        public int Traces { get; private set; }
+
         public int? DestinationTtl { get; private set; }
+
+        /// <summary>A round that probed only the destination.</summary>
+        public void Count(DateTimeOffset at)
+        {
+            Started ??= at;
+            Rounds++;
+        }
 
         public bool Knows(int ttl, IPAddress a) => _hops.TryGetValue(ttl, out var h) && h.Has(a);
 
@@ -261,9 +358,10 @@ public sealed class PathMonitor
         public void Add(PathRound round)
         {
             Started ??= round.At;
-            Rounds++;
+            if (round.EndToEnd.Status != HopStatus.Cancelled) Rounds++;
+            Traces++;
             var reached = round.Hops.FirstOrDefault(h => h.Status == HopStatus.Destination)?.Ttl;
-            if (reached is { } r && (DestinationTtl is null || Rounds <= limits.LearningRounds && r < DestinationTtl)) DestinationTtl = r;
+            if (reached is { } r && (DestinationTtl is null || Traces <= limits.LearningRounds && r < DestinationTtl)) DestinationTtl = r;
             foreach (var h in round.Hops.Where(h => h.Ttl >= 1 && h.Ttl <= limits.MaxHops && (DestinationTtl is null || h.Ttl <= DestinationTtl)))
             {
                 if (!_hops.TryGetValue(h.Ttl, out var s)) _hops[h.Ttl] = s = new HopStats(limits);
@@ -298,10 +396,10 @@ public sealed class PathMonitor
     }
 
     /// <summary>Counters, extremes, jitter and a bounded window of round trips for the median and 95th percentile.</summary>
-    private sealed class HopStats(PathMonitorLimits limits)
+    private sealed class HopStats(PathMonitorLimits limits, int samples = 0)
     {
-        private readonly double[] _window = new double[Math.Max(1, limits.SamplesPerHop)];
-        private readonly double[] _sorted = new double[Math.Max(1, limits.SamplesPerHop)]; // the same values, kept sorted on insert
+        private readonly double[] _window = new double[Math.Max(1, samples > 0 ? samples : limits.SamplesPerHop)];
+        private readonly double[] _sorted = new double[Math.Max(1, samples > 0 ? samples : limits.SamplesPerHop)]; // the same values, kept sorted on insert
         private readonly Dictionary<IPAddress, int> _addresses = [];
         private int _windowCount;
         private int _windowNext;

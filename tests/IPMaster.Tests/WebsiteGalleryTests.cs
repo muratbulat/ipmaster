@@ -377,7 +377,7 @@ public class WebsiteGalleryTests
 
             if (w is PathMonitorWindow path)
             {
-                path.Tabs.SelectedIndex = 1; // Timeline
+                path.Tabs.SelectedIndex = 0; // the trace: hops over the end-to-end and hop timelines
                 path.Refresh();
                 await Settle(w);
                 Capture(w, "Network Path & MTU Monitor - Timeline", entry.Category);

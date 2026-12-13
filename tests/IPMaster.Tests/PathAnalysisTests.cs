@@ -34,6 +34,19 @@ public class PathAnalysisTests
     }
 
     [Fact]
+    public async Task Jumbo_frames_are_measured_up_to_the_largest_size_and_exact_is_told_from_a_lower_bound()
+    {
+        var jumbo = await PathMtu.DiscoverAsync(Path(9000, MtuProbe.TooBig), 9216, CancellationToken.None);
+        Assert.Equal((9000, true, 9216, 8972), (jumbo.Mtu, jumbo.Exact, jumbo.MaxTested, jumbo.PayloadBytes)); // exact: 9,001 was refused
+        Assert.True(jumbo.Probes < 20, $"{jumbo.Probes} probes");
+        var bound = await PathMtu.DiscoverAsync(Path(9216, MtuProbe.TooBig), 9000, CancellationToken.None);
+        Assert.Equal((9000, false, true, 9000), (bound.Mtu, bound.Exact, bound.AtLeast, bound.MaxTested)); // the largest size answered: at least
+        var none = await PathMtu.DiscoverAsync((_, _) => Task.FromResult(MtuProbe.NoReply), 1500, CancellationToken.None);
+        Assert.Equal((false, 1500), (none.Exact, none.MaxTested));
+        Assert.Null(none.PayloadBytes);
+    }
+
+    [Fact]
     public async Task No_answer_at_all_is_unknown_not_a_number()
     {
         var r = await PathMtu.DiscoverAsync((_, _) => Task.FromResult(MtuProbe.NoReply), 1500, CancellationToken.None);

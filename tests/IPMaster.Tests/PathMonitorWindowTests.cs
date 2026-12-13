@@ -1,6 +1,8 @@
 using System.Net;
 using IPMaster.Core.Scanning;
 using IPMaster.Core.Tools;
+using Avalonia;
+using Avalonia.Controls;
 using IPMaster.Desktop.Views;
 
 namespace IPMaster.Tests;
@@ -14,17 +16,20 @@ public class PathMonitorWindowTests
     private sealed class FakeProber : IPathProber
     {
         public int Calls;
+        public readonly System.Collections.Concurrent.ConcurrentQueue<PathProbeRequest> Requests = new();
 
         public Task<PathRound> ProbeAsync(PathProbeRequest request, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref Calls);
+            Requests.Enqueue(request);
+            if (!request.TraceHops) return Task.FromResult(new PathRound(DateTimeOffset.UtcNow, [], new HopProbe(0, request.Destination, 9, HopStatus.Destination)));
             HopProbe[] hops =
             [
                 new(1, IPAddress.Parse("10.0.0.1"), 1, HopStatus.TimeExceeded),
                 new(2, null, null, HopStatus.NoReply),
                 new(3, request.Destination, 9, HopStatus.Destination),
             ];
-            return Task.FromResult(new PathRound(DateTimeOffset.UtcNow, hops, hops[^1] with { Ttl = 0 }));
+            return Task.FromResult(new PathRound(DateTimeOffset.UtcNow, hops, request.EndToEnd ? hops[^1] with { Ttl = 0 } : new HopProbe(0, null, null, HopStatus.Cancelled)));
         }
     }
 
@@ -99,5 +104,146 @@ public class PathMonitorWindowTests
         {
             w.Close();
         }
+    });
+
+    [Fact]
+    public Task A_short_interval_probes_the_destination_often_and_traces_the_route_beside_it() => HeadlessUi.RunAsync(async () =>
+    {
+        var prober = new FakeProber();
+        var w = new PathMonitorWindow(HeadlessUi.Vm, prober, new FakeResolver(), Path.GetTempPath(), Dest.ToString());
+        w.Show();
+        try
+        {
+            w.SetInterval(100);
+            Assert.Equal("100 ms", w.IntervalBox.SelectedItem);
+            var target = Assert.Single(w.Targets).Target;
+            w.StartTarget(target);
+            Assert.Equal(100, target.IntervalMs);
+            await Task.Delay(1500, TestContext.Current.CancellationToken);
+            target.Stop();
+            await Settle(() => !target.IsRunning);
+            var requests = prober.Requests.ToList();
+            var rounds = requests.Count(r => !r.TraceHops);
+            var traces = requests.Count(r => r.TraceHops);
+            Assert.InRange(rounds, 8, 16); // about one every 100 ms for 1.5 s, and no burst
+            Assert.InRange(traces, 1, 3); // the route once a second (the default route interval)
+            Assert.All(requests.Where(r => r.TraceHops), r => Assert.False(r.EndToEnd)); // the destination is not measured twice
+            var s = target.Snapshot!;
+            Assert.Equal(rounds, s.EndToEnd.Sent);
+            Assert.Equal(rounds, s.Rounds); // traces beside the rounds are not rounds
+            Assert.Equal(traces, s.Hops[0].Sent);
+            Assert.InRange(s.MeasuredIntervalMs!.Value, 80, 200);
+            w.Refresh();
+            Assert.Equal("100 ms", w.SamplingValue.Text);
+            Assert.StartsWith("measured", w.SamplingDetail.Text, StringComparison.Ordinal);
+            Assert.NotEmpty(w.Chart.Points);
+            Assert.NotEmpty(w.HopChart.Points); // the first hop is chosen
+        }
+        finally
+        {
+            w.SetInterval(1000); // the shared settings return to the default
+            w.Close();
+        }
+    });
+
+    [Fact]
+    public Task Custom_intervals_and_the_settings_dialog_keep_milliseconds() => HeadlessUi.Run(() =>
+    {
+        var w = new PathMonitorWindow(HeadlessUi.Vm, new FakeProber(), new FakeResolver(), Path.GetTempPath());
+        w.SetInterval(1500);
+        Assert.Equal(["100 ms", "250 ms", "500 ms", "1 s", "2 s", "5 s", "1.5 s (custom)", "Custom…"], w.IntervalBox.ItemsSource!.Cast<string>());
+        Assert.Equal(1500, w.CurrentSettings().IntervalMs);
+        w.SetInterval(1000);
+        Assert.Equal("1 s", w.IntervalBox.SelectedItem);
+        Assert.Equal(7, w.IntervalBox.ItemCount); // the custom entry goes with it
+        var dialog = new PathMonitorSettingsWindow(new PathMonitorSettings { RouteIntervalMs = 5000 });
+        Assert.False(dialog.Errors.IsVisible);
+        w.Close();
+    });
+
+    [Fact]
+    public Task Path_mtu_tells_an_exact_value_from_a_lower_bound() => HeadlessUi.Run(() =>
+    {
+        var w = new PathMonitorWindow(HeadlessUi.Vm, new FakeProber(), new FakeResolver(), Path.GetTempPath());
+        w.ShowMtu(Dest, new PathMtuResult(1420, false, 11, "Path MTU 1420 bytes.", 1500));
+        Assert.Equal(1420.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " bytes", w.MtuValue.Text);
+        Assert.Contains("success", w.MtuKind.Classes);
+        Assert.StartsWith("Exact", ((TextBlock)w.MtuKind.Child!).Text, StringComparison.Ordinal);
+        Assert.Equal("11", w.MtuProbes.Text);
+        Assert.StartsWith(1392.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " bytes", w.MtuPayload.Text, StringComparison.Ordinal);
+        w.ShowMtu(Dest, new PathMtuResult(9000, true, 1, "at least", 9000));
+        Assert.StartsWith("≥ ", w.MtuValue.Text, StringComparison.Ordinal);
+        Assert.Contains("info", w.MtuKind.Classes);
+        Assert.DoesNotContain("success", w.MtuKind.Classes);
+        Assert.StartsWith("Lower bound", ((TextBlock)w.MtuKind.Child!).Text, StringComparison.Ordinal);
+        w.ShowMtu(Dest, new PathMtuResult(null, false, 2, "no answer", 1500));
+        Assert.Equal("Unknown", w.MtuValue.Text);
+        Assert.Contains("warning", w.MtuKind.Classes);
+        w.Close();
+    });
+
+    [Fact]
+    public Task The_target_list_collapses_and_comes_back() => HeadlessUi.Run(() =>
+    {
+        var w = new PathMonitorWindow(HeadlessUi.Vm, new FakeProber(), new FakeResolver(), Path.GetTempPath());
+        w.Show();
+        UiDesignSystemTests.Dispatch();
+        Assert.True(w.TargetGrid.IsEffectivelyVisible);
+        w.SidebarToggle.IsChecked = false;
+        UiDesignSystemTests.Dispatch();
+        Assert.False(w.TargetGrid.IsEffectivelyVisible);
+        w.SidebarToggle.IsChecked = true;
+        UiDesignSystemTests.Dispatch();
+        Assert.True(w.TargetGrid.IsEffectivelyVisible);
+        w.Close();
+    });
+
+    [Fact]
+    public Task A_shorter_interval_applies_without_waiting_out_the_longer_one() => HeadlessUi.RunAsync(async () =>
+    {
+        var prober = new FakeProber();
+        var w = new PathMonitorWindow(HeadlessUi.Vm, prober, new FakeResolver(), Path.GetTempPath(), Dest.ToString());
+        w.Show();
+        try
+        {
+            w.SetInterval(3_600_000);
+            var target = Assert.Single(w.Targets).Target;
+            w.StartTarget(target);
+            await Settle(() => target.Snapshot is { Rounds: > 0 });
+            var before = prober.Calls;
+            w.SetInterval(100);
+            await Task.Delay(600, TestContext.Current.CancellationToken);
+            Assert.True(prober.Calls > before, "no round within 600 ms of choosing 100 ms after a one-hour interval");
+        }
+        finally
+        {
+            foreach (var r in w.Targets) r.Target.Stop();
+            w.SetInterval(1000);
+            w.Close();
+        }
+    });
+
+    [Fact]
+    public Task Zooming_one_chart_zooms_the_other() => HeadlessUi.Run(() =>
+    {
+        var w = new PathMonitorWindow(HeadlessUi.Vm, new FakeProber(), new FakeResolver(), Path.GetTempPath());
+        (DateTimeOffset, DateTimeOffset)? seen = null;
+        w.Chart.ZoomChanged += z => seen = z;
+        var range = (DateTimeOffset.UtcNow.AddMinutes(-2), DateTimeOffset.UtcNow);
+        w.Show();
+        w.Width = 1240;
+        w.Height = 840;
+        UiDesignSystemTests.Dispatch();
+        var chart = w.Chart;
+        chart.Points = [(range.Item1, 5f), (range.Item2, 6f)];
+        w.HopChart.Points = chart.Points;
+        UiDesignSystemTests.Dispatch();
+        // a wheel step over the end-to-end chart
+        var center = new Avalonia.Point(chart.Bounds.Width / 2, chart.Bounds.Height / 2);
+        var topLevelPoint = chart.TranslatePoint(center, w)!.Value;
+        Avalonia.Headless.HeadlessWindowExtensions.MouseWheel(w, topLevelPoint, new Avalonia.Vector(0, 1));
+        UiDesignSystemTests.Dispatch();
+        Assert.NotNull(seen); // the zoom is announced, so the hop chart follows
+        w.Close();
     });
 }

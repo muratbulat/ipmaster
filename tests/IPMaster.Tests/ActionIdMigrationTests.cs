@@ -111,4 +111,28 @@ public class ActionIdMigrationTests
             Directory.Delete(dir, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task A_0_11_path_monitor_interval_in_seconds_loads_as_milliseconds_and_is_not_written_back()
+    {
+        var dir = Directory.CreateTempSubdirectory("ipm-path-interval-").FullName;
+        try
+        {
+            var path = Path.Combine(dir, SettingsStore.FileName);
+            await File.WriteAllTextAsync(path, $$"""{ "schemaVersion": {{AppSettings.CurrentSchemaVersion}}, "tools": { "pathMonitor": { "intervalSeconds": 5, "maxHops": 20 } } }""",
+                TestContext.Current.CancellationToken);
+            var store = new SettingsStore(dir);
+            var r = store.Load();
+            Assert.Equal((5000, 20), (r.Settings.Tools.PathMonitor.IntervalMs, r.Settings.Tools.PathMonitor.MaxHops));
+            await store.SaveAsync(r.Settings, TestContext.Current.CancellationToken);
+            var saved = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+            Assert.DoesNotContain("intervalSeconds", saved, StringComparison.Ordinal);
+            Assert.Contains("\"intervalMs\": 5000", saved, StringComparison.Ordinal);
+            Assert.Equal(5000, new SettingsStore(dir).Load().Settings.Tools.PathMonitor.IntervalMs);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
 }

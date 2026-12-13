@@ -199,6 +199,7 @@ public class UiDesignSystemTests
     internal static readonly Dictionary<string, Func<Window>> OtherWindows = new()
     {
         ["Options"] = () => new OptionsWindow { DataContext = new OptionsViewModel(HeadlessUi.Vm.SettingsForEditing(), HeadlessUi.Vm.Probes) },
+        ["Network path settings"] = () => new PathMonitorSettingsWindow(new IPMaster.Core.Tools.PathMonitorSettings()),
         ["Navigator"] = () => new NavigatorWindow([new IPMaster.Core.Navigation.NavigatorItem(IPMaster.Core.Navigation.NavigatorKind.Command, "Options", "Options", "Options")]),
         ["UPnP Discovery"] = () => new DiscoveryWindow("UPnP Devices", IPMaster.Core.Discovery.DiscoveryProtocol.Ssdp, (_, _, _) => Task.FromResult<IReadOnlyList<IPMaster.Core.Discovery.DiscoveredDevice>>([])),
         ["DHCP Server Discovery"] = () => new DhcpWindow(new IPMaster.Infrastructure.Discovery.DhcpDiscovery(), "", _ => Task.CompletedTask),

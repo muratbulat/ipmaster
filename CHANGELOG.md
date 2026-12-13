@@ -5,6 +5,23 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 
 ## [Unreleased]
 
+### Changed
+- **Network Path & MTU Monitor** redesigned: a compact toolbar (target, Start and Stop, interval, **Settings…**, **Export ▾**
+  with copy, CSV, HTML and PNG, **Session ▾** with save and load), a target list you can hide and resize, and summary cards
+  for latency, packet loss, jitter, sampling and route. The **Trace** tab shows the hop table with a best–average–worst
+  bar per hop above two synchronized timelines (end to end and a chosen hop; zooming or panning one moves both). Route
+  changes and alerts share one tab; History and Path MTU are unchanged in function. Probe, alert and history settings
+  moved to a settings dialog.
+- Intervals are in milliseconds: 100 ms, 250 ms, 500 ms, 1 s (the new default, was 2 s), 2 s, 5 s or any custom value
+  from 100 ms to 1 hour, changeable while monitoring. The route is traced at its own interval (1 s by default); rounds in
+  between probe only the destination, and a trace runs beside them, so routers that do not answer never slow the
+  end-to-end cadence. Rounds never overlap and a slow round is not followed by a burst. The sampling card shows the
+  measured interval and why it is longer when lost probes wait for their timeout. The timeline keeps one hour at any
+  interval; history is written only when a minute completes or the route changes. Settings and session files of 0.11
+  (interval in seconds) still load.
+- **Path MTU** shows the value prominently with **Exact** or **Lower bound** (the largest size tested was answered), the
+  probes sent, the ping payload and the largest size tested; the largest size is configurable from 576 to 9,216 bytes for
+  jumbo frames.
 ## [0.11.0] - 2026-12-13
 
 ### Added
