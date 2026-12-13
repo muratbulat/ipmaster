@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to IPMaster. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the
+project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (pre-1.0: a minor version may change behaviour).
+
+## [Unreleased]
+
+### Added
+- Options → **Reset to defaults**: every option on the Options tabs back to its default after a confirmation; ranges,
+  credentials, profiles, columns and applications stay. Nothing is saved until OK.
+- Release workflow: a CycloneDX SBOM of the shipped executable (listed in `SHA256SUMS.txt`) and signed SLSA build
+  provenance for every package (`gh attestation verify <file> -R muratbulat/ipmaster`).
+- Dependabot update proposals for NuGet packages and the pinned workflow actions.
+- Engineering standards in `docs/standards/` with stable requirement IDs, and the standards audit in `docs/audit/`.
+
+### Changed
+- Button, check box and option labels use sentence case ("Test connection", "Export report…"); menu items are unchanged.
+- iPerf shows rates in SI notation (kbit/s, Mbit/s, Gbit/s) and sizes in kB; exports are unchanged.
+- The Options window uses the standard 12 px body text and the standard 560 px minimum width.
+- The website uses the custom domain <https://getipmaster.xyz/>.
+
+### Fixed
+- 26 inputs and tables had no accessible name (screen readers announced only the control type).
+- "Reset to defaults" was clipped at the Options minimum width and sat right of Cancel.
+
+## [0.10.0] - 2026-11-29
+
+### Added
+- Notification Center: rules for background scans, live monitoring and scans, delivered to ntfy, webhooks, Gotify,
+  e-mail or the desktop; `/notify` command-line switches.
+- KMS License Conversion: Retail, OEM or MAK to KMS; Windows Server Evaluation to the full edition with DISM; Office
+  Retail to Volume with an Office Deployment Tool configuration. Each conversion is previewed and verified.
+- External Tools Manager: detection, verified installs and updates of Nmap, Python, iperf, Npcap and more.
+- Project website and GitHub Pages workflow; licence GPL-3.0-only.
+
+### Fixed
+- Project health audit fixes (`/live` exit, button exceptions, install concurrency, device URL safety, PATH handling,
+  time-bounded shutdown, ONVIF credentials, encrypted webhook URLs and more).
+- A scan stopped while its results view faulted now reports the fault.
+
+## [0.9.0] - 2026-11-26
+
+### Added
+- iPerf Network Performance, Group Policy Viewer, WinGet Manager and KMS Activation Manager.
+- MSI installer in the release pipeline.
+
+## [0.8.0] - 2026-11-25
+
+### Added
+- First public release: range scanning, device discovery, remote queries, monitoring and network tools; portable and
+  framework-dependent packages.
+
+[Unreleased]: https://github.com/muratbulat/ipmaster/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/muratbulat/ipmaster/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/muratbulat/ipmaster/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/muratbulat/ipmaster/releases/tag/v0.8.0
