@@ -308,6 +308,7 @@ public class AutomaticUpdateCheckTests
     {
         var vm = HeadlessUi.Vm;
         var claim = Path.Combine(vm.SettingsDirectory, UpdateChecker.ClaimFile);
+        Directory.CreateDirectory(vm.SettingsDirectory); // the first UI test to run may find no settings folder yet
         File.Delete(claim);
         var keep = vm.Settings.Updates;
         await vm.UpdateSettingsAsync(x => x with { Updates = new UpdateSettings() });

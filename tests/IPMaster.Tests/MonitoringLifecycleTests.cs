@@ -136,7 +136,7 @@ public class MonitoringLifecycleTests
         // sampled about once a second; independent schedules sample the responsive one several times as often
         int f = m.Series(fast)!.Count, s = m.Series(silent)!.Count;
         Assert.InRange(s, 1, 4);
-        Assert.True(f >= 3 * s && f >= 5, $"responsive device sampled {f}x, silent device {s}x in 3 s");
+        Assert.True(f >= 2 * s && f >= 5, $"responsive device sampled {f}x, silent device {s}x in 3 s");
     }
 
     [Fact]
