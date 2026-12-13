@@ -104,6 +104,9 @@ public sealed record ToolSettings
 
     /// <summary>SMTP Tools → Server and mail capture (D-138); a settings file without it gets the defaults.</summary>
     public MailCaptureSettings MailCapture { get; set; } = new();
+
+    /// <summary>Tools → Network Path Monitor (D-140).</summary>
+    public PathMonitorSettings PathMonitor { get; set; } = new();
 }
 
 public enum SmtpOperation

@@ -57,7 +57,7 @@ New-Item -ItemType Directory -Force $releaseRoot, $packages | Out-Null
 
 # Files the portable app writes next to itself (settings with encrypted credentials, history DB, lock/journal files).
 # They belong to whoever ran the build from this folder: never delete them silently, never ship them in an archive.
-$userDataPatterns = @('ipmaster.settings.json*', 'ipmaster.history.db*')
+$userDataPatterns = @('ipmaster.settings.json*', 'ipmaster.history.db*', 'ipmaster.paths.db*')
 function Get-UserData([string] $dir) {
     if (-not (Test-Path $dir)) { return @() }
     @(Get-ChildItem $dir -Recurse -File | Where-Object { $n = $_.Name; $userDataPatterns | Where-Object { $n -like $_ } })

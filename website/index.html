@@ -146,7 +146,7 @@
           <article class="card">
             <h3>Diagnostics</h3>
             <p>Protocol testers that show what the server actually said.</p>
-            <ul class="chips"><li>DNS and bulk audit</li><li>TCP, TLS, HTTP</li><li>LDAP, NTP, SMTP</li><li>SMTP mail capture</li><li>Path and MTU</li><li>iPerf</li></ul>
+            <ul class="chips"><li>DNS and bulk audit</li><li>TCP, TLS, HTTP</li><li>LDAP, NTP, SMTP</li><li>SMTP mail capture</li><li>Path monitor and MTU</li><li>iPerf</li></ul>
           </article>
           <article class="card">
             <h3>Monitoring</h3>
@@ -234,8 +234,12 @@ IPMaster --cli /help</code></pre>
               <figcaption><strong>HTTP / API Tester</strong><span>Requests with headers, auth and timings; redirects and TLS shown.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
-              <a href="public/images/gallery/network-path-mtu-analyzer.png"><img src="public/images/gallery/network-path-mtu-analyzer.png" width="1150" height="820" loading="lazy" decoding="async" alt="IPMaster Network Path &amp; MTU Analyzer window with murat.local demo data"></a>
-              <figcaption><strong>Network Path &amp; MTU Analyzer</strong><span>Continuous traceroute with per-hop loss, jitter and path MTU.</span></figcaption>
+              <a href="public/images/gallery/network-path-mtu-monitor.png"><img src="public/images/gallery/network-path-mtu-monitor.png" width="1240" height="840" loading="lazy" decoding="async" alt="IPMaster Network Path &amp; MTU Monitor live trace with per-hop statistics, synthetic demo data"></a>
+              <figcaption><strong>Network Path &amp; MTU Monitor</strong><span>Continuous traceroute to several targets: per-hop loss, median, 95th percentile and jitter.</span></figcaption>
+            </figure>
+            <figure class="gitem" data-cat="network-diagnostics">
+              <a href="public/images/gallery/network-path-mtu-monitor-timeline.png"><img src="public/images/gallery/network-path-mtu-monitor-timeline.png" width="1240" height="840" loading="lazy" decoding="async" alt="IPMaster Network Path &amp; MTU Monitor timeline with latency, loss band and a route change, synthetic demo data"></a>
+              <figcaption><strong>Path monitor timeline</strong><span>Zoomable latency with a loss band, route changes and optional history.</span></figcaption>
             </figure>
             <figure class="gitem" data-cat="network-diagnostics">
               <a href="public/images/gallery/ntp-time-checker.png"><img src="public/images/gallery/ntp-time-checker.png" width="1050" height="720" loading="lazy" decoding="async" alt="IPMaster NTP Time Checker window with murat.local demo data"></a>

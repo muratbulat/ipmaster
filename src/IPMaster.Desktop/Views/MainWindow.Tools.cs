@@ -44,7 +44,7 @@ public partial class MainWindow
         new("tools.dns-tools", Diagnostics, "D_NS Tools…", (_, _) => new DnsToolsWindow()),
         new("tools.http-tester", Diagnostics, "_HTTP / API Tester…", (_, _) => new HttpTesterWindow()),
         new("tools.iperf", Diagnostics, "iPer_f Network Performance…", (_, vm) => new IperfWindow(vm, vm.Services.GetRequiredService<IIperfService>(), vm.Services.GetRequiredService<IPMaster.Core.Network.INetworkAdapterProvider>())),
-        new("tools.path-analyzer", Diagnostics, "Network Path & MT_U Analyzer…", (_, vm) => new PathAnalyzerWindow(vm.Services.GetRequiredService<IPMaster.Core.Monitoring.IRouteTracer>())),
+        new("tools.path-analyzer", Diagnostics, "Network Path & MT_U Monitor…", (_, vm) => PathMonitorWindow.Open(vm)), // id kept: the D-093 analyzer, upgraded (D-140)
         new("tools.ntp-time-checker", Diagnostics, "NT_P Time Checker…", (_, _) => new NtpCheckerWindow()),
         new("tools.tcp-connection-tester", Diagnostics, "_TCP Connection Tester…", (_, _) => new TcpTesterWindow()),
         new("tools.tls-certificate-inspector", Diagnostics, "TLS C_ertificate Inspector…", (_, _) => new TlsInspectorWindow()),
@@ -106,7 +106,7 @@ public partial class MainWindow
         root.Items.Add(item("SNMP Tester", () => new SnmpToolsWindow(Vm, ip).Show(this)));
         root.Items.Add(item("SNMP Interface Monitor", () => new SnmpToolsWindow(Vm, ip, SnmpToolsWindow.InterfaceMonitorTab).Show(this)));
         root.Items.Add(item("LLDP / CDP Topology Explorer", () => new TopologyExplorerWindow(ip).Show(this)));
-        root.Items.Add(item("Network Path & MTU Analyzer", () => new PathAnalyzerWindow(Vm!.Services.GetRequiredService<IPMaster.Core.Monitoring.IRouteTracer>(), ip).Show(this)));
+        root.Items.Add(item("Network Path & MTU Monitor", () => PathMonitorWindow.Open(Vm!, ip).Show(this)));
         menu.Items.Add(root);
     }
 

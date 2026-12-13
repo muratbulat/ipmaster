@@ -125,6 +125,48 @@ public class WebsiteGalleryTests
             .BuildServiceProvider();
     }
 
+    /// <summary>
+    /// SYNTHETIC path to a branch office: a rate-limited ISP core router, two load-balanced routers and one route change, loaded
+    /// as a saved session (nothing is probed and the host names come from a demo resolver).
+    /// </summary>
+    private static PathMonitorWindow DemoPathMonitor(MainWindowViewModel vm, ServiceProvider sp, string dir)
+    {
+        var dns = new FakeDns();
+        foreach (var (ip, name) in new[]
+                 {
+                     ("10.20.0.1", "gw01.murat.local"), ("100.64.12.1", "cpe.isp.example"), ("192.0.2.17", "core1.isp.example"), ("198.51.100.33", "edge-a.isp.example"),
+                     ("198.51.100.34", "edge-b.isp.example"), ("203.0.113.5", "transit1.isp.example"), ("203.0.113.9", "transit2.isp.example"),
+                     ("172.16.40.1", "rtr-branch01.murat.local"), ("172.16.40.10", "branch01.murat.local"),
+                 })
+        {
+            dns.Names[ip] = name;
+        }
+
+        var dest = IPAddress.Parse("172.16.40.10");
+        var monitor = new PathMonitor("branch01.murat.local", dest);
+        var rnd = new Random(7);
+        var start = DateTimeOffset.Now.AddMinutes(-20);
+        for (var r = 0; r < 600; r++)
+        {
+            string[] route = ["10.20.0.1", "100.64.12.1", "192.0.2.17", r % 2 == 0 ? "198.51.100.33" : "198.51.100.34", r < 420 ? "203.0.113.5" : "203.0.113.9", "172.16.40.1", "172.16.40.10"];
+            var busy = r is > 250 and < 280 ? 25 : 0; // a short congestion period
+            var hops = route.Select((ip, i) =>
+            {
+                var ttl = i + 1;
+                var lost = (ttl == 3 && rnd.NextDouble() < 0.3) || (ttl == route.Length && rnd.NextDouble() < 0.005);
+                return lost
+                    ? new HopProbe(ttl, null, null, HopStatus.NoReply)
+                    : new HopProbe(ttl, IPAddress.Parse(ip), 0.6 + ttl * 3.1 + (ttl >= 4 ? busy * rnd.NextDouble() : 0) + rnd.NextDouble() * 1.5,
+                        ttl == route.Length ? HopStatus.Destination : HopStatus.TimeExceeded);
+            }).ToList();
+            monitor.Add(new PathRound(start.AddSeconds(r * 2), hops, hops[^1] with { Ttl = 0 }));
+        }
+
+        var w = new PathMonitorWindow(vm, sp.GetRequiredService<IPathProber>(), dns, dir, null) { Width = 1240, Height = 840 };
+        w.ShowSnapshot(monitor.Snapshot());
+        return w;
+    }
+
     private static IPMaster.Core.Notifications.NotificationSettings DemoNotifications()
     {
         var ntfy = new IPMaster.Core.Notifications.NotificationProfile { Name = "ntfy-ops", Kind = IPMaster.Core.Notifications.NotificationProviderKind.Ntfy, Url = "https://ntfy.murat.local", Topic = "ipmaster-ops" };
@@ -263,6 +305,7 @@ public class WebsiteGalleryTests
             if (title.StartsWith("iPerf", StringComparison.Ordinal)) continue; // no iperf on the rendering machine: the site keeps its recorded throughput shot
             var w = title.StartsWith("SMTP", StringComparison.Ordinal)
                 ? new SmtpToolsWindow(vm, testerVm: new SmtpTesterViewModel(vm, sp.GetRequiredService<ISmtpTester>()) { DefaultEhlo = "client01.murat.local" })
+                : title.StartsWith("Network Path", StringComparison.Ordinal) ? DemoPathMonitor(vm, sp, dir)
                 : entry.Open(main, vm);
             if (w is KmsManagerWindow kms) kms.ComputerName = "CLIENT01"; // before Show: the report never names this computer
             w.Show();
@@ -295,6 +338,14 @@ public class WebsiteGalleryTests
                 capture.Selected = capture.Messages[1];
                 await Settle(w);
                 Capture(w, "SMTP Tools - Server & mail capture", entry.Category);
+            }
+
+            if (w is PathMonitorWindow path)
+            {
+                path.Tabs.SelectedIndex = 1; // Timeline
+                path.Refresh();
+                await Settle(w);
+                Capture(w, "Network Path & MTU Monitor - Timeline", entry.Category);
             }
 
             if (w is KmsManagerWindow)

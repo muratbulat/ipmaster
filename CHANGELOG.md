@@ -6,7 +6,15 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 ## [Unreleased]
 
 ### Added
-- Tools → **SMTP Tools** → **Server & mail capture**: a local SMTP server that keeps every message it receives for
+- Tools → **Network Path & MTU Monitor** (the Network Path & MTU Analyzer, upgraded; same command id and shortcut): continuous
+  traceroute to up to 10 targets at once, IPv4 and IPv6. Hops are found with ICMP, several TTLs in parallel; end to end is
+  measured with ICMP echo or a TCP connection to a port. Per hop: sent, received, loss, last, best, average, worst, median,
+  95th percentile and jitter, with the reverse DNS name. Tabs: Live trace, Timeline (zoomable latency with a loss band and
+  route-change marks), Route changes (every route with its own statistics, load-balanced hops, alerts), History (optional
+  per-minute statistics in a local database with retention, `ipmaster.paths.db`) and Path MTU. Configurable loss, latency
+  and route-change alerts; CSV, HTML and PNG export, copy, and saved sessions (JSON). The notes separate real loss from
+  routers that only rate-limit ICMP, probes that could not be sent and cancelled rounds, and never claim a definite fault.
+  UDP probing is not offered: it needs raw sockets.- Tools → **SMTP Tools** → **Server & mail capture**: a local SMTP server that keeps every message it receives for
   inspection and never relays or forwards one. Listen address and port (127.0.0.1:2525 by default; another address only
   after a confirmation), Start and Stop with live status, a searchable message list (From, To, subject, time, size,
   attachments), plain text, HTML shown as text (no scripts, no remote images), headers, raw source and attachments (saved

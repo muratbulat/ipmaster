@@ -8,6 +8,7 @@ using IPMaster.Core.Targets;
 // Synthetic scheduler benchmark (NFR-03). Probes are simulated: 20 % of addresses answer after 2-10 ms,
 // the rest stay silent until the ping timeout. DNS answers after 5-50 ms. No packets are sent.
 if (args.Length > 0 && args[0] == "results") return await ResultsBench.RunAsync(args[1..]);
+if (args.Length > 0 && args[0] == "path") return PathBench.Run(args[1..]);
 
 var targets = args.Length > 0 ? args[0] : "10.0.0.0/18";      // 16,382 hosts
 var concurrency = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 256;
