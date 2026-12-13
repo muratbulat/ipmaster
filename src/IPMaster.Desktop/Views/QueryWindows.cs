@@ -24,6 +24,12 @@ internal sealed class Form
     {
         Grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+        // the visible label is the input's accessible name unless the caller gave one (IPM-A11Y-002)
+        if (control is TextBox or ComboBox or NumericUpDown or Slider or CheckBox or DatePicker && string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(control)))
+        {
+            Avalonia.Automation.AutomationProperties.SetName(control, label.TrimEnd(':', ' '));
+        }
+
         Grid.SetRow(l, _row);
         Grid.SetRow(control, _row);
         Grid.SetColumn(control, 1);

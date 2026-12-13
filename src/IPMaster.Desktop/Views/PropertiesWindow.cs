@@ -253,6 +253,9 @@ public sealed class CompareWindow : Window
         var before = new TextBox { PlaceholderText = "Earlier scan (.xml)", Width = 520 };
         var after = new TextBox { PlaceholderText = "Later scan (.xml)", Width = 520 };
         var key = new ComboBox { ItemsSource = new[] { "Identify devices by IP address", "Identify devices by MAC address" }, SelectedIndex = 0, Width = 260 };
+        Avalonia.Automation.AutomationProperties.SetName(before, "Earlier scan file");
+        Avalonia.Automation.AutomationProperties.SetName(after, "Later scan file");
+        Avalonia.Automation.AutomationProperties.SetName(key, "Identify devices by");
         var columnItems = columns.Where(c => c.Id is not ("lastScanned" or "lastSeen" or "rtt"))
             .Select(c => new CheckItem(c.Id, c.Header, c.Id is "hostName" or "mac" or "status" or "tcpPorts" or "os" or "vendor")).ToList();
         var colsList = new ItemsControl
@@ -268,6 +271,7 @@ public sealed class CompareWindow : Window
         };
         var summary = new TextBlock { Margin = new Thickness(0, 6) };
         var grid = new DataGrid { IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column };
+        Avalonia.Automation.AutomationProperties.SetName(grid, "Changes between the scans");
         grid.Columns.Add(new DataGridTextColumn { Header = "Change", Binding = new ReflectionBinding("Change"), Width = new DataGridLength(90) });
         grid.Columns.Add(new DataGridTextColumn { Header = "Device", Binding = new ReflectionBinding("Key"), Width = new DataGridLength(170) });
         grid.Columns.Add(new DataGridTextColumn { Header = "Details", Binding = new ReflectionBinding("Details"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });

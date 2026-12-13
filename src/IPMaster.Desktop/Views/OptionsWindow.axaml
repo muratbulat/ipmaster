@@ -104,20 +104,20 @@
             </StackPanel>
             <CheckBox Content="Geolocation for public IP addresses (optional external service)" IsChecked="{Binding Geolocation}" />
             <StackPanel Margin="24,0,0,0" Spacing="4" IsEnabled="{Binding Geolocation}">
-              <TextBox Text="{Binding GeoUrlTemplate}" PlaceholderText="https://geo.example.com/json/{ip}" />
+              <TextBox Text="{Binding GeoUrlTemplate}" PlaceholderText="https://geo.example.com/json/{ip}" AutomationProperties.Name="Geolocation service URL" />
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <TextBlock Classes="label" Text="JSON fields: city" />
-                <TextBox Text="{Binding GeoCityField}" Width="110" />
+                <TextBox Text="{Binding GeoCityField}" Width="110" AutomationProperties.Name="JSON field for the city" />
                 <TextBlock Classes="label" Text="region" />
-                <TextBox Text="{Binding GeoRegionField}" Width="110" />
+                <TextBox Text="{Binding GeoRegionField}" Width="110" AutomationProperties.Name="JSON field for the region" />
                 <TextBlock Classes="label" Text="country" />
-                <TextBox Text="{Binding GeoCountryField}" Width="110" />
+                <TextBox Text="{Binding GeoCountryField}" Width="110" AutomationProperties.Name="JSON field for the country" />
               </StackPanel>
               <TextBlock Classes="hint" Text="No service is built in: public addresses are sent only to the HTTPS URL entered here ({ip} is replaced). Private addresses are never looked up. Online device recognition (cloud) is not available." />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBlock Classes="label" Text="Ask for confirmation above (addresses)" />
-              <NumericUpDown Value="{Binding ConfirmationThreshold}" Minimum="256" Maximum="16777216" Increment="1024" Width="160" />
+              <NumericUpDown Value="{Binding ConfirmationThreshold}" Minimum="256" Maximum="16777216" Increment="1024" Width="160" AutomationProperties.Name="Ask for confirmation above this many addresses" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

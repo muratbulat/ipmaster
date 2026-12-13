@@ -77,6 +77,8 @@ internal static class Ui
     public static DataGrid Grid(params (string Header, string Path, double Width)[] columns)
     {
         var g = new DataGrid { IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Extended, CanUserSortColumns = true, CanUserResizeColumns = true };
+        // a default accessible name from the columns; callers with a better name set their own (IPM-A11Y-002)
+        Avalonia.Automation.AutomationProperties.SetName(g, string.Join(", ", columns.Select(c => c.Header).Where(h => h.Length > 0).Take(3)));
         foreach (var (h, p, w) in columns)
         {
             // never narrower than the header (title plus sort glyph); fill columns keep a usable minimum
@@ -234,12 +236,14 @@ internal sealed class DhcpWindow : Window
             ("Client", "Client", 140), ("Response", "Response", 0));
         var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "status" }, TextWrapping = TextWrapping.Wrap };
         var custom = new TextBox { Text = customOptions, PlaceholderText = "e.g. 160, 66, 67", Width = 180 };
+        Avalonia.Automation.AutomationProperties.SetName(custom, "Additional DHCP option numbers");
         var adapters = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up && n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
             .SelectMany(n => n.GetIPProperties().UnicastAddresses.Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork).Select(u => (n.Name, u.Address))).ToList();
         var adapter = new ComboBox { ItemsSource = Enumerable.Repeat("Default route", 1).Concat(adapters.Select(x => $"{x.Name} ({x.Address})")).ToList(), SelectedIndex = 0, Width = 260 };
         var expected = new TextBox { PlaceholderText = "expected server(s), e.g. 192.0.2.1", Width = 220 };
         var listenSeconds = new NumericUpDown { Value = 30, Minimum = 5, Maximum = 600, Increment = 5, FormatString = "0", Width = 110 };
+        Avalonia.Automation.AutomationProperties.SetName(listenSeconds, "Listen time in seconds");
         var findings = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         // grows with its content up to 140 px and gives way at small window sizes (it scrolls inside)
         var comparison = new TextBox { IsReadOnly = true, AcceptsReturn = true, FontFamily = ToolKit.Mono, MinHeight = 48, MaxHeight = 140, TextWrapping = TextWrapping.NoWrap };
@@ -360,6 +364,7 @@ internal sealed class DuplicateIpWindow : Window
             ItemsSource = interfaces.Select(i => $"{i.Adapter.Name} — {i.Address}").ToList(), SelectedIndex = interfaces.Count > 0 ? 0 : -1, MinWidth = 360,
             IsEnabled = interfaces.Count > 0,
         };
+        Avalonia.Automation.AutomationProperties.SetName(combo, "Network interface");
         var grid = Ui.Grid(("IP Address", "Address", 160), ("MAC Address", "Mac", 180), ("Vendor", "Vendor", 0));
         var progress = new ProgressBar { Minimum = 0, Maximum = 100, Width = 160, MinWidth = 0 };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "status" } };

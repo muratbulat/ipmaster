@@ -148,7 +148,7 @@
         <Separator Width="1" Margin="4,2" />
         <Button Classes="tool" ToolTip.Tip="Scan options (Ctrl+O)" Click="OnOptions"><PathIcon Data="{StaticResource IconOptions}" /></Button>
         <Button Classes="tool" ToolTip.Tip="DHCP server discovery" Click="OnDhcp"><PathIcon Data="{StaticResource IconDhcp}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Wake-On-LAN manager" Click="OnWolManager"><PathIcon Data="{StaticResource IconPower}" /></Button>
+        <Button Classes="tool" ToolTip.Tip="Wake-on-LAN manager" Click="OnWolManager"><PathIcon Data="{StaticResource IconPower}" /></Button>
         <Button Classes="tool" ToolTip.Tip="Detect local IP range" Click="OnDetect"><PathIcon Data="{StaticResource IconDetect}" /></Button>
         <Button Classes="tool" ToolTip.Tip="Toggle dark mode" Command="{Binding ToggleDarkModeCommand}"><PathIcon Data="{StaticResource IconTheme}" /></Button>
       </StackPanel>
@@ -306,7 +306,7 @@
     </Border>
 
     <!-- Results (columns are created from the shared column catalogue in code) -->
-    <DataGrid x:Name="Grid" IsReadOnly="True" SelectionMode="Extended"
+    <DataGrid x:Name="Grid" AutomationProperties.Name="Scan results" IsReadOnly="True" SelectionMode="Extended"
               CanUserReorderColumns="True" CanUserResizeColumns="True" CanUserSortColumns="True"
               HeadersVisibility="Column" KeyDown="OnGridKeyDown" DoubleTapped="OnGridDoubleTapped" />
   </DockPanel>

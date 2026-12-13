@@ -385,6 +385,9 @@ internal sealed class InventoryWindow : Window
         var period = Form.Combo(["Last 24 hours", "Last 7 days", "Last 30 days", "Last 90 days", "All time"], 4);
         var show = Form.Combo(["All devices", "New in period", "Disappeared"], 0);
         var find = new TextBox { PlaceholderText = "Find (MAC, IP, host, vendor)", Width = 260 };
+        Avalonia.Automation.AutomationProperties.SetName(period, "Period");
+        Avalonia.Automation.AutomationProperties.SetName(show, "Show");
+        Avalonia.Automation.AutomationProperties.SetName(find, "Find a device");
         var grid = Ui.Grid(("MAC Address", "Mac", 160), ("Last IP", "Ip", 130), ("Host Name", "Host", 200), ("First Seen", "FirstSeen", 150), ("Last Seen", "LastSeen", 150),
             ("Availability", "Availability", 130), ("Recent Response Times", "Recent", 0));
         var status = new TextBlock { Opacity = 0.8 };
