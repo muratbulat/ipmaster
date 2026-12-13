@@ -82,6 +82,7 @@ jobs:
             if ($LASTEXITCODE -ne 1) { throw "$($a.Name): an unknown argument must exit 1, got $LASTEXITCODE" }
             "OK $($a.Name): $v"
           }
+          exit 0 # $LASTEXITCODE is still 1 from the deliberate unknown-argument check
 
   format:
     name: Formatting
