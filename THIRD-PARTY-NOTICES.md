@@ -29,6 +29,7 @@ licence file.
 | SSH.NET | 2026.0.1 | MIT | Copyright © Renci 2010-2026 |
 | BouncyCastle.Cryptography | 2.7.0 | MIT | Copyright © Legion of the Bouncy Castle Inc. 2000-2026 |
 | MailKit, MimeKit | 4.18.2 | MIT | .NET Foundation and Contributors |
+| SmtpServer | 11.1.0 | MIT | Copyright (c) 2016 cosullivan |
 | .NET runtime (portable packages only: self-contained) and the .NET application host | 10.0 | MIT; third-party parts: `licenses/dotnet-runtime-THIRD-PARTY-NOTICES.txt` | Copyright (c) .NET Foundation and Contributors |
 | WiX Toolset v5 runtime parts in the MSI (the Netfx extension's .NET runtime check) | 5.0.2 | MS-RL | Copyright (c) .NET Foundation and contributors |
 

@@ -6,6 +6,13 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 ## [Unreleased]
 
 ### Added
+- Tools → **SMTP Tools** → **Server & mail capture**: a local SMTP server that keeps every message it receives for
+  inspection and never relays or forwards one. Listen address and port (127.0.0.1:2525 by default; another address only
+  after a confirmation), Start and Stop with live status, a searchable message list (From, To, subject, time, size,
+  attachments), plain text, HTML shown as text (no scripts, no remote images), headers, raw source and attachments (saved
+  on request, never opened), copy, delete, clear and export as .eml. Advanced settings: STARTTLS or implicit TLS with a
+  temporary in-memory certificate or a .pfx file, required authentication, message size, connection and storage limits,
+  and an optional history of .eml files. One click sets the client tester up to send to it. Built on SmtpServer (MIT).
 - Tools → Calculators → **RAID Calculator**: usable, raw, redundancy and hot spare capacity (decimal and binary units),
   storage efficiency and fault tolerance for RAID 0, 1, 5, 6, 10, 50, 60 and JBOD with equal-sized disks; a disk layout
   with distributed parity, mirror pairs, groups and spares; a comparison of every level; live recalculation. Guaranteed
@@ -23,6 +30,13 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - CI runs the test suite on macOS too, and unpacks the Linux x64 and macOS Arm64 archives and runs their command line.
 
 ### Changed
+- The SMTP Client Tester is now the Client tester tab of Tools → SMTP Tools (same command id and shortcut), with a compact layout. Server, port, security, authentication, From, To, Subject and Message stay in
+  view; connection options (timeouts, EHLO name, authentication mechanism, certificate checks), more message options (Cc,
+  Bcc, body format, attachments) and the SMTP envelope are collapsed and open by themselves when they hold a value. The
+  envelope overrides are now "SMTP sender (MAIL FROM)" and "SMTP recipients (RCPT TO)" and show the addresses derived from
+  From, To, Cc and Bcc. Results are a table of stage, status, SMTP reply code and duration with an explanation only where a
+  stage needs attention; the redacted session log is in a collapsed section with copy and save. The buttons are "Test
+  connection", "Test recipients" and "Send test email". Server acceptance is never shown as delivery.
 - The LLDP / CDP Topology Explorer's Tools menu access key is now X (L belongs to the RAID Calculator).
 - Menus, buttons, check boxes, tabs, tooltips, form labels and table headers use sentence case ("Load results…",
   "Test connection", "IP address", "Hostname"). Export column names are unchanged.

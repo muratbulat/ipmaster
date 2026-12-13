@@ -16,6 +16,7 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <PackageReference Include="System.DirectoryServices.Protocols" />
     <PackageReference Include="MailKit" />
+    <PackageReference Include="SmtpServer" />
     <InternalsVisibleTo Include="IPMaster.Tests" />
   </ItemGroup>
 </Project>

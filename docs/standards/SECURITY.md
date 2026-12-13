@@ -20,6 +20,7 @@ RV respond to vulnerabilities. Weaknesses are classified with MITRE CWE. Reporti
 | IPM-SEC-012 | No telemetry, no automatic transmission; every outbound request is user-initiated or configured (notifications, geolocation) and documented | PO.1 | P1 | review | Review |
 | IPM-SEC-013 | Static analysis (CodeQL) runs on every push; analyzer warnings are errors | PW.7, PW.8 | P1 | CI | Auto |
 | IPM-SEC-014 | Releases carry SHA-256 checksums, an SBOM and signed build provenance | PS.2, PS.3 / SLSA | P1 | release workflow | Auto (on tag); configured, not yet run on a release |
+| IPM-SEC-016 | Listeners (Syslog Receiver, SMTP mail capture, DHCP server) start only when the user starts them, listen on this computer unless the user confirms another address, and are bounded (message size, connections, storage). The mail capture stores messages and never relays or forwards them; its HTML preview is text only (no script, no remote resource) and attachments are never opened | PW.5 / CWE-400, CWE-441, CWE-79 | P1 | `MailCaptureServerTests`, `MailCaptureLogicTests`, `SmtpTesterWindowTests` | Auto |
 | IPM-SEC-015 | Vulnerabilities are reported privately (GitHub advisories) and fixed in the latest release | RV.1–RV.3 | P1 | SECURITY.md; private reporting enabled in the repository settings | Review |
 
 ## Threat model summary (STRIDE)

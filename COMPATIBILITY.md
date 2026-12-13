@@ -23,7 +23,7 @@ runtime. Packet capture needs Npcap (Windows) or libpcap (Linux, macOS).
 | ARP / MAC addresses | SendARP | neighbour table | neighbour table | |
 | WMI, registry, services, Windows queries | Yes | Unsupported | Unsupported | |
 | SNMP, SSH, HTTP/API, LDAP, NTP, SMTP, DNS, TLS, TCP tools | Yes | Yes | Yes (not validated) | |
-| Remote PowerShell (WinRM) | Yes | Unsupported | Unsupported | |
+| SMTP server and mail capture | Yes | Yes | Yes (not validated) | loopback integration tests run on all three in CI | Yes | Unsupported | Unsupported | |
 | Packet capture (passive discovery, DHCP, LLDP listening) | Npcap | libpcap | libpcap | optional external dependency |
 | Wi-Fi Analyzer | Yes (Native Wifi API) | Unsupported | Unsupported | nl80211 / CoreWLAN not implemented |
 | WinGet Manager, Group Policy Viewer, KMS Activation Manager | Yes | Unsupported | Unsupported | |

@@ -9,10 +9,14 @@ using IPMaster.Infrastructure.Tools;
 
 namespace IPMaster.Desktop.ViewModels;
 
-/// <summary>One row of the results summary. The outcome is a symbol plus a word (never colour alone).</summary>
-public sealed record SmtpStageRow(string Stage, string Outcome, string Duration, string Summary, string Explanation, string Response, StageOutcome Raw);
+/// <summary>
+/// One stage of the results table: stage, status (a symbol plus a word, never colour alone), SMTP reply code and duration.
+/// <see cref="Detail"/> is only set when the stage needs attention; <see cref="Tip"/> keeps the full summary of every stage.
+/// </summary>
+public sealed record SmtpStageRow(string Stage, string Status, string Code, string Duration, string Detail, string Tip, StageOutcome Raw);
 
-public sealed record SmtpRecipientRow(string Address, string Result, string Code, string Response, string Explanation);
+/// <summary>One RCPT TO result; <see cref="Detail"/> (server reply and explanation) only for a rejected recipient.</summary>
+public sealed record SmtpRecipientRow(string Address, string Status, string Code, string Detail, bool Accepted);
 
 /// <summary>Choices of the Credential list: typed per session (index 0) or a Credential Manager entry.</summary>
 public sealed record SmtpCredentialChoice(Guid? Id, string Display)
@@ -46,7 +50,7 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
         _flush.Start();
         RefreshProfiles();
         RefreshCredentials();
-        foreach (var s in Enum.GetValues<SmtpStage>()) Stages.Add(Row(new StageResult(s, StageOutcome.NotRun, null, "")));
+        Attachments.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasMoreMessageOptions));
     }
 
     /// <summary>Asks the view to confirm a submission (summary text) and how to treat rejected recipients; null = cancelled.</summary>
@@ -85,6 +89,9 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
 
     public char PasswordChar => RevealPassword ? '\0' : '•';
 
+    /// <summary>Whether a collapsed connection option differs from its default, so the view opens that section.</summary>
+    public bool HasConnectionOptions => ConnectTimeout != 15 || OperationTimeout != 30 || EhloName.Trim().Length > 0 || MechanismIndex != 0 || !ValidateCertificate || AllowPlaintextAuth;
+
     partial void OnAuthIndexChanged(int value)
     {
         OnPropertyChanged(nameof(UsesAuth));
@@ -103,6 +110,49 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
     partial void OnAllowPlaintextAuthChanged(bool value) => OnPropertyChanged(nameof(PlaintextWarning));
 
     partial void OnRevealPasswordChanged(bool value) => OnPropertyChanged(nameof(PasswordChar));
+
+    // the capture server's lab settings (no certificate validation, sign-in without TLS) never follow the tester to another server
+    private (string Host, int Port)? _captureTarget;
+
+    partial void OnServerChanged(string value) => LeaveCaptureServer();
+
+    partial void OnPortChanged(decimal? value) => LeaveCaptureServer();
+
+    private void LeaveCaptureServer()
+    {
+        if (_captureTarget is not { } c || (Server.Trim() == c.Host && Port == c.Port)) return;
+        _captureTarget = null;
+        ValidateCertificate = true;
+        AllowPlaintextAuth = false;
+    }
+
+    /// <summary>
+    /// Points the tester at IPMaster's own capture server (SMTP Tools → Server and mail capture): its address, port and security,
+    /// and its username and password when it requires them (session only). Empty From and To get reserved .test addresses:
+    /// the capture server stores every message and delivers none.
+    /// </summary>
+    public void UseCaptureServer(string host, int port, SmtpConnectionSecurity security, bool validateCertificate, string? userName, string? password)
+    {
+        SelectedProfile = null;
+        Server = host;
+        Port = port;
+        SecurityIndex = (int)security;
+        ValidateCertificate = validateCertificate;
+        AllowPlaintextAuth = userName is not null && security == SmtpConnectionSecurity.None; // a loopback capture server, not a network
+        AuthIndex = (int)(userName is null ? SmtpAuthMode.None : SmtpAuthMode.UsernamePassword);
+        if (userName is not null)
+        {
+            Credential = Credentials[0];
+            UserName = userName;
+            Password = password ?? "";
+        }
+
+        if (From.Trim().Length == 0) From = "IPMaster <sender@example.test>";
+        if (To.Trim().Length == 0 && Cc.Trim().Length == 0 && Bcc.Trim().Length == 0) To = "recipient@example.test";
+        if (Subject.Trim().Length == 0) GenerateTestMessage();
+        _captureTarget = (host, port);
+        Status = $"Set up for the local capture server at {(host.Contains(':', StringComparison.Ordinal) ? $"[{host}]" : host)}:{port}.";
+    }
 
     /// <summary>Port presets: fill port and suggested security; both stay editable.</summary>
     public void ApplyPreset(int port)
@@ -130,30 +180,57 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<string> Attachments { get; } = [];
 
-    public string EnvelopePreview
+    /// <summary>What MAIL FROM uses while its override is empty: the From address (the field's placeholder).</summary>
+    public string EnvelopeSenderAuto
     {
         get
         {
-            var env = SmtpMessages.Build(Template(), false, out _);
-            var sender = string.IsNullOrWhiteSpace(EnvelopeSender) ? env.Sender.Address + " (from From)" : env.Sender.Address;
-            var rcpts = env.Recipients.Count == 0 ? "(none)" : string.Join(", ", env.Recipients.Select(r => r.Address));
-            var notes = SmtpMessages.EnvelopeNotes(Template());
-            return $"Envelope: MAIL FROM {sender}; RCPT TO {rcpts}{(string.IsNullOrWhiteSpace(EnvelopeRecipients) ? " (To + Cc + Bcc)" : "")}"
-                   + (notes.Count > 0 ? " ⚠ " + string.Join(" ", notes) : "");
+            var from = SmtpMessages.Build(Template() with { EnvelopeSender = "" }, false, out var errors, createMessage: false).Sender.Address;
+            return errors.Any(e => e.StartsWith("Enter a From", StringComparison.Ordinal)) ? "Automatic: the From address" : "Automatic: " + from;
         }
     }
 
-    partial void OnEnvelopeSenderChanged(string value) => OnPropertyChanged(nameof(EnvelopePreview));
+    /// <summary>What RCPT TO uses while its override is empty: To, Cc and Bcc (the field's placeholder).</summary>
+    public string EnvelopeRecipientsAuto
+    {
+        get
+        {
+            var env = SmtpMessages.Build(Template() with { EnvelopeRecipients = "" }, false, out _, createMessage: false);
+            return env.Recipients.Count == 0 ? "Automatic: To, Cc and Bcc" : "Automatic: " + string.Join(", ", env.Recipients.Select(r => r.Address));
+        }
+    }
 
-    partial void OnEnvelopeRecipientsChanged(string value) => OnPropertyChanged(nameof(EnvelopePreview));
+    /// <summary>Envelope caveats that are not errors (Bcc ignored by an override); empty when there are none.</summary>
+    public string EnvelopeNotes => string.Join(" ", SmtpMessages.EnvelopeNotes(Template()));
 
-    partial void OnFromChanged(string value) => OnPropertyChanged(nameof(EnvelopePreview));
+    /// <summary>Whether the collapsed envelope section holds a value, so the view opens it.</summary>
+    public bool HasEnvelopeOverride => EnvelopeSender.Trim().Length > 0 || EnvelopeRecipients.Trim().Length > 0;
 
-    partial void OnToChanged(string value) => OnPropertyChanged(nameof(EnvelopePreview));
+    /// <summary>Whether the collapsed message options hold a value, so the view opens them.</summary>
+    public bool HasMoreMessageOptions => Cc.Trim().Length > 0 || Bcc.Trim().Length > 0 || Attachments.Count > 0 || BodyFormatIndex != 0;
 
-    partial void OnCcChanged(string value) => OnPropertyChanged(nameof(EnvelopePreview));
+    private void EnvelopeChanged()
+    {
+        OnPropertyChanged(nameof(EnvelopeSenderAuto));
+        OnPropertyChanged(nameof(EnvelopeRecipientsAuto));
+        OnPropertyChanged(nameof(EnvelopeNotes));
+        OnPropertyChanged(nameof(HasEnvelopeOverride));
+        OnPropertyChanged(nameof(HasMoreMessageOptions));
+    }
 
-    partial void OnBccChanged(string value) => OnPropertyChanged(nameof(EnvelopePreview));
+    partial void OnEnvelopeSenderChanged(string value) => EnvelopeChanged();
+
+    partial void OnEnvelopeRecipientsChanged(string value) => EnvelopeChanged();
+
+    partial void OnFromChanged(string value) => EnvelopeChanged();
+
+    partial void OnToChanged(string value) => EnvelopeChanged();
+
+    partial void OnCcChanged(string value) => EnvelopeChanged();
+
+    partial void OnBccChanged(string value) => EnvelopeChanged();
+
+    partial void OnBodyFormatIndexChanged(int value) => OnPropertyChanged(nameof(HasMoreMessageOptions));
 
     public void GenerateTestMessage()
     {
@@ -173,8 +250,20 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool IsBusy { get; set; }
     [ObservableProperty] public partial string Status { get; set; } = "Ready";
     [ObservableProperty] public partial string ValidationText { get; set; } = "";
-    [ObservableProperty] public partial string Summary { get; set; } = "";
+    /// <summary>One-line result of the last run ("✔ Connection test passed · 0.42 s"); empty before the first run.</summary>
+    [ObservableProperty] public partial string Headline { get; set; } = "";
+
+    /// <summary>The state class of <see cref="Headline"/>: success, warning or error.</summary>
+    [ObservableProperty] public partial string HeadlineState { get; set; } = "";
+
+    /// <summary>What the result means (acceptance is not delivery; whether content was sent).</summary>
+    [ObservableProperty] public partial string Note { get; set; } = "";
+
     [ObservableProperty] public partial string LogText { get; set; } = "";
+
+    public bool HasResults => Headline.Length > 0;
+
+    partial void OnHeadlineChanged(string value) => OnPropertyChanged(nameof(HasResults));
 
     public bool IsIdle => !IsBusy;
 
@@ -319,8 +408,8 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
         {
             var env = SmtpMessages.Build(Template(), true, out _, createMessage: false);
             var summary = $"Submit this message to {Server.Trim()}:{Port} ({SecurityNames[SecurityIndex]})?\n\n"
-                          + $"Envelope sender: {env.Sender.Address}\nRecipients ({env.Recipients.Count}): {string.Join(", ", env.Recipients.Select(r => r.Address))}\n"
-                          + $"Subject: {Subject}\nAttachments: {Attachments.Count}\n\nThe server's acceptance does not prove delivery to the inbox.";
+                          + $"SMTP sender (MAIL FROM): {env.Sender.Address}\nSMTP recipients (RCPT TO, {env.Recipients.Count}): {string.Join(", ", env.Recipients.Select(r => r.Address))}\n"
+                          + $"Subject: {Subject}\nAttachments: {Attachments.Count}\n\nAcceptance by the server does not confirm delivery to the mailbox.";
             if (ConfirmSend is null || await ConfirmSend(summary) is not { } d)
             {
                 Status = "Send cancelled; nothing was sent.";
@@ -332,9 +421,9 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
 
         IsBusy = true;
         Recipients.Clear();
-        Summary = "";
-        for (var i = 0; i < Stages.Count; i++) Stages[i] = Row(new StageResult((SmtpStage)i, StageOutcome.NotRun, null, ""));
-        Status = op switch { SmtpOperation.Connection => "Testing the connection…", SmtpOperation.Recipients => "Testing recipient acceptance…", _ => "Sending the test message…" };
+        Stages.Clear();
+        Headline = Note = HeadlineState = "";
+        Status = op switch { SmtpOperation.Connection => "Testing the connection…", SmtpOperation.Recipients => "Testing recipients…", _ => "Sending the test message…" };
         _cts = new CancellationTokenSource();
         try
         {
@@ -344,13 +433,9 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
             };
             var report = await Task.Run(() => _tester.RunAsync(request, _pending.Enqueue, _cts.Token));
             FlushLog();
-            for (var i = 0; i < Stages.Count; i++) Stages[i] = Row(report.Stages[i]);
-            foreach (var r in report.Recipients)
-            {
-                Recipients.Add(new SmtpRecipientRow(r.Address, r.Accepted ? "✔ Accepted" : "✖ Rejected", r.EnhancedCode is null ? r.Code.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"{r.Code} {r.EnhancedCode}", r.Response, r.Explanation ?? ""));
-            }
-
-            Summary = SummaryText(report);
+            foreach (var row in StageRows(report)) Stages.Add(row);
+            foreach (var r in report.Recipients) Recipients.Add(RecipientRow(r));
+            (Headline, Note, HeadlineState) = Outcome(report);
             var rejected = report.Recipients.Count(r => !r.Accepted);
             Status = report.Succeeded && rejected > 0 && op == SmtpOperation.Send ? $"Finished: submitted to the accepted recipients only; {rejected} recipient(s) were rejected." : report.Succeeded ? "Finished: all stages passed." : report.Stages.Any(s => s.Outcome == StageOutcome.Cancelled) ? "Cancelled." : "Finished with failures — see the explanations.";
         }
@@ -358,7 +443,7 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
         {
             // the tester reports every failure as a stage; this only guards the async-void button handler (review S-02)
             FlushLog();
-            Summary = "✖ The test stopped on an unexpected error: " + ex.Message;
+            (Headline, Note, HeadlineState) = ("✖ The test stopped on an unexpected error", ex.Message, "error");
             Status = "Stopped on an unexpected error.";
         }
         finally
@@ -369,40 +454,95 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
         }
     }
 
-    private static string SummaryText(SmtpTestReport r)
+    /// <summary>The headline, what it means and its state class. Server acceptance is never presented as delivery.</summary>
+    internal static (string Headline, string Note, string State) Outcome(SmtpTestReport r)
     {
-        var failed = r.Stages.FirstOrDefault(s => s.Outcome == StageOutcome.Failed);
-        var cancelled = r.Stages.FirstOrDefault(s => s.Outcome == StageOutcome.Cancelled);
-        var sb = new StringBuilder();
-        sb.Append(failed is not null ? "✖ " : cancelled is not null ? "■ " : "✔ ").Append(r.Operation switch
+        var time = string.Create(System.Globalization.CultureInfo.CurrentCulture, $" · {r.Elapsed.TotalSeconds:0.00} s");
+        var what = r.Operation switch { SmtpOperation.Connection => "Connection test", SmtpOperation.Recipients => "Recipient test", _ => "Test email" };
+        var dataNote = r.Operation != SmtpOperation.Send && r.DataSent ? "Message content was sent (DATA)." : "";
+        if (r.Stages.FirstOrDefault(s => s.Outcome == StageOutcome.Cancelled) is { } c)
         {
-            SmtpOperation.Connection => "Connection test",
-            SmtpOperation.Recipients => "Envelope acceptance check (no DATA sent; acceptance does not guarantee relay authorisation or delivery)",
-            _ => "Test email",
-        }).Append(System.Globalization.CultureInfo.CurrentCulture, $" — {r.Elapsed.TotalSeconds:0.00} s.");
-        if (failed is not null) sb.Append(System.Globalization.CultureInfo.CurrentCulture, $" Failed at {SmtpText.StageName(failed.Stage)}: {failed.Explanation ?? failed.Summary}");
-        else if (cancelled is not null) sb.Append(System.Globalization.CultureInfo.CurrentCulture, $" Cancelled at {SmtpText.StageName(cancelled.Stage)}. {cancelled.Explanation}");
-        if (r.Operation == SmtpOperation.Send && r.FinalResponse is { } f) sb.Append(System.Globalization.CultureInfo.CurrentCulture, $" Server reply: {f}{(r.QueueId is { } q ? $" (queue id {q})" : "")}. Acceptance does not prove inbox delivery.");
-        if (r.Operation != SmtpOperation.Send) sb.Append(r.DataSent ? " (!) DATA was sent." : " No message content was sent.");
-        return sb.ToString();
+            return ($"■ {what} cancelled during {Lower(SmtpText.StageName(c.Stage))}{time}", Join(dataNote, r.Operation == SmtpOperation.Send && !r.DataSent ? "Nothing was submitted." : ""), "warning");
+        }
+
+        if (r.Stages.FirstOrDefault(s => s.Outcome == StageOutcome.Failed) is { } f)
+        {
+            var refused = r.Recipients.Count(x => !x.Accepted);
+            var head = f.Stage == SmtpStage.Recipients && refused > 0 ? $"✖ {refused} of {r.Recipients.Count} recipients rejected" : $"✖ {what} failed: {Lower(SmtpText.StageName(f.Stage))}";
+            return (head + time, Join(dataNote, r.Operation == SmtpOperation.Send && !r.DataSent ? "Nothing was submitted." : ""), "error");
+        }
+
+        var warned = r.Stages.Any(s => s.Outcome == StageOutcome.Warning);
+        var accepted = r.Recipients.Count(x => x.Accepted);
+        var all = accepted == r.Recipients.Count;
+        switch (r.Operation)
+        {
+            case SmtpOperation.Recipients:
+                return ((all ? r.Recipients.Count == 1 ? "✔ Recipient accepted" : $"✔ All {r.Recipients.Count} recipients accepted" : $"⚠ {accepted} of {r.Recipients.Count} recipients accepted") + time,
+                    Join(dataNote, "No message was sent. Acceptance at RCPT TO does not confirm that the mailbox exists or that mail will be delivered."), all && !warned ? "success" : "warning");
+            case SmtpOperation.Send:
+                return ((all ? "✔ Accepted by the server" : $"⚠ Accepted for {accepted} of {r.Recipients.Count} recipients") + time,
+                    $"The server accepted the message for delivery{(r.QueueId is { } q ? $" (queue id {q})" : "")}. This does not confirm delivery to the mailbox.", all && !warned ? "success" : "warning");
+            default:
+                return ((warned ? "⚠ Connection test passed with warnings" : "✔ Connection test passed") + time, dataNote, warned ? "warning" : "success");
+        }
     }
 
-    private static SmtpStageRow Row(StageResult s) => new(
-        SmtpText.StageName(s.Stage),
-        s.Outcome switch
+    /// <summary>Only the stages this run took part in: not-run stages and skipped ones are hidden, except a skipped TLS stage (an unencrypted session).</summary>
+    internal static IEnumerable<SmtpStageRow> StageRows(SmtpTestReport r) =>
+        r.Stages.Where(s => s.Outcome != StageOutcome.NotRun && (s.Outcome != StageOutcome.Skipped || s.Stage == SmtpStage.Tls)).Select(s => Row(s, r.Recipients.Count > 0));
+
+    /// <param name="perRecipient">The recipients table explains each rejection, so the envelope stage does not repeat it.</param>
+    private static SmtpStageRow Row(StageResult s, bool perRecipient)
+    {
+        var attention = s.Outcome is StageOutcome.Failed or StageOutcome.Warning or StageOutcome.Cancelled;
+        var response = s.ServerResponse ?? "";
+        var lines = new List<string>();
+        if (attention)
         {
-            StageOutcome.Success => "✔ Success",
-            StageOutcome.Warning => "⚠ Warning",
-            StageOutcome.Failed => "✖ Failed",
-            StageOutcome.Skipped => "– Skipped",
-            StageOutcome.Cancelled => "■ Cancelled",
-            _ => "· Not run",
-        },
-        s.Duration is { } d ? $"{d.TotalMilliseconds:0} ms" : "",
-        s.Summary,
-        s.Explanation ?? "",
-        s.ServerResponse ?? "",
-        s.Outcome);
+            lines.Add(s.Summary);
+            if (s.Stage == SmtpStage.Recipients && perRecipient) response = "";
+            else if (s.Explanation is { Length: > 0 } e && !lines.Contains(e)) lines.Add(e);
+            if (response.Length > 0 && !s.Summary.Contains(response.Trim(), StringComparison.Ordinal)) lines.Add("Server reply: " + response.Trim());
+        }
+
+        return new SmtpStageRow(
+            SmtpText.StageName(s.Stage),
+            s.Outcome switch
+            {
+                StageOutcome.Success => "✔ Passed",
+                StageOutcome.Warning => "⚠ Warning",
+                StageOutcome.Failed => "✖ Failed",
+                StageOutcome.Skipped => "– Skipped",
+                StageOutcome.Cancelled => "■ Cancelled",
+                _ => "· Not run",
+            },
+            ReplyCode(response),
+            s.Duration is { } d ? string.Create(System.Globalization.CultureInfo.CurrentCulture, $"{d.TotalMilliseconds:0} ms") : "",
+            string.Join(Environment.NewLine, lines.Where(l => l.Length > 0)),
+            Join(s.Summary, s.Explanation ?? ""),
+            s.Outcome);
+    }
+
+    internal static SmtpRecipientRow RecipientRow(RecipientResult r) => new(
+        r.Address,
+        r.Accepted ? "✔ Accepted" : "✖ Rejected",
+        r.EnhancedCode is null ? r.Code.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"{r.Code} {r.EnhancedCode}",
+        r.Accepted ? "" : string.Join(Environment.NewLine, new[] { "Server reply: " + r.Response, r.Explanation ?? "" }.Where(l => l.Length > 0)),
+        r.Accepted);
+
+    /// <summary>"550 5.7.1" from the first line of a server reply; empty when the stage has no reply.</summary>
+    internal static string ReplyCode(string? response) =>
+        response is null ? "" : ReplyCodeRegex().Match(response.TrimStart()) is { Success: true } m ? (m.Groups["c"].Value + " " + m.Groups["e"].Value).Trim() : "";
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(?<c>[2-5]\d\d)(?:[ -](?<e>[245]\.\d{1,3}\.\d{1,3})\b)?")]
+    private static partial System.Text.RegularExpressions.Regex ReplyCodeRegex();
+
+    private static string Lower(string stage) => stage.StartsWith("DNS", StringComparison.Ordinal) || stage.StartsWith("TCP", StringComparison.Ordinal) || stage.StartsWith("TLS", StringComparison.Ordinal)
+        ? stage
+        : char.ToLowerInvariant(stage[0]) + stage[1..];
+
+    private static string Join(params string[] parts) => string.Join(" ", parts.Where(p => p.Length > 0));
 
     // ---------------- profiles ----------------
     public ObservableCollection<string> ProfileNames { get; } = [];

@@ -101,6 +101,9 @@ public sealed record ToolSettings
 
     /// <summary>iperf2 executable chosen in Options → External Tools Manager (D-117); empty = search PATH.</summary>
     public string Iperf2Executable { get; set; } = "";
+
+    /// <summary>SMTP Tools → Server and mail capture (D-138); a settings file without it gets the defaults.</summary>
+    public MailCaptureSettings MailCapture { get; set; } = new();
 }
 
 public enum SmtpOperation
