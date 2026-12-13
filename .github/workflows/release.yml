@@ -41,29 +41,43 @@ jobs:
       - run: dotnet build IPMaster.slnx -c Release
       - run: dotnet tests/IPMaster.Tests/bin/Release/net10.0/IPMaster.Tests.dll -longRunning 60
         timeout-minutes: 15
-      # every RID, portable and normal archives, the Windows MSIs and SHA256SUMS.txt
+      # Authenticode (D-142), only when the repository has a code-signing certificate: secrets IPMASTER_SIGN_PFX_BASE64,
+      # IPMASTER_SIGN_PFX_PASSWORD and IPMASTER_SIGN_TIMESTAMP, visible to this step only. Without them the packages are
+      # unsigned and the release notes say so (IPM-REL-008).
+      # Every RID: Windows portable EXEs and MSIs, Linux and macOS archives, and SHA256SUMS.txt.
       - name: Build the packages
         shell: pwsh
-        run: ./scripts/publish.ps1 -All -Root artifacts/release-ci -Channel stable
-      # D-115: every archive carries the GPL text, the notices and SOURCE.txt (the MSI is checked in CI)
-      - name: Check the licence files in the packages
+        env:
+          PFX: ${{ secrets.IPMASTER_SIGN_PFX_BASE64 }}
+          IPMASTER_SIGN_PFX_PASSWORD: ${{ secrets.IPMASTER_SIGN_PFX_PASSWORD }}
+          IPMASTER_SIGN_TIMESTAMP: ${{ secrets.IPMASTER_SIGN_TIMESTAMP }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+          try {
+            if ($env:PFX) { [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX)); $env:IPMASTER_SIGN_PFX = $pfx }
+            else { Remove-Item Env:IPMASTER_SIGN_TIMESTAMP -ErrorAction SilentlyContinue }
+            ./scripts/publish.ps1 -All -Root artifacts/release-ci -Channel stable
+          }
+          finally { Remove-Item $pfx -Force -ErrorAction SilentlyContinue }      # D-142: exactly the expected assets, each holding only the program (the notices are embedded in it)
+      - name: Check the packages
         shell: pwsh
         run: |
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $wanted = 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'SOURCE.txt'
-          foreach ($p in Get-ChildItem artifacts/release-ci/packages -File | Where-Object { $_.Name -match '\.(zip|tar\.gz)$' }) {
-            if ($p.Extension -eq '.zip') {
-              $a = [System.IO.Compression.ZipFile]::OpenRead($p.FullName)
-              try { $names = @($a.Entries | ForEach-Object { $_.FullName.Replace('\', '/') }) } finally { $a.Dispose() }
-            }
-            else {
-              $fs = [System.IO.File]::OpenRead($p.FullName)
-              $tar = [System.Formats.Tar.TarReader]::new([System.IO.Compression.GZipStream]::new($fs, [System.IO.Compression.CompressionMode]::Decompress))
-              $names = @(while ($e = $tar.GetNextEntry()) { $e.Name -replace '^[^/]+/', '' })
-              $tar.Dispose(); $fs.Dispose()
-            }
-            foreach ($w in $wanted) { if ($names -notcontains $w) { throw "$($p.Name) lacks $w" } }
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $expected = @('win-x64-portable.exe', 'win-arm64-portable.exe', 'win-x64-setup.msi', 'win-arm64-setup.msi',
+                        'linux-x64.tar.gz', 'linux-arm64.tar.gz', 'osx-x64.tar.gz', 'osx-arm64.tar.gz') | ForEach-Object { "IPMaster-$v-$_" }
+          $actual = @(Get-ChildItem artifacts/release-ci/packages -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object Name)
+          $diff = Compare-Object ($expected | Sort-Object) ($actual | Sort-Object)
+          if ($diff) { throw "assets differ from the expected set: $($diff | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })" }
+          foreach ($p in Get-ChildItem artifacts/release-ci/packages -Filter *.tar.gz) {
+            $fs = [System.IO.File]::OpenRead($p.FullName)
+            $tar = [System.Formats.Tar.TarReader]::new([System.IO.Compression.GZipStream]::new($fs, [System.IO.Compression.CompressionMode]::Decompress))
+            $files = @(while ($e = $tar.GetNextEntry()) { if ($e.EntryType -eq 'RegularFile') { $e.Name -replace '^[^/]+/', '' } })
+            $tar.Dispose(); $fs.Dispose()
+            $allowed = if ($p.Name -like '*-osx-*') { 'IPMaster.app/Contents/Info.plist', 'IPMaster.app/Contents/MacOS/IPMaster', 'IPMaster.app/Contents/Resources/ipmaster.png' } else { 'IPMaster' }
+            $extra = @($files | Where-Object { $_ -notin $allowed })
+            if ($extra.Count -gt 0 -or $files.Count -eq 0) { throw "$($p.Name) holds: $($files -join ', ')" }
           }
+          'Packages OK'
       # IPM-REL-003: CycloneDX SBOM of the shipped executable (no test projects), listed in SHA256SUMS.txt like every package
       - name: Generate the SBOM
         shell: pwsh
@@ -86,5 +100,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $files = @(Get-ChildItem artifacts/release-ci/packages -File | ForEach-Object FullName)
-          if (-not ($files | Where-Object { $_ -like '*-win-x64-setup-framework-dependent.msi' })) { throw 'the x64 MSI is missing' }
-          gh release create $env:GITHUB_REF_NAME @files --draft --verify-tag --title "IPMaster $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes
+          # the release notes are the CHANGELOG section of this version (release-main.ps1 -Tag refuses a tag without one)
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $lines = Get-Content CHANGELOG.md
+          $start = [array]::FindIndex($lines, [Predicate[string]] { param($l) $l -match "^## \[$([regex]::Escape($v))\]" })
+          if ($start -lt 0) { throw "CHANGELOG.md has no section for $v" }
+          $end = [array]::FindIndex($lines, $start + 1, [Predicate[string]] { param($l) $l -match '^## \[' })
+          $last = if ($end -lt 0) { $lines.Count - 1 } else { $end - 1 }
+          if ($last -le $start) { throw "the CHANGELOG section for $v is empty" }
+          $body = ($lines[($start + 1)..$last] -join "`n").Trim()
+          if (-not $body) { throw "the CHANGELOG section for $v is empty" }
+          $exe = Get-ChildItem artifacts/release-ci/packages -Filter '*-win-x64-portable.exe' | Select-Object -First 1
+          $signed = $exe -and (Get-AuthenticodeSignature $exe.FullName).Status -eq 'Valid'
+          if (-not $signed) { $body += "`n`nThe Windows packages are not code-signed; Windows SmartScreen and some antivirus products may warn about them." }
+          $notes = Join-Path $env:RUNNER_TEMP 'notes.md'
+          Set-Content -Encoding utf8NoBOM $notes ($body + "`n`nVerify a download: compare it with SHA256SUMS.txt, and check its build provenance with ``gh attestation verify <file> -R muratbulat/ipmaster``.")
+          gh release create $env:GITHUB_REF_NAME @files --draft --verify-tag --title "IPMaster $v" --notes-file $notes

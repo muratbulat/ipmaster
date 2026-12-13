@@ -21,11 +21,13 @@ IPMaster is Copyright (C) 2026 Murat Bulat and licensed under the **GNU General 
 
 If you pass on IPMaster, modified or not, the GPLv3 applies to you. In short (the licence has the exact terms):
 
-- Give recipients the GPLv3 text and keep the copyright, licence and no-warranty notices. Every release package already
-  contains `LICENSE`, `THIRD-PARTY-NOTICES.md` and `licenses/`.
+- Give recipients the GPLv3 text and keep the copyright, licence and no-warranty notices. Since 0.11 the release packages
+  hold only the program (D-142): the program contains the full GPLv3 text and the third-party notices, shown under
+  Help → Third-party notices and `IPMaster --cli /notices`; the release page links `LICENSE` too.
 - Provide the **corresponding source** of the binaries you distribute (GPLv3 section 6): the source of that exact
-  revision plus the scripts used to build and package it (`scripts/publish.ps1`, `scripts/installer/msi`). Each package
-  has `SOURCE.txt` naming the commit it was built from, and the version reported by the assemblies ends in `+<commit>`.
+  revision plus the scripts used to build and package it (`scripts/publish.ps1`, `scripts/installer/msi`). The program
+  names the commit it was built from in its notices (and `IPMaster --cli /version` reports `+<commit>`); releases up to
+  0.10 had a `SOURCE.txt`.
   Linking to the matching tag or commit in this repository is the simplest way to meet that duty for unmodified
   packages; if you change the code, publish your changes with your binaries.
 - Modified versions must say that they were changed, and when, and stay under the GPLv3.
@@ -33,14 +35,14 @@ If you pass on IPMaster, modified or not, the GPLv3 applies to you. In short (th
 
 ## Third-party components
 
-The packages bundle third-party libraries under their own licences (MIT, BSD-3-Clause, Apache-2.0, public domain; the
-MSI also contains an MS-RL WiX custom action). They are listed with their copyright notices in
-[`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md); the full upstream notice files are in [`licenses/`](../licenses).
-All bundled libraries are under licences that the FSF lists as compatible with GPLv3, with these points still open:
+The program bundles third-party libraries under their own licences (MIT, BSD-3-Clause, Apache-2.0, public domain). They
+are listed with their copyright notices in [`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md); the full upstream
+notice files are in [`licenses/`](../licenses). Those licences require their notices to accompany every copy, so both
+are embedded in the executable and shown by Help → Third-party notices and `--cli /notices` (the one exception to
+"packages hold only the program", D-142). The MSI no longer contains a WiX custom action (the MS-RL .NET runtime check
+was removed with the framework-dependent build). All bundled libraries are under licences that the FSF lists as
+compatible with GPLv3, with this point still open:
 
-- **WiX custom action (MS-RL)**, MSI only: the FSF lists MS-RL as incompatible with the GPL. The custom action is a
-  separate installer program that IPMaster does not link to (aggregation), and its source is public. Needs review by
-  the maintainer before the next MSI release.
 - **Adobe DNG SDK** licence inside the SkiaSharp native notices: not on the FSF list. Whether IPMaster's SkiaSharp build
   includes that code was not verified. Needs review.
 

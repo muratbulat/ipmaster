@@ -53,10 +53,10 @@ Work happens on `dev`; `main` changes only through a pull request from `dev` (D-
 ./scripts/publish.ps1 -All                    # win, linux and osx, x64 and arm64
 ```
 
-Each runtime is published in two flavours, both one `IPMaster` executable: **portable** (self-contained, ReadyToRun,
-compressed) and **normal** (framework-dependent: needs the .NET 10 runtime; built without ReadyToRun, which made a
-framework-dependent single file fail at start-up). Native libraries are extracted at first start where the runtime
-needs them. `-Flavor Portable` or `-Flavor Normal` builds only one. The script runs the executable for the build machine's runtime with
+Each runtime is published once, as one self-contained `IPMaster` executable (ReadyToRun, compressed; D-142). Native
+libraries are extracted at first start where the runtime needs them. The package is that file alone (Windows: the EXE
+and the MSI built from it; Linux and macOS: a tar.gz with the executable or `IPMaster.app`); anything else published
+next to it fails the build. The script runs the executable for the build machine's runtime with
 `--cli /version` and refuses to overwrite a release folder that contains settings or history written by running it.
 
 ## Output directories
@@ -64,8 +64,8 @@ needs them. `-Flavor Portable` or `-Flavor Normal` builds only one. The script r
 | Folder | Contents |
 |---|---|
 | `artifacts/dev/<runtime>/` | development build (`dev.ps1`) |
-| `artifacts/release/<runtime>/`, `artifacts/release/<runtime>-portable/` | unpacked releases (`publish.ps1`); macOS: `IPMaster.app` |
-| `artifacts/packages/` | `IPMaster-<version>-<runtime>[-portable].zip` / `.tar.gz` |
+| `artifacts/release/<runtime>/` | the published program (`publish.ps1`); macOS: `IPMaster.app` |
+| `artifacts/packages/` | `IPMaster-<version>-win-<arch>-portable.exe`, `…-setup.msi`, `…-<linux|osx>-<arch>.tar.gz`, `SHA256SUMS.txt` |
 | `artifacts/dev/packages`, `artifacts/main/packages` (and `release/`) | the development and production channels (`release-dev.ps1`, `release-main.ps1`), with `SHA256SUMS.txt` and the SBOM |
 | `src/*/bin`, `src/*/obj` | ordinary SDK build output |
 

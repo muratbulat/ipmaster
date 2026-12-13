@@ -16,6 +16,10 @@ public class InstalledLocationTests
             File.WriteAllText(Path.Combine(dir, SettingsStore.InstalledMarker), "");
             Assert.Equal(profile, SettingsStore.ResolveDefaultDirectory(dir, null)); // installed, even when writable (elevated run)
             Assert.Equal("X:\\override", SettingsStore.ResolveDefaultDirectory(dir, "X:\\override"));
+            File.Delete(Path.Combine(dir, SettingsStore.InstalledMarker));
+            // MSI 0.11+: only IPMaster.exe in the folder, the install location in the registry (D-142)
+            Assert.Equal(profile, SettingsStore.ResolveDefaultDirectory(dir + Path.DirectorySeparatorChar, null, dir));
+            Assert.Equal(dir, SettingsStore.ResolveDefaultDirectory(dir, null, Path.Combine(dir, "elsewhere"))); // a copy moved out of the install folder is portable
         }
         finally
         {

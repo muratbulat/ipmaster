@@ -8,7 +8,7 @@
   Never creates a git tag, a GitHub release or a pre-release, and never uploads anything: development packages stay on
   this computer. Production releases come only from `main` (release-main.ps1).
 .EXAMPLE
-  ./scripts/release-dev.ps1                         # every runtime, portable and normal, and the Windows MSIs
+  ./scripts/release-dev.ps1                         # every runtime, self-contained, and the Windows MSIs
   ./scripts/release-dev.ps1 -Runtimes win-x64       # one runtime
 #>
 #Requires -Version 7.0

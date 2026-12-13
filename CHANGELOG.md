@@ -5,13 +5,24 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 
 ## [Unreleased]
 
+### Changed
+- **Release packages** (D-142): Windows downloads are the program itself, `IPMaster-<version>-win-<arch>-portable.exe`, and
+  `IPMaster-<version>-win-<arch>-setup.msi`; Linux and macOS are `IPMaster-<version>-<linux|osx>-<arch>.tar.gz`. Every
+  package is self-contained (no .NET runtime to install) and holds only the program: the ZIPs, the framework-dependent
+  builds and the README, LICENSE, notices and `SOURCE.txt` files are gone. The licence, the third-party notices and the
+  source commit are shown in the program (Help → **Third-party notices…**, `--cli /notices`) and are on GitHub.
+- The MSI installs `IPMaster.exe` only, runs no custom actions or helper programs during setup (the .NET runtime check
+  is gone with the framework-dependent build) and records its folder in `HKLM\SOFTWARE\IPMaster`. It upgrades the 0.10
+  MSI in place; settings and history in `%APPDATA%\IPMaster` are kept.
+
 ### Added
 - **Update check** (Help → **Check for updates…**, and **Automatically check for updates**, on by default): release builds
   ask GitHub for the latest stable release once a day, 3 seconds after the main window opens (never during start-up or in
   the CLI). A newer version shows a dismissible notice with **Download update** (opens the release page in the browser)
   and **Skip this version**. Nothing is downloaded, run or installed; drafts and pre-releases are never offered; offline,
   proxy, certificate and rate-limit problems are silent for the automatic check. One anonymous request (the version is in
-  the User-Agent), a 5-second limit, the cached ETag, and the operating system's certificate validation.- Tools → **Network Path & MTU Monitor** (the Network Path & MTU Analyzer, upgraded; same command id and shortcut): continuous
+  the User-Agent), a 5-second limit, the cached ETag, and the operating system's certificate validation.
+- Tools → **Network Path & MTU Monitor** (the Network Path & MTU Analyzer, upgraded; same command id and shortcut): continuous
   traceroute to up to 10 targets at once, IPv4 and IPv6. Hops are found with ICMP, several TTLs in parallel; end to end is
   measured with ICMP echo or a TCP connection to a port. Per hop: sent, received, loss, last, best, average, worst, median,
   95th percentile and jitter, with the reverse DNS name. Tabs: Live trace, Timeline (zoomable latency with a loss band and

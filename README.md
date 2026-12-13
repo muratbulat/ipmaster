@@ -67,12 +67,20 @@ command line never checks.
 
 Published releases are built from `main` only ([docs/standards/RELEASE.md](docs/standards/RELEASE.md)).
 
-The packages are written to `artifacts/packages/`: `IPMaster-<version>-<runtime>-portable.zip` (self-contained) and
-`IPMaster-<version>-<runtime>.zip` (needs the .NET 10 runtime); Linux and macOS use `.tar.gz`. The unpacked releases are
-in `artifacts/release/<runtime>-portable/` and `artifacts/release/<runtime>/`. Unpack and run `IPMaster`; settings are
-stored next to the executable when that folder is writable, otherwise in the user's application-data folder.
-Every package (and the MSI) also contains `LICENSE`, `THIRD-PARTY-NOTICES.md`, `licenses/` and `SOURCE.txt`, which
-names the source commit the package was built from.
+Every package is self-contained (no .NET to install) and holds only the program:
+
+| Platform | Package | |
+|---|---|---|
+| Windows x64 / Arm64 | `IPMaster-<version>-win-<arch>-portable.exe` | the program itself: run it from any folder |
+| Windows x64 / Arm64 | `IPMaster-<version>-win-<arch>-setup.msi` | installs `IPMaster.exe` for all users |
+| Linux x64 / Arm64 | `IPMaster-<version>-linux-<arch>.tar.gz` | `IPMaster` (executable) |
+| macOS x64 / Apple silicon | `IPMaster-<version>-osx-<arch>.tar.gz` | `IPMaster.app` (unsigned, not notarised) |
+
+They are written to `artifacts/packages/` with `SHA256SUMS.txt`; releases add the CycloneDX SBOM and signed build
+provenance. A portable copy keeps its settings next to the executable when that folder is writable, otherwise in the
+user's application-data folder. The licence (GPL-3.0-only), the third-party notices and the source are on GitHub; the
+GPL text and the notices the bundled components require are also inside the program (Help → Third-party notices, `IPMaster --cli /notices`),
+together with the source commit it was built from. The Windows packages are not code-signed unless a release says so.
 
 ### Windows Installer (MSI)
 
@@ -80,17 +88,16 @@ names the source commit the package was built from.
 ./scripts/publish.ps1 -Format InstallerMSI -Runtimes win-x64   # -All builds the MSIs with the other packages
 ```
 
-`artifacts/packages/IPMaster-<version>-win-x64-setup-framework-dependent.msi` installs the framework-dependent
-`IPMaster.exe` for all users in `Program Files\IPMaster`, adds a Start Menu shortcut and an Installed Apps entry, and
-supports repair and major upgrades. It needs the .NET 10 runtime: the installer checks for it and stops with a link
-when it is missing; it never downloads anything. Settings and history stay in `%APPDATA%\IPMaster` and are not removed
-on uninstall. `SHA256SUMS.txt` lists the checksums of all packages. Built with WiX Toolset v5 (MS-RL).
+The MSI installs `IPMaster.exe` in `Program Files\IPMaster` for all users, adds a Start Menu shortcut and an Installed Apps
+entry, and supports repair and major upgrades (including from the 0.10 MSI). It runs no custom actions or helper programs
+and downloads nothing. Settings and history stay in `%APPDATA%\IPMaster` and are kept on uninstall. Built with WiX Toolset
+v5 (MS-RL).
 
 ```powershell
-msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi                         # interactive
-msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn /norestart          # silent
-msiexec /i IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn DESKTOPSHORTCUT=1   # with a desktop shortcut
-msiexec /x IPMaster-0.10.0-win-x64-setup-framework-dependent.msi /qn /norestart          # silent uninstall
+msiexec /i IPMaster-<version>-win-x64-setup.msi                         # interactive
+msiexec /i IPMaster-<version>-win-x64-setup.msi /qn /norestart          # silent
+msiexec /i IPMaster-<version>-win-x64-setup.msi /qn DESKTOPSHORTCUT=1   # with a desktop shortcut
+msiexec /x IPMaster-<version>-win-x64-setup.msi /qn /norestart          # silent uninstall
 ```
 
 A newer installed version is never replaced by an older MSI; uninstall it first.

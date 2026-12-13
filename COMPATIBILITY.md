@@ -44,4 +44,4 @@ Changes to these need an issue, a migration where data is involved, and a CHANGE
 | History database | `ipmaster.history.db` (SQLite) | schema changes are additive or migrated |
 | Exports | `.csv .txt .htm .html .xml .json .db` (SQLite: `DEVICE` and `SHARE` tables), XML results for `/load` | export column names are fixed (`ResultColumn.Header`, tested by `ExportSchemaTests`) and independent of grid captions; timestamps default to the released local form, ISO 8601 with offset is opt-in (Options > View) |
 | Keyboard shortcuts, toolbar | stored by stable action id (`file.save-results`; `ActionIds`) since settings schema 2 | ids never change; ids from earlier versions (menu text, tooltips) migrate automatically (D-128) |
-| Packages | `IPMaster-<version>-<rid>[-portable].zip|tar.gz`, `…-setup-framework-dependent.msi`, `SHA256SUMS.txt` | names stable; the MSI upgrades in place |
+| Packages | `IPMaster-<version>-win-<arch>-portable.exe`, `…-win-<arch>-setup.msi`, `…-<linux|osx>-<arch>.tar.gz`, `SHA256SUMS.txt` (D-142; up to 0.10: zips and `…-setup-framework-dependent.msi`) | names stable from 0.11; the MSI upgrades in place, including from 0.10 |

@@ -1,9 +1,10 @@
 # Third-party notices
 
 IPMaster is Copyright (C) 2026 Murat Bulat and licensed under the GNU General Public License version 3 only
-(GPL-3.0-only, see `LICENSE`). The release packages also contain the third-party components below. Each keeps its own
+(GPL-3.0-only, see `LICENSE`). The executable contains the third-party components below. Each keeps its own
 licence; none is relicensed by IPMaster's licence. This list covers the packages restored for `src/IPMaster.Desktop`
-(the one shipped executable) and the files the release packages and MSI add. Licences and copyright lines are taken
+(the one shipped executable; the release packages and the MSI add nothing else). This file and the licence texts in
+`licenses/` are embedded in the executable: Help → Third-party notices, or `IPMaster --cli /notices`. Licences and copyright lines are taken
 from each package's NuGet metadata (`.nuspec`) or the licence file inside the package; see the project for its full
 licence file.
 
@@ -30,8 +31,7 @@ licence file.
 | BouncyCastle.Cryptography | 2.7.0 | MIT | Copyright © Legion of the Bouncy Castle Inc. 2000-2026 |
 | MailKit, MimeKit | 4.18.2 | MIT | .NET Foundation and Contributors |
 | SmtpServer | 11.1.0 | MIT | Copyright (c) 2016 cosullivan |
-| .NET runtime (portable packages only: self-contained) and the .NET application host | 10.0 | MIT; third-party parts: `licenses/dotnet-runtime-THIRD-PARTY-NOTICES.txt` | Copyright (c) .NET Foundation and Contributors |
-| WiX Toolset v5 runtime parts in the MSI (the Netfx extension's .NET runtime check) | 5.0.2 | MS-RL | Copyright (c) .NET Foundation and contributors |
+| .NET runtime (self-contained in every package) and the .NET application host | 10.0 | MIT; third-party parts: `licenses/dotnet-runtime-THIRD-PARTY-NOTICES.txt` | Copyright (c) .NET Foundation and Contributors |
 
 Portions of this software are copyright © The FreeType Project (www.freetype.org). All rights reserved.
 (FreeType is used under the FreeType License, one of its two offered licences; it is part of the SkiaSharp native code.)
