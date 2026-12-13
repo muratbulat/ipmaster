@@ -51,6 +51,26 @@ public class KeyboardNavigationTests
 
     private static Window Open(string name) => AccessibleNameTests.AllWindows().Single(x => x.Window == name).Open();
 
+    /// <summary>
+    /// Waits (at most 5 s) until the window's focusable controls stay the same for three checks in a row: windows that load
+    /// real data after opening (Wi-Fi adapters on macOS and Windows) disable and re-enable controls while the load runs.
+    /// </summary>
+    private static HashSet<Control> Settled(Window w)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        HashSet<Control> last = [];
+        for (var same = 0; same < 3 && watch.Elapsed < TimeSpan.FromSeconds(5);)
+        {
+            Thread.Sleep(50);
+            UiDesignSystemTests.Dispatch();
+            var now = w.GetVisualDescendants().OfType<Control>().Where(Focusable).ToHashSet();
+            same = now.SetEquals(last) ? same + 1 : 0;
+            last = now;
+        }
+
+        return last;
+    }
+
     [Fact]
     public Task Tab_and_shift_tab_reach_every_control_in_every_window_without_a_trap() => HeadlessUi.Run(() =>
     {
@@ -63,16 +83,30 @@ public class KeyboardNavigationTests
             {
                 w.Show();
                 UiDesignSystemTests.Dispatch();
-                var expected = w.GetVisualDescendants().OfType<Control>().Where(Focusable).ToHashSet();
+                var expected = Settled(w);
                 if (expected.Count == 0) continue;
                 checkedControls += expected.Count;
                 foreach (var (key, modifiers) in new[] { ("Tab", RawInputModifiers.None), ("Shift+Tab", RawInputModifiers.Shift) })
                 {
+                    List<Control> Missed(List<Control> order)
+                    {
+                        // a radio group is one Tab stop (arrow keys move inside it), as on every desktop platform
+                        var groups = order.OfType<RadioButton>().Select(r => r.GroupName).Where(g => g is not null).ToHashSet();
+                        // a control an async load disabled or hid during the cycle cannot be reached; every control still reachable must be
+                        return [.. expected.Where(c => Focusable(c) && !order.Contains(c) && !(c is RadioButton { GroupName: { } g } && groups.Contains(g)))];
+                    }
+
                     var (order, stuck) = Cycle(w, expected, modifiers);
-                    // a radio group is one Tab stop (arrow keys move inside it), as on every desktop platform
-                    var groups = order.OfType<RadioButton>().Select(r => r.GroupName).Where(g => g is not null).ToHashSet();
-                    // a control an async load disabled or hid during the cycle cannot be reached; every control still reachable must be
-                    var missed = expected.Where(c => Focusable(c) && !order.Contains(c) && !(c is RadioButton { GroupName: { } g } && groups.Contains(g))).ToList();
+                    var missed = Missed(order);
+                    if (missed.Count > 0)
+                    {
+                        // a load that finished during the cycle (it disabled the controls for a moment): once more, settled;
+                        // a control that is really unreachable is missed again
+                        Settled(w);
+                        (order, stuck) = Cycle(w, expected, modifiers);
+                        missed = Missed(order);
+                    }
+
                     if (stuck) problems.Add($"{window}: {key} stopped moving at {Label(order.LastOrDefault() ?? w)}");
                     if (missed.Count > 0) problems.Add($"{window}: {missed.Count} of {expected.Count} control(s) never reached with {key}: " + string.Join(", ", missed.Take(6).Select(Label)));
                 }
