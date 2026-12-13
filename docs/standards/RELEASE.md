@@ -35,6 +35,7 @@ release (`release-main.ps1 -Publish`).
 | IPM-REL-007 | `CHANGELOG.md` moves **Unreleased** to the version before tagging; release notes summarise it | Keep a Changelog | P1 | review | Review |
 | IPM-REL-008 | Binaries are not claimed as signed unless they are signed and the signature is verified | policy | P1 | — | Review |
 | IPM-REL-009 | A published release is never replaced silently; a replacement before publication (draft) deletes all old assets | project | P1 | — | Review |
+| IPM-REL-010 | The website's download links, version, checksums and Schema.org data come from the latest published stable release (`scripts/website-release.ps1`, `website/release.json`); never a draft, pre-release, dev build or missing asset | project | P1 | CI Website job and Pages deploy run `-Check` | Auto |
 
 ## Code signing (blocked)
 

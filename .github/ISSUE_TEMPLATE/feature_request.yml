@@ -1,0 +1,22 @@
+name: Feature request
+description: A new capability or a change to an existing one.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The task you want to do
+      description: What are you trying to achieve, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: The behaviour you would like. Changes to command-line switches, exit codes, export formats or settings files are external contracts (COMPATIBILITY.md); say so if your proposal touches one.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered

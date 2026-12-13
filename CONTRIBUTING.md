@@ -18,7 +18,8 @@ Thank you for helping. IPMaster is licensed GPL-3.0-only; contributions are acce
    headless window tests to pass in Light and Dark at the minimum window size.
 4. Never use real infrastructure in tests or screenshots: loopback fixtures, fakes and the synthetic `murat.local`
    data only ([docs/standards/TESTING.md](docs/standards/TESTING.md)).
-5. UI text follows [docs/standards/UX-WRITING.md](docs/standards/UX-WRITING.md) and
+5. Website changes pass the checks in [docs/WEBSITE.md](docs/WEBSITE.md) (Playwright and Lighthouse).
+6. UI text follows [docs/standards/UX-WRITING.md](docs/standards/UX-WRITING.md) and
    [docs/standards/TERMINOLOGY.md](docs/standards/TERMINOLOGY.md).
 
 ## Branches
@@ -41,4 +42,4 @@ No other long-lived branches are kept, and published history is never rewritten 
 
 ## Reporting a security problem
 
-Do not open a public issue. See [SECURITY.md](SECURITY.md).
+Do not open a public issue. See [SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).

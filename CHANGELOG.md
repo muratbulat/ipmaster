@@ -14,6 +14,8 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - The MSI installs `IPMaster.exe` only, runs no custom actions or helper programs during setup (the .NET runtime check
   is gone with the framework-dependent build) and records its folder in `HKLM\SOFTWARE\IPMaster`. It upgrades the 0.10
   MSI in place; settings and history in `%APPDATA%\IPMaster` are kept.
+- Documentation: a new README, [docs/INSTALL.md](docs/INSTALL.md) (packages, MSI options, verification, settings) and
+  [docs/WEBSITE.md](docs/WEBSITE.md); community files (code of conduct, support, issue forms, pull request template).
 
 ### Added
 - **Update check** (Help → **Check for updates…**, and **Automatically check for updates**, on by default): release builds
