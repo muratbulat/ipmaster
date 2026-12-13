@@ -295,6 +295,41 @@ public class UiDesignSystemTests
         }
     });
 
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public Task The_notices_dialog_fits_its_minimum_size_and_opens_quickly(string variant) => HeadlessUi.Run(() =>
+    {
+        // D-142: about 270 KB of text in one dialog (Help → Third-party notices)
+        HeadlessUi.SetTheme(variant == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light);
+        var owner = new Window { Width = 900, Height = 700 };
+        owner.Show();
+        try
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            _ = Dialogs.TextAsync(owner, "Third-party notices", IPMaster.Core.Legal.ThirdPartyNotices.Text);
+            Dispatch();
+            var opened = sw.ElapsedMilliseconds;
+            var dialog = Assert.Single(owner.OwnedWindows);
+            HeadlessUi.Snapshot(dialog, $"Notices dialog - {variant}");
+            sw.Restart();
+            dialog.Width = dialog.MinWidth;
+            dialog.Height = dialog.MinHeight;
+            Dispatch();
+            var resized = sw.ElapsedMilliseconds;
+            HeadlessUi.Snapshot(dialog, $"Notices dialog - {variant} - minimum size");
+            AssertNoActionCutOff(dialog, "Notices dialog");
+            TestContext.Current.SendDiagnosticMessage($"notices dialog: open {opened} ms, resize {resized} ms");
+            Assert.True(opened < 3000 && resized < 3000, $"open {opened} ms, resize {resized} ms");
+            dialog.Close();
+        }
+        finally
+        {
+            owner.Close();
+            HeadlessUi.SetTheme(ThemeVariant.Default);
+        }
+    });
+
     [Fact]
     public Task Charts_redraw_with_the_new_theme_tokens() => HeadlessUi.Run(() =>
     {

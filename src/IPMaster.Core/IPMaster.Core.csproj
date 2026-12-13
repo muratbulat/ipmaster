@@ -6,4 +6,11 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <InternalsVisibleTo Include="IPMaster.Tests" />
   </ItemGroup>
+  <!-- D-142: the third-party notices travel inside the executable (MIT/BSD/Apache-2.0 require them with every copy), so the
+       release packages hold only the program; shown by Help → Third-party notices and the /notices command-line switch. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="notices/LICENSE" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="notices/THIRD-PARTY-NOTICES.md" />
+    <EmbeddedResource Include="..\..\licenses\*.txt" LogicalName="notices/licenses/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

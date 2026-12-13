@@ -12,7 +12,7 @@ public class ActionIdMigrationTests
     [Fact]
     public void Every_legacy_id_has_one_distinct_stable_id_in_the_documented_form()
     {
-        Assert.Equal(113, ActionIds.FromLegacy.Count); // 109 at schema 2, + tools.raid-calculator (D-136), + tools.smtp-tools.mail-capture (D-138), + two update commands (D-141)
+        Assert.Equal(114, ActionIds.FromLegacy.Count); // 109 at schema 2, + tools.raid-calculator (D-136), + tools.smtp-tools.mail-capture (D-138), + two update commands (D-141), + help.third-party-notices (D-142)
         Assert.Equal(ActionIds.FromLegacy.Count, ActionIds.All.Count); // no two commands share an id
         Assert.All(ActionIds.All, id => Assert.Matches(@"^[a-z0-9]+(\.[a-z0-9]+(-[a-z0-9]+)*)+$", id));
         Assert.All(Shortcuts.LegacyIds.Keys, old => Assert.NotNull(ActionIds.Resolve(old))); // D-111 renames still resolve

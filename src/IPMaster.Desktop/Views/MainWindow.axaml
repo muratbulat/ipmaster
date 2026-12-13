@@ -129,6 +129,7 @@
         <MenuItem v:ActionIdentity.Id="help.check-for-updates" Header="_Check for updates…" Click="OnCheckForUpdates" />
         <MenuItem v:ActionIdentity.Id="help.auto-check-updates" x:Name="AutoUpdateItem" Header="Automatically check for _updates" ToggleType="CheckBox" Click="OnToggleAutoUpdate" />
         <Separator />
+        <MenuItem v:ActionIdentity.Id="help.third-party-notices" Header="_Third-party notices…" Click="OnThirdPartyNotices" />
         <MenuItem v:ActionIdentity.Id="help.about" Header="_About IPMaster…" Click="OnAbout" />
       </MenuItem>
     </Menu>

@@ -1136,6 +1136,8 @@ public partial class MainWindow : Window, IDialogs
     /// <summary>About → author line, from the assembly metadata (Directory.Build.props).</summary>
     public static string AuthorLine => "Author: " + (typeof(MainWindow).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyCompanyAttribute), false).OfType<System.Reflection.AssemblyCompanyAttribute>().FirstOrDefault()?.Company ?? "");
 
+    private async void OnThirdPartyNotices(object? sender, RoutedEventArgs e) => await Dialogs.TextAsync(this, "Third-party notices", Core.Legal.ThirdPartyNotices.Text);
+
     private async void OnAbout(object? sender, RoutedEventArgs e)
     {
         if (Vm is null) return;

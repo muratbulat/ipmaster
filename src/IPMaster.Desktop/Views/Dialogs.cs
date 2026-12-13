@@ -56,6 +56,23 @@ internal static partial class Dialogs
         return await w.ShowDialog<bool>(owner);
     }
 
+    /// <summary>Long read-only text (selectable, scrolled), e.g. the third-party notices.</summary>
+    public static async Task TextAsync(Window owner, string title, string text)
+    {
+        var w = Shell(title, 760, 540);
+        var ok = new Button { Content = "Close", IsDefault = true, IsCancel = true, Classes = { "accent" } };
+        ok.Click += (_, _) => w.Close();
+        var panel = new DockPanel { Margin = new Thickness(16) };
+        var buttons = Buttons(ok);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        panel.Children.Add(buttons);
+        var body = new SelectableTextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Classes = { Styling.Theme.Classes.Mono } };
+        Avalonia.Automation.AutomationProperties.SetName(body, title);
+        panel.Children.Add(new ScrollViewer { Content = body, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
+        w.Content = panel;
+        await w.ShowDialog(owner);
+    }
+
     /// <summary>Multi-line text editor with optional file loading. Returns null when cancelled.</summary>
     public static async Task<string?> EditTextAsync(Window owner, string title, string description, string initial, bool allowLoadFile,
         Func<string, string?>? validate = null)
