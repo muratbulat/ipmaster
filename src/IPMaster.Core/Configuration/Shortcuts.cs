@@ -86,8 +86,8 @@ public static class Shortcuts
     }
 
     /// <summary>
-    /// Command ids renamed by the Options/Tools reorganisation (D-111): old id → new id. Saved shortcuts keep their old ids (an
-    /// older version still reads them); <see cref="Effective"/> applies them to the new command, <see cref="Assign"/> replaces them.
+    /// Command ids renamed by the Options/Tools reorganisation (D-111): old id → schema-1 id. <see cref="ActionIds.Resolve"/>
+    /// follows them to the stable id (D-128).
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> LegacyIds = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -123,20 +123,10 @@ public static class Shortcuts
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(overrides);
         var map = commands.ToDictionary(c => c.Id, c => Normalize(c.DefaultGesture) ?? "", StringComparer.Ordinal);
-        var list = overrides.ToList();
-        var direct = list.Select(o => o.CommandId).Where(map.ContainsKey).ToHashSet(StringComparer.Ordinal);
-        var renamed = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var o in list)
+        // saved entries with any older id (menu text, D-111 renames) resolve to the stable id; the most direct one wins (D-128)
+        foreach (var o in ActionIds.MigrateShortcuts(overrides.ToList()))
         {
-            var id = o.CommandId;
-            if (!map.ContainsKey(id))
-            {
-                // a renamed command keeps the user's key (D-111), unless the user set the new command too; the first old entry wins
-                if (!LegacyIds.TryGetValue(id, out var to) || !map.ContainsKey(to) || direct.Contains(to) || !renamed.Add(to)) continue;
-                id = to;
-            }
-
-            map[id] = Normalize(o.Gesture) ?? map[id];
+            if (map.TryGetValue(o.CommandId, out var current)) map[o.CommandId] = Normalize(o.Gesture) ?? current;
         }
 
         return map;
@@ -160,7 +150,7 @@ public static class Shortcuts
         ArgumentNullException.ThrowIfNull(overrides);
         ArgumentNullException.ThrowIfNull(command);
         var g = Normalize(gesture) ?? throw new ArgumentException($"'{gesture}' is not a keyboard shortcut.", nameof(gesture));
-        var rest = overrides.Where(o => o.CommandId != command.Id && LegacyIds.GetValueOrDefault(o.CommandId) != command.Id).ToList(); // the old id is replaced too
+        var rest = ActionIds.MigrateShortcuts(overrides).Where(o => o.CommandId != command.Id).ToList(); // saved under an older id: replaced too
         if (g != (Normalize(command.DefaultGesture) ?? "")) rest.Add(new ShortcutBinding { CommandId = command.Id, Gesture = g });
         return rest;
     }

@@ -128,7 +128,7 @@ public sealed record Bookmark
 /// property at construction, which would replace defaults of members missing from the file (D-016).</summary>
 public sealed record AppSettings
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2; // 2: stable action ids for shortcuts and toolbar (D-128)
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 

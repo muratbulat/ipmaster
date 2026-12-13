@@ -6,10 +6,10 @@ namespace IPMaster.Tests;
 
 public class ShortcutTests
 {
-    private static readonly ShortcutCommand Load = new("File/Load Results", "Load Results", "File", "Ctrl+L");
-    private static readonly ShortcutCommand Save = new("File/Save Results", "Save Results", "File", "Ctrl+S");
-    private static readonly ShortcutCommand Nav = new("Help/Navigator", "Navigator", "Help", "F1");
-    private static readonly ShortcutCommand Exit = new("File/Exit", "Exit", "File", "");
+    private static readonly ShortcutCommand Load = new("file.load-results", "Load results", "File", "Ctrl+L");
+    private static readonly ShortcutCommand Save = new("file.save-results", "Save results", "File", "Ctrl+S");
+    private static readonly ShortcutCommand Nav = new("help.navigator", "Navigator", "Help", "F1");
+    private static readonly ShortcutCommand Exit = new("file.exit", "Exit", "File", "");
 
     [Theory]
     [InlineData("ctrl + shift + f5", "Ctrl+Shift+F5")]

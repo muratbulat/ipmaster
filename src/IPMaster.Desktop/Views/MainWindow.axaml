@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:IPMaster.Desktop.ViewModels"
+        xmlns:v="using:IPMaster.Desktop.Views"
         x:Class="IPMaster.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="IPMaster"
@@ -15,142 +16,142 @@
   <DockPanel>
     <Menu x:Name="MainMenu" DockPanel.Dock="Top">
       <MenuItem Header="_File">
-        <MenuItem Header="New _Window" InputGesture="Ctrl+N" Click="OnNewWindow" />
+        <MenuItem v:ActionIdentity.Id="file.new-window" Header="New _window" InputGesture="Ctrl+N" Click="OnNewWindow" />
         <Separator />
-        <MenuItem Header="_Load Results…" InputGesture="Ctrl+L" Click="OnLoad" />
-        <MenuItem Header="_Save Results…" InputGesture="Ctrl+S" Click="OnSave" />
-        <MenuItem x:Name="RecentMenu" Header="_Recent Files" />
-        <MenuItem x:Name="AutoLoadSaveItem" Header="_Auto Load/Save to Most Recent File" ToggleType="CheckBox" Click="OnToggleAutoLoadSave" />
+        <MenuItem v:ActionIdentity.Id="file.load-results" Header="_Load results…" InputGesture="Ctrl+L" Click="OnLoad" />
+        <MenuItem v:ActionIdentity.Id="file.save-results" Header="_Save results…" InputGesture="Ctrl+S" Click="OnSave" />
+        <MenuItem x:Name="RecentMenu" Header="_Recent files" />
+        <MenuItem v:ActionIdentity.Id="file.auto-load-save" x:Name="AutoLoadSaveItem" Header="_Auto load/save to most recent file" ToggleType="CheckBox" Click="OnToggleAutoLoadSave" />
         <Separator />
-        <MenuItem Header="_Import IP/Host Name List…" Click="OnImport" />
-        <MenuItem Header="Import from Active _Directory…" Click="OnImportActiveDirectory" />
-        <MenuItem Header="Current _Config">
-          <MenuItem Header="_Save to File…" Click="OnSaveConfig" />
-          <MenuItem Header="_Load from File…" Click="OnLoadConfig" />
-          <MenuItem Header="_Reset to Default" Click="OnResetConfig" />
+        <MenuItem v:ActionIdentity.Id="file.import-list" Header="_Import IP/host name list…" Click="OnImport" />
+        <MenuItem v:ActionIdentity.Id="file.import-from-active-directory" Header="Import from Active _Directory…" Click="OnImportActiveDirectory" />
+        <MenuItem Header="Current _config">
+          <MenuItem v:ActionIdentity.Id="file.config.save" Header="_Save to file…" Click="OnSaveConfig" />
+          <MenuItem v:ActionIdentity.Id="file.config.load" Header="_Load from file…" Click="OnLoadConfig" />
+          <MenuItem v:ActionIdentity.Id="file.config.reset" Header="_Reset to defaults" Click="OnResetConfig" />
           <Separator />
-          <MenuItem Header="Set _Master Password…" Click="OnSetMasterPassword" />
-          <MenuItem Header="Remove Master _Password…" Click="OnRemoveMasterPassword" />
+          <MenuItem v:ActionIdentity.Id="file.config.set-master-password" Header="Set _master password…" Click="OnSetMasterPassword" />
+          <MenuItem v:ActionIdentity.Id="file.config.remove-master-password" Header="Remove master _password…" Click="OnRemoveMasterPassword" />
         </MenuItem>
         <Separator />
-        <MenuItem Header="E_xit" Click="OnExit" />
+        <MenuItem v:ActionIdentity.Id="file.exit" Header="E_xit" Click="OnExit" />
       </MenuItem>
       <MenuItem Header="_View">
-        <MenuItem Header="_Visible Columns…" Click="OnColumns" />
-        <MenuItem Header="_Freeze Columns" Click="OnFreeze" />
-        <MenuItem Header="_Unfreeze Columns" Click="OnUnfreeze" />
-        <MenuItem Header="_Remove Sorting" Click="OnRemoveSorting" />
-        <MenuItem Header="_Change Column View…" Click="OnChangeColumnView" />
+        <MenuItem v:ActionIdentity.Id="view.visible-columns" Header="_Visible columns…" Click="OnColumns" />
+        <MenuItem v:ActionIdentity.Id="view.freeze-columns" Header="_Freeze columns" Click="OnFreeze" />
+        <MenuItem v:ActionIdentity.Id="view.unfreeze-columns" Header="_Unfreeze columns" Click="OnUnfreeze" />
+        <MenuItem v:ActionIdentity.Id="view.remove-sorting" Header="_Remove sorting" Click="OnRemoveSorting" />
+        <MenuItem v:ActionIdentity.Id="view.change-column-view" Header="_Change column view…" Click="OnChangeColumnView" />
         <Separator />
-        <MenuItem Header="_Quick Host Filter" x:Name="QuickFilterMenu" />
-        <MenuItem Header="_Advanced Filter" InputGesture="Ctrl+I" Command="{Binding ToggleFilterPanelCommand}" />
-        <MenuItem Header="_Shares Filter" Command="{Binding ToggleSharesFilterCommand}" />
-        <MenuItem Header="_Find…" InputGesture="Ctrl+F" Click="OnFind" />
+        <MenuItem Header="_Quick host filter" x:Name="QuickFilterMenu" />
+        <MenuItem v:ActionIdentity.Id="view.advanced-filter" Header="_Advanced filter" InputGesture="Ctrl+I" Command="{Binding ToggleFilterPanelCommand}" />
+        <MenuItem v:ActionIdentity.Id="view.shares-filter" Header="_Shares filter" Command="{Binding ToggleSharesFilterCommand}" />
+        <MenuItem v:ActionIdentity.Id="view.find" Header="_Find…" InputGesture="Ctrl+F" Click="OnFind" />
         <Separator />
         <MenuItem Header="_Tree">
-          <MenuItem x:Name="AutoExpandItem" Header="_Auto Expand" ToggleType="CheckBox" Click="OnToggleAutoExpand" />
-          <MenuItem Header="_Collapse All" Click="OnCollapseAll" />
-          <MenuItem Header="_Expand All" Click="OnExpandAll" />
+          <MenuItem v:ActionIdentity.Id="view.tree.auto-expand" x:Name="AutoExpandItem" Header="_Auto expand" ToggleType="CheckBox" Click="OnToggleAutoExpand" />
+          <MenuItem v:ActionIdentity.Id="view.tree.collapse-all" Header="_Collapse all" Click="OnCollapseAll" />
+          <MenuItem v:ActionIdentity.Id="view.tree.expand-all" Header="_Expand all" Click="OnExpandAll" />
         </MenuItem>
-        <MenuItem Header="Row _Spacing">
-          <MenuItem Header="_Compact" Tag="Compact" Click="OnRowSpacing" />
-          <MenuItem Header="_Standard" Tag="Standard" Click="OnRowSpacing" />
-          <MenuItem Header="_Expanded" Tag="Expanded" Click="OnRowSpacing" />
+        <MenuItem Header="Row _spacing">
+          <MenuItem v:ActionIdentity.Id="view.row-spacing.compact" Header="_Compact" Tag="Compact" Click="OnRowSpacing" />
+          <MenuItem v:ActionIdentity.Id="view.row-spacing.standard" Header="_Standard" Tag="Standard" Click="OnRowSpacing" />
+          <MenuItem v:ActionIdentity.Id="view.row-spacing.expanded" Header="_Expanded" Tag="Expanded" Click="OnRowSpacing" />
         </MenuItem>
-        <MenuItem Header="T_oolbar Settings…" Click="OnToolbarSettings" />
-        <MenuItem Header="_Legend" Click="OnLegend" />
-        <MenuItem Header="_Background Scan" Click="OnToggleBackground">
+        <MenuItem v:ActionIdentity.Id="view.toolbar-settings" Header="T_oolbar settings…" Click="OnToolbarSettings" />
+        <MenuItem v:ActionIdentity.Id="view.legend" Header="_Legend" Click="OnLegend" />
+        <MenuItem v:ActionIdentity.Id="view.background-scan" Header="_Background scan" Click="OnToggleBackground">
           <MenuItem.Icon>
             <CheckBox IsChecked="{Binding BackgroundRunning, Mode=OneWay}" IsHitTestVisible="False" />
           </MenuItem.Icon>
         </MenuItem>
-        <MenuItem Header="Background Scan _Log…" Click="OnScanLog" />
-        <MenuItem Header="Use _System Theme" Command="{Binding ToggleSystemThemeCommand}">
+        <MenuItem v:ActionIdentity.Id="view.background-scan-log" Header="Background scan _log…" Click="OnScanLog" />
+        <MenuItem v:ActionIdentity.Id="view.use-system-theme" Header="Use _system theme" Command="{Binding ToggleSystemThemeCommand}">
           <MenuItem.Icon>
             <CheckBox IsChecked="{Binding IsSystemTheme, Mode=OneWay}" IsHitTestVisible="False" />
           </MenuItem.Icon>
         </MenuItem>
-        <MenuItem Header="_Dark Mode" Command="{Binding ToggleDarkModeCommand}">
+        <MenuItem v:ActionIdentity.Id="view.dark-mode" Header="_Dark mode" Command="{Binding ToggleDarkModeCommand}">
           <MenuItem.Icon>
             <CheckBox IsChecked="{Binding IsDarkMode, Mode=OneWay}" IsHitTestVisible="False" />
           </MenuItem.Icon>
         </MenuItem>
       </MenuItem>
       <MenuItem Header="_Actions">
-        <MenuItem x:Name="StartStopItem" Header="{Binding StartButtonText}" InputGesture="Ctrl+Enter" Command="{Binding StartStopCommand}" />
-        <MenuItem x:Name="PauseItem" Header="{Binding PauseButtonText}" Command="{Binding PauseCommand}" />
-        <MenuItem Header="Rescan All _Displayed Devices">
-          <MenuItem Header="_Full Rescan" Tag="Listed" Click="OnRescanAll" />
-          <MenuItem Header="Rescan Previously _Undiscovered Devices" Tag="Undiscovered" Click="OnRescanAll" />
-          <MenuItem Header="Rescan _Both Displayed and Undiscovered Devices" Tag="Both" Click="OnRescanAll" />
+        <MenuItem v:ActionIdentity.Id="actions.start-stop" x:Name="StartStopItem" Header="{Binding StartButtonText}" InputGesture="Ctrl+Enter" Command="{Binding StartStopCommand}" />
+        <MenuItem v:ActionIdentity.Id="actions.pause" x:Name="PauseItem" Header="{Binding PauseButtonText}" Command="{Binding PauseCommand}" />
+        <MenuItem Header="Rescan all _displayed devices">
+          <MenuItem v:ActionIdentity.Id="actions.rescan.full" Header="_Full rescan" Tag="Listed" Click="OnRescanAll" />
+          <MenuItem v:ActionIdentity.Id="actions.rescan.undiscovered" Header="Rescan previously _undiscovered devices" Tag="Undiscovered" Click="OnRescanAll" />
+          <MenuItem v:ActionIdentity.Id="actions.rescan.both" Header="Rescan _both displayed and undiscovered devices" Tag="Both" Click="OnRescanAll" />
         </MenuItem>
-        <MenuItem Header="Delete _Inactive Devices…" Click="OnDeleteInactive" />
+        <MenuItem v:ActionIdentity.Id="actions.delete-inactive-devices" Header="Delete _inactive devices…" Click="OnDeleteInactive" />
         <MenuItem Header="Mo_nitoring">
-          <MenuItem x:Name="StopAllMonitoringItem" Header="_Stop All Monitoring" Command="{Binding StopAllMonitoringCommand}" />
-          <MenuItem x:Name="PauseAllMonitoringItem" Header="_Pause All Monitoring" Command="{Binding PauseAllMonitoringCommand}" />
-          <MenuItem x:Name="ResumeAllMonitoringItem" Header="_Resume All Monitoring" Command="{Binding ResumeAllMonitoringCommand}" />
-          <MenuItem x:Name="ResumeAutomaticMonitoringItem" Header="Resume _Automatic Monitoring (Monitor All)" Command="{Binding ResumeAutomaticMonitoringCommand}" />
+          <MenuItem v:ActionIdentity.Id="actions.monitoring.stop-all" x:Name="StopAllMonitoringItem" Header="_Stop all monitoring" Command="{Binding StopAllMonitoringCommand}" />
+          <MenuItem v:ActionIdentity.Id="actions.monitoring.pause-all" x:Name="PauseAllMonitoringItem" Header="_Pause all monitoring" Command="{Binding PauseAllMonitoringCommand}" />
+          <MenuItem v:ActionIdentity.Id="actions.monitoring.resume-all" x:Name="ResumeAllMonitoringItem" Header="_Resume all monitoring" Command="{Binding ResumeAllMonitoringCommand}" />
+          <MenuItem v:ActionIdentity.Id="actions.monitoring.resume-automatic" x:Name="ResumeAutomaticMonitoringItem" Header="Resume _automatic monitoring (monitor all)" Command="{Binding ResumeAutomaticMonitoringCommand}" />
         </MenuItem>
         <Separator />
-        <MenuItem Header="D_HCP Server Discovery…" Click="OnDhcp" />
-        <MenuItem Header="_UPnP Device Discovery…" Tag="Ssdp" Click="OnDiscovery" />
-        <MenuItem Header="_mDNS Device Discovery…" Tag="Mdns" Click="OnDiscovery" />
-        <MenuItem Header="_WSD Device Discovery…" Tag="Wsd" Click="OnDiscovery" />
-        <MenuItem Header="O_NVIF Device Discovery…" Tag="Onvif" Click="OnDiscovery" />
-        <MenuItem Header="Find Duplicate IP _Addresses…" Click="OnDuplicateIp" />
+        <MenuItem v:ActionIdentity.Id="actions.dhcp-server-discovery" Header="D_HCP server discovery…" Click="OnDhcp" />
+        <MenuItem v:ActionIdentity.Id="actions.upnp-device-discovery" Header="_UPnP device discovery…" Tag="Ssdp" Click="OnDiscovery" />
+        <MenuItem v:ActionIdentity.Id="actions.mdns-device-discovery" Header="_mDNS device discovery…" Tag="Mdns" Click="OnDiscovery" />
+        <MenuItem v:ActionIdentity.Id="actions.wsd-device-discovery" Header="_WSD device discovery…" Tag="Wsd" Click="OnDiscovery" />
+        <MenuItem v:ActionIdentity.Id="actions.onvif-device-discovery" Header="O_NVIF device discovery…" Tag="Onvif" Click="OnDiscovery" />
+        <MenuItem v:ActionIdentity.Id="actions.find-duplicate-ip-addresses" Header="Find duplicate IP _addresses…" Click="OnDuplicateIp" />
         <Separator />
-        <MenuItem Header="Remote _Shutdown…" Click="OnRemoteShutdown" />
-        <MenuItem Header="Send _Message…" Click="OnSendMessage" />
-        <MenuItem Header="Create _Batch File…" Click="OnBatchFile" />
-        <MenuItem Header="Disconnect _Network Drive…" Click="OnDisconnectDrive" />
-        <MenuItem Header="_Clear Results" Command="{Binding ClearResultsCommand}" />
-        <MenuItem Header="C_opy Selected Rows" InputGesture="Ctrl+C" Click="OnCopy" />
-        <MenuItem Header="_Paste an Address from the Clipboard" Click="OnPaste" />
+        <MenuItem v:ActionIdentity.Id="actions.remote-shutdown" Header="Remote _shutdown…" Click="OnRemoteShutdown" />
+        <MenuItem v:ActionIdentity.Id="actions.send-message" Header="Send _message…" Click="OnSendMessage" />
+        <MenuItem v:ActionIdentity.Id="actions.create-batch-file" Header="Create _batch file…" Click="OnBatchFile" />
+        <MenuItem v:ActionIdentity.Id="actions.disconnect-network-drive" Header="Disconnect _network drive…" Click="OnDisconnectDrive" />
+        <MenuItem v:ActionIdentity.Id="actions.clear-results" Header="_Clear results" Command="{Binding ClearResultsCommand}" />
+        <MenuItem v:ActionIdentity.Id="actions.copy-selected-rows" Header="C_opy selected rows" InputGesture="Ctrl+C" Click="OnCopy" />
+        <MenuItem v:ActionIdentity.Id="actions.paste-address" Header="_Paste an address from the clipboard" Click="OnPaste" />
       </MenuItem>
       <MenuItem Header="_Options">
-        <MenuItem Header="_Scan Options…" InputGesture="Ctrl+O" Click="OnOptions" />
-        <MenuItem Header="I_gnored IP Addresses…" Click="OnIgnored" />
-        <MenuItem Header="_Detect Local IP Range…" Click="OnDetect" />
-        <MenuItem Header="_External Tools Manager…" Click="OnExternalTools" />
-        <MenuItem x:Name="NotificationCenterItem" Header="_Notification Center…" Click="OnNotificationCenter" />
+        <MenuItem v:ActionIdentity.Id="options.scan-options" Header="_Scan options…" InputGesture="Ctrl+O" Click="OnOptions" />
+        <MenuItem v:ActionIdentity.Id="options.ignored-ip-addresses" Header="I_gnored IP addresses…" Click="OnIgnored" />
+        <MenuItem v:ActionIdentity.Id="options.detect-local-ip-range" Header="_Detect local IP range…" Click="OnDetect" />
+        <MenuItem v:ActionIdentity.Id="options.external-tools-manager" Header="_External Tools Manager…" Click="OnExternalTools" />
+        <MenuItem v:ActionIdentity.Id="options.notification-center" x:Name="NotificationCenterItem" Header="_Notification Center…" Click="OnNotificationCenter" />
         <Separator />
-        <MenuItem Header="_Friendly Names / Comments…" Click="OnFriendlyNames" />
-        <MenuItem Header="_Virtual Columns…" Click="OnVirtualColumns" />
+        <MenuItem v:ActionIdentity.Id="options.friendly-names" Header="_Friendly names / comments…" Click="OnFriendlyNames" />
+        <MenuItem v:ActionIdentity.Id="options.virtual-columns" Header="_Virtual columns…" Click="OnVirtualColumns" />
       </MenuItem>
       <MenuItem Header="_Bookmarks" x:Name="BookmarksMenu" />
       <MenuItem Header="_Reports">
-        <MenuItem Header="_Compare Scans…" Click="OnCompare" />
-        <MenuItem Header="_Device Inventory…" Click="OnInventory" />
+        <MenuItem v:ActionIdentity.Id="reports.compare-scans" Header="_Compare scans…" Click="OnCompare" />
+        <MenuItem v:ActionIdentity.Id="reports.device-inventory" Header="_Device Inventory…" Click="OnInventory" />
       </MenuItem>
       <MenuItem Header="_Tools" x:Name="ToolsMenu" />
       <MenuItem Header="_Help">
-        <MenuItem Header="_Navigator…" InputGesture="F1" Click="OnNavigator" />
-        <MenuItem Header="_About IPMaster…" Click="OnAbout" />
+        <MenuItem v:ActionIdentity.Id="help.navigator" Header="_Navigator…" InputGesture="F1" Click="OnNavigator" />
+        <MenuItem v:ActionIdentity.Id="help.about" Header="_About IPMaster…" Click="OnAbout" />
       </MenuItem>
     </Menu>
 
     <!-- Toolbar -->
     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="4,2">
       <StackPanel x:Name="ToolbarPanel" Orientation="Horizontal" Spacing="2">
-        <Button Classes="tool" ToolTip.Tip="Clear results" Command="{Binding ClearResultsCommand}"><PathIcon Data="{StaticResource IconClear}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Load results (Ctrl+L)" Click="OnLoad"><PathIcon Data="{StaticResource IconOpen}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Save results (Ctrl+S)" Click="OnSave"><PathIcon Data="{StaticResource IconSave}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="actions.clear-results" ToolTip.Tip="Clear results" Command="{Binding ClearResultsCommand}"><PathIcon Data="{StaticResource IconClear}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="file.load-results" ToolTip.Tip="Load results (Ctrl+L)" Click="OnLoad"><PathIcon Data="{StaticResource IconOpen}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="file.save-results" ToolTip.Tip="Save results (Ctrl+S)" Click="OnSave"><PathIcon Data="{StaticResource IconSave}" /></Button>
         <Separator Width="1" Margin="4,2" />
-        <Button Classes="tool" ToolTip.Tip="Collapse all" Click="OnCollapseAll"><PathIcon Data="{StaticResource IconCollapse}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Expand all" Click="OnExpandAll"><PathIcon Data="{StaticResource IconExpand}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Find (Ctrl+F)" Click="OnFind"><PathIcon Data="{StaticResource IconFind}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="view.tree.collapse-all" ToolTip.Tip="Collapse all" Click="OnCollapseAll"><PathIcon Data="{StaticResource IconCollapse}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="view.tree.expand-all" ToolTip.Tip="Expand all" Click="OnExpandAll"><PathIcon Data="{StaticResource IconExpand}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="view.find" ToolTip.Tip="Find (Ctrl+F)" Click="OnFind"><PathIcon Data="{StaticResource IconFind}" /></Button>
         <Separator Width="1" Margin="4,2" />
-        <Button Classes="tool" ToolTip.Tip="Paste an address from the clipboard" Click="OnPaste"><PathIcon Data="{StaticResource IconPaste}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Import IP/host name list" Click="OnImport"><PathIcon Data="{StaticResource IconImport}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="actions.paste-address" ToolTip.Tip="Paste an address from the clipboard" Click="OnPaste"><PathIcon Data="{StaticResource IconPaste}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="file.import-list" ToolTip.Tip="Import IP/host name list" Click="OnImport"><PathIcon Data="{StaticResource IconImport}" /></Button>
         <Separator Width="1" Margin="4,2" />
-        <ToggleButton Classes="tool" ToolTip.Tip="Shares filter: only devices with shared folders" IsChecked="{Binding OnlySharedFolders, Mode=OneWay}" Command="{Binding ToggleSharesFilterCommand}"><PathIcon Data="{StaticResource IconShare}" /></ToggleButton>
-        <ToggleButton Classes="tool" ToolTip.Tip="Advanced filter (Ctrl+I)" IsChecked="{Binding FilterPanelVisible, Mode=OneWay}" Command="{Binding ToggleFilterPanelCommand}"><PathIcon Data="{StaticResource IconFilter}" /></ToggleButton>
+        <ToggleButton Classes="tool" v:ActionIdentity.Id="view.shares-filter" ToolTip.Tip="Shares filter: only devices with shared folders" IsChecked="{Binding OnlySharedFolders, Mode=OneWay}" Command="{Binding ToggleSharesFilterCommand}"><PathIcon Data="{StaticResource IconShare}" /></ToggleButton>
+        <ToggleButton Classes="tool" v:ActionIdentity.Id="view.advanced-filter" ToolTip.Tip="Advanced filter (Ctrl+I)" IsChecked="{Binding FilterPanelVisible, Mode=OneWay}" Command="{Binding ToggleFilterPanelCommand}"><PathIcon Data="{StaticResource IconFilter}" /></ToggleButton>
         <Separator Width="1" Margin="4,2" />
-        <Button Classes="tool" ToolTip.Tip="Scan options (Ctrl+O)" Click="OnOptions"><PathIcon Data="{StaticResource IconOptions}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="DHCP server discovery" Click="OnDhcp"><PathIcon Data="{StaticResource IconDhcp}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Wake-on-LAN manager" Click="OnWolManager"><PathIcon Data="{StaticResource IconPower}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Detect local IP range" Click="OnDetect"><PathIcon Data="{StaticResource IconDetect}" /></Button>
-        <Button Classes="tool" ToolTip.Tip="Toggle dark mode" Command="{Binding ToggleDarkModeCommand}"><PathIcon Data="{StaticResource IconTheme}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="options.scan-options" ToolTip.Tip="Scan options (Ctrl+O)" Click="OnOptions"><PathIcon Data="{StaticResource IconOptions}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="actions.dhcp-server-discovery" ToolTip.Tip="DHCP server discovery" Click="OnDhcp"><PathIcon Data="{StaticResource IconDhcp}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="tools.wake-on-lan-manager" ToolTip.Tip="Wake-on-LAN manager" Click="OnWolManager"><PathIcon Data="{StaticResource IconPower}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="options.detect-local-ip-range" ToolTip.Tip="Detect local IP range" Click="OnDetect"><PathIcon Data="{StaticResource IconDetect}" /></Button>
+        <Button Classes="tool" v:ActionIdentity.Id="view.dark-mode" ToolTip.Tip="Toggle dark mode" Command="{Binding ToggleDarkModeCommand}"><PathIcon Data="{StaticResource IconTheme}" /></Button>
       </StackPanel>
     </Border>
 

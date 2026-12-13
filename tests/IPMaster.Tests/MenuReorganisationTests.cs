@@ -43,8 +43,8 @@ public class ToolsMenuOrderTests
     [Fact]
     public void A_new_tool_lands_in_its_alphabetical_place()
     {
-        var sorted = MainWindow.Sorted(MainWindow.ToolEntries.Append(new MainWindow.ToolEntry("Calculators", "_Aardvark Tool…", (_, _) => null!))
-            .Append(new MainWindow.ToolEntry("System Administration", "Zebra _Tool...", (_, _) => null!)));
+        var sorted = MainWindow.Sorted(MainWindow.ToolEntries.Append(new MainWindow.ToolEntry("tools.aardvark", "Calculators", "_Aardvark Tool…", (_, _) => null!))
+            .Append(new MainWindow.ToolEntry("tools.zebra", "System Administration", "Zebra _Tool...", (_, _) => null!)));
         Assert.Equal("_Aardvark Tool…", sorted[0].Header);
         Assert.Equal("Zebra _Tool...", sorted[^1].Header);
     }
@@ -56,9 +56,9 @@ public class ToolsMenuOrderTests
 
 public class RenamedShortcutTests
 {
-    private static readonly ShortcutCommand Manager = new("Tools/Remote Query Manager", "Remote Query Manager", "Tools", "Ctrl+W");
-    private static readonly ShortcutCommand Registry = new("Tools/Remote Query Manager/Registry", "Remote Query Manager: Registry", "Tools", "");
-    private static readonly ShortcutCommand Bulk = new("Tools/DNS Tools/Bulk Audit", "DNS Tools: Bulk Audit", "Tools", "");
+    private static readonly ShortcutCommand Manager = new("tools.remote-query-manager", "Remote Query Manager", "Tools", "Ctrl+W");
+    private static readonly ShortcutCommand Registry = new("tools.remote-query-manager.registry", "Remote Query Manager: Registry", "Tools", "");
+    private static readonly ShortcutCommand Bulk = new("tools.dns-tools.bulk-audit", "DNS Tools: Bulk Audit", "Tools", "");
     private static readonly ShortcutCommand[] Commands = [Manager, Registry, Bulk];
 
     private static ShortcutBinding B(string id, string g) => new() { CommandId = id, Gesture = g };
@@ -99,7 +99,7 @@ public class RenamedShortcutTests
     public void A_renamed_key_that_collides_is_reported_as_a_conflict_not_dropped()
     {
         var e = Shortcuts.Effective(Commands, [B("Options/Remote Registry", "Ctrl+W")]);
-        Assert.Equal(["Tools/Remote Query Manager", "Tools/Remote Query Manager/Registry"], Shortcuts.Conflicts(e).Single().CommandIds);
+        Assert.Equal(["tools.remote-query-manager", "tools.remote-query-manager.registry"], Shortcuts.Conflicts(e).Single().CommandIds);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class RenamedShortcutTests
     [Fact]
     public void Both_old_ids_of_detect_local_ip_range_work_and_the_first_saved_one_wins()
     {
-        ShortcutCommand detect = new("Options/Detect Local IP Range", "Detect Local IP Range", "Options", "");
+        ShortcutCommand detect = new("options.detect-local-ip-range", "Detect local IP range", "Options", "");
         Assert.Equal("F4", Shortcuts.Effective([detect], [B("Options/IP Address/Auto Detect Local IP Range", "F4")])[detect.Id]); // 0.9.0
         Assert.Equal("F5", Shortcuts.Effective([detect], [B("Tools/IP Address Tools", "F5")])[detect.Id]); // D-111
         Assert.Equal("F5", Shortcuts.Effective([detect], [B("Tools/IP Address Tools", "F5"), B("Options/IP Address/Auto Detect Local IP Range", "F4")])[detect.Id]);
@@ -122,7 +122,7 @@ public class MenuRegistryTests
 {
     private static IReadOnlyList<ShortcutCommand> Catalog(out MainWindow w)
     {
-        w = new MainWindow();
+        w = new MainWindow { DataContext = HeadlessUi.Vm }; // as the app runs it: bound captions and the Bookmarks menu need the view model
         w.BuildCommands();
         return w.CommandCatalog;
     }
@@ -132,26 +132,25 @@ public class MenuRegistryTests
     {
         var ids = Catalog(out _).Select(c => c.Id).ToList();
         Assert.Equal(ids.Count, ids.Distinct().Count());
-        foreach (var (old, now) in Shortcuts.LegacyIds)
-        {
-            Assert.Contains(now, ids);
-            Assert.DoesNotContain(old, ids);
-        }
+        // D-128: every command carries a declared stable id, and the catalog is exactly the registered set
+        Assert.Equal(ActionIds.All.Order(StringComparer.Ordinal), ids.Order(StringComparer.Ordinal));
+        foreach (var (old, _) in Shortcuts.LegacyIds) Assert.Contains(ActionIds.Resolve(old)!.Value.Id, ids);
+        foreach (var (old, _) in ActionIds.FromLegacy.Where(p => !ActionIds.All.Contains(p.Key))) Assert.DoesNotContain(old, ids);
 
         foreach (var t in MainWindow.ToolEntries) Assert.Contains(t.Id, ids);
         foreach (var t in MainWindow.ToolShortcuts) Assert.Contains(t.Id, ids);
-        foreach (var k in Enum.GetValues<QueryKind>()) Assert.Contains("Tools/Remote Query Manager/" + k, ids);
+        foreach (var k in Enum.GetValues<QueryKind>()) Assert.Contains(ActionIds.FromLegacy["Tools/Remote Query Manager/" + k], ids);
     });
 
     [Fact]
     public Task Options_holds_configuration_only_and_Actions_is_unchanged() => HeadlessUi.Run(() =>
     {
         var c = Catalog(out _);
-        Assert.Equal(["Options/Scan Options", "Options/Ignored IP Addresses", "Options/Detect Local IP Range", "Options/External Tools Manager", "Options/Friendly Names / Comments",
-                "Options/Virtual Columns"],
-            c.Where(x => x.Id.StartsWith("Options/", StringComparison.Ordinal)).Select(x => x.Id));
-        foreach (var id in new[] { "Actions/DHCP Server Discovery", "Actions/UPnP Device Discovery", "Actions/mDNS Device Discovery", "Actions/WSD Device Discovery",
-                     "Actions/ONVIF Device Discovery", "Actions/Find Duplicate IP Addresses", "Actions/Remote Shutdown", "Actions/Send Message" })
+        Assert.Equal(["options.scan-options", "options.ignored-ip-addresses", "options.detect-local-ip-range", "options.external-tools-manager", "options.notification-center",
+                "options.friendly-names", "options.virtual-columns"],
+            c.Where(x => x.Id.StartsWith("options.", StringComparison.Ordinal)).Select(x => x.Id));
+        foreach (var id in new[] { "actions.dhcp-server-discovery", "actions.upnp-device-discovery", "actions.mdns-device-discovery", "actions.wsd-device-discovery",
+                     "actions.onvif-device-discovery", "actions.find-duplicate-ip-addresses", "actions.remote-shutdown", "actions.send-message" })
             Assert.Contains(id, c.Select(x => x.Id));
     });
 
@@ -159,8 +158,8 @@ public class MenuRegistryTests
     public Task Default_shortcuts_are_kept_and_never_shared() => HeadlessUi.Run(() =>
     {
         var c = Catalog(out _);
-        Assert.Equal("Ctrl+O", c.Single(x => x.Id == "Options/Scan Options").DefaultGesture);
-        Assert.Equal("Ctrl+W", c.Single(x => x.Id == "Tools/Remote Query Manager").DefaultGesture);
+        Assert.Equal("Ctrl+O", c.Single(x => x.Id == "options.scan-options").DefaultGesture);
+        Assert.Equal("Ctrl+W", c.Single(x => x.Id == "tools.remote-query-manager").DefaultGesture);
         var used = c.Select(x => Shortcuts.Normalize(x.DefaultGesture)).Where(g => g is { Length: > 0 }).ToList();
         Assert.Equal(used.Count, used.Distinct().Count());
         Assert.Empty(Shortcuts.Conflicts(Shortcuts.Effective(c, [])));

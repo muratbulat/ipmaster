@@ -658,9 +658,11 @@ public partial class MainWindow : Window, IDialogs
         AutoLoadSaveItem.IsChecked = s.AutoLoadSaveRecent;
 
         BookmarksMenu.Items.Clear();
-        var add = new MenuItem { Header = "_Add Current Range…" };
+        var add = new MenuItem { Header = "_Add current range…" };
+        ActionIdentity.SetId(add, "bookmarks.add-current-range");
         add.Click += OnAddBookmark;
-        var manage = new MenuItem { Header = "_Manage Bookmarks…" };
+        var manage = new MenuItem { Header = "_Manage bookmarks…" };
+        ActionIdentity.SetId(manage, "bookmarks.manage-bookmarks");
         manage.Click += OnManageBookmarks;
         BookmarksMenu.Items.Add(add);
         BookmarksMenu.Items.Add(manage);
@@ -693,7 +695,7 @@ public partial class MainWindow : Window, IDialogs
         }
 
         QuickFilterMenu.Items.Clear();
-        var shared = new MenuItem { Header = "_Shared Folders", ToggleType = MenuItemToggleType.CheckBox, IsChecked = Vm.OnlySharedFolders };
+        var shared = new MenuItem { Header = "_Shared folders", ToggleType = MenuItemToggleType.CheckBox, IsChecked = Vm.OnlySharedFolders };
         shared.Click += (_, _) => Vm.OnlySharedFolders = !Vm.OnlySharedFolders;
         QuickFilterMenu.Items.Add(shared);
         foreach (var f in s.SavedFilters)

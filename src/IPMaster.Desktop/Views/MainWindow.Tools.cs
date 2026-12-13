@@ -15,11 +15,8 @@ namespace IPMaster.Desktop.Views;
 /// </summary>
 public partial class MainWindow
 {
-    internal sealed record ToolEntry(string Category, string Header, Func<MainWindow, MainWindowViewModel, Window> Open, bool Modal = false, string Gesture = "")
-    {
-        /// <summary>Stable command id: "Tools/" + the caption (no category).</summary>
-        public string Id => "Tools/" + Navigator.Clean(Header);
-    }
+    /// <summary>A Tools menu entry. <paramref name="Id"/> is the stable action id (D-128): never derived from the caption.</summary>
+    internal sealed record ToolEntry(string Id, string Category, string Header, Func<MainWindow, MainWindowViewModel, Window> Open, bool Modal = false, string Gesture = "");
 
     /// <summary>A command without a menu item: opens a tool on one tab or query type (shortcuts, Navigator, old command ids).</summary>
     internal sealed record ToolCommand(string Id, string Name, string Category, Func<MainWindow, MainWindowViewModel, Window> Open);
@@ -37,39 +34,39 @@ public partial class MainWindow
     /// </summary>
     internal static readonly ToolEntry[] ToolEntries = Sorted(
     [
-        new(Calculators, "D_ownload Calculator…", (_, _) => new TransferCalculatorWindow(new TransferCalculatorViewModel())),
-        new(Calculators, "_IP Calculator…", (_, _) => new IpCalculatorWindow(new IpCalculatorViewModel())),
-        new(Discovery, "_Device IP Discovery & DHCP Server…", (_, vm) => new DeviceDiscoveryWindow(vm)),
-        new(Discovery, "_LLDP / CDP Topology Explorer…", (_, _) => new TopologyExplorerWindow()),
-        new(Discovery, "Wi-Fi Analy_zer & Optimizer…", (_, vm) => new WifiAnalyzerWindow(vm.Services.GetRequiredService<IPMaster.Core.Wifi.IWifiProvider>(),
+        new("tools.download-calculator", Calculators, "D_ownload Calculator…", (_, _) => new TransferCalculatorWindow(new TransferCalculatorViewModel())),
+        new("tools.ip-calculator", Calculators, "_IP Calculator…", (_, _) => new IpCalculatorWindow(new IpCalculatorViewModel())),
+        new("tools.device-discovery", Discovery, "_Device IP Discovery & DHCP Server…", (_, vm) => new DeviceDiscoveryWindow(vm)),
+        new("tools.topology-explorer", Discovery, "_LLDP / CDP Topology Explorer…", (_, _) => new TopologyExplorerWindow()),
+        new("tools.wifi-analyzer", Discovery, "Wi-Fi Analy_zer & Optimizer…", (_, vm) => new WifiAnalyzerWindow(vm.Services.GetRequiredService<IPMaster.Core.Wifi.IWifiProvider>(),
             vm.Services.GetRequiredService<IPMaster.Core.Scanning.IIcmpProbe>())),
-        new(Diagnostics, "D_NS Tools…", (_, _) => new DnsToolsWindow()),
-        new(Diagnostics, "_HTTP / API Tester…", (_, _) => new HttpTesterWindow()),
-        new(Diagnostics, "iPer_f Network Performance…", (_, vm) => new IperfWindow(vm, vm.Services.GetRequiredService<IIperfService>(), vm.Services.GetRequiredService<IPMaster.Core.Network.INetworkAdapterProvider>())),
-        new(Diagnostics, "Network Path & MT_U Analyzer…", (_, vm) => new PathAnalyzerWindow(vm.Services.GetRequiredService<IPMaster.Core.Monitoring.IRouteTracer>())),
-        new(Diagnostics, "NT_P Time Checker…", (_, _) => new NtpCheckerWindow()),
-        new(Diagnostics, "_TCP Connection Tester…", (_, _) => new TcpTesterWindow()),
-        new(Diagnostics, "TLS C_ertificate Inspector…", (_, _) => new TlsInspectorWindow()),
-        new(Services, "LDAP / Acti_ve Directory Tester…", (_, _) => new LdapTesterWindow()),
-        new(Services, "_SMTP Client Tester…", (_, vm) => new SmtpTesterWindow(new SmtpTesterViewModel(vm, vm.Services.GetRequiredService<ISmtpTester>()))),
-        new(Services, "SN_MP Tools…", (_, vm) => new SnmpToolsWindow(vm)),
-        new(Services, "S_yslog Receiver…", (_, _) => new SyslogReceiverWindow()),
-        new(Remote, "_Credential Manager…", (_, vm) => CredentialManagerWindow.Create(vm), Modal: true),
-        new(Remote, "_Remote Query Manager…", (_, vm) => new QueryManagerWindow(vm, QueryKind.Wmi), Gesture: "Ctrl+W"), // Ctrl+W: Remote WMI before D-111
-        new(Remote, "Wake-on-L_AN Manager…", (_, vm) => WolWindow(vm)),
-        new(Administration, "_Group Policy Viewer…", (_, vm) => new GroupPolicyViewerWindow(vm.Services.GetRequiredService<IGroupPolicyService>())),
-        new(Administration, "_KMS Activation Manager…", (_, vm) => new KmsManagerWindow(vm, vm.Services.GetRequiredService<IKmsService>())),
-        new(Administration, "_WinGet Manager…", (_, vm) => new WinGetManagerWindow(vm.Services.GetRequiredService<IWinGetService>())),
+        new("tools.dns-tools", Diagnostics, "D_NS Tools…", (_, _) => new DnsToolsWindow()),
+        new("tools.http-tester", Diagnostics, "_HTTP / API Tester…", (_, _) => new HttpTesterWindow()),
+        new("tools.iperf", Diagnostics, "iPer_f Network Performance…", (_, vm) => new IperfWindow(vm, vm.Services.GetRequiredService<IIperfService>(), vm.Services.GetRequiredService<IPMaster.Core.Network.INetworkAdapterProvider>())),
+        new("tools.path-analyzer", Diagnostics, "Network Path & MT_U Analyzer…", (_, vm) => new PathAnalyzerWindow(vm.Services.GetRequiredService<IPMaster.Core.Monitoring.IRouteTracer>())),
+        new("tools.ntp-time-checker", Diagnostics, "NT_P Time Checker…", (_, _) => new NtpCheckerWindow()),
+        new("tools.tcp-connection-tester", Diagnostics, "_TCP Connection Tester…", (_, _) => new TcpTesterWindow()),
+        new("tools.tls-certificate-inspector", Diagnostics, "TLS C_ertificate Inspector…", (_, _) => new TlsInspectorWindow()),
+        new("tools.ldap-tester", Services, "LDAP / Acti_ve Directory Tester…", (_, _) => new LdapTesterWindow()),
+        new("tools.smtp-client-tester", Services, "_SMTP Client Tester…", (_, vm) => new SmtpTesterWindow(new SmtpTesterViewModel(vm, vm.Services.GetRequiredService<ISmtpTester>()))),
+        new("tools.snmp-tools", Services, "SN_MP Tools…", (_, vm) => new SnmpToolsWindow(vm)),
+        new("tools.syslog-receiver", Services, "S_yslog Receiver…", (_, _) => new SyslogReceiverWindow()),
+        new("tools.credential-manager", Remote, "_Credential Manager…", (_, vm) => CredentialManagerWindow.Create(vm), Modal: true),
+        new("tools.remote-query-manager", Remote, "_Remote Query Manager…", (_, vm) => new QueryManagerWindow(vm, QueryKind.Wmi), Gesture: "Ctrl+W"), // Ctrl+W: Remote WMI before D-111
+        new("tools.wake-on-lan-manager", Remote, "Wake-on-L_AN Manager…", (_, vm) => WolWindow(vm)),
+        new("tools.group-policy-viewer", Administration, "_Group Policy Viewer…", (_, vm) => new GroupPolicyViewerWindow(vm.Services.GetRequiredService<IGroupPolicyService>())),
+        new("tools.kms-activation-manager", Administration, "_KMS Activation Manager…", (_, vm) => new KmsManagerWindow(vm, vm.Services.GetRequiredService<IKmsService>())),
+        new("tools.winget-manager", Administration, "_WinGet Manager…", (_, vm) => new WinGetManagerWindow(vm.Services.GetRequiredService<IWinGetService>())),
     ]);
 
     /// <summary>Tabs and query types that had menu items of their own before D-111: still commands (shortcuts, Navigator).</summary>
     internal static readonly ToolCommand[] ToolShortcuts =
     [
-        new("Tools/DNS Tools/Bulk Audit", "DNS Tools: Bulk Audit", "Tools", (_, _) => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab)),
-        new("Tools/SNMP Tools/Interface Monitor", "SNMP Tools: Interface Monitor", "Tools", (_, vm) => new SnmpToolsWindow(vm, tab: SnmpToolsWindow.InterfaceMonitorTab)),
-        new("Tools/IP Address Tools/From Host Name", "IP Address Tools: From Host Name", "Options", (_, vm) => new IpAddressToolsWindow(vm, IpAddressToolsWindow.FromHostNameTab)),
-        new("Tools/IP Address Tools/External IP", "IP Address Tools: External IP", "Options", (_, vm) => new IpAddressToolsWindow(vm, IpAddressToolsWindow.ExternalIpTab)),
-        .. Enum.GetValues<QueryKind>().Select(k => new ToolCommand("Tools/Remote Query Manager/" + k, "Remote Query Manager: " + QueryColumns.DisplayName(k), "Tools",
+        new("tools.dns-tools.bulk-audit", "DNS Tools: Bulk Audit", "Tools", (_, _) => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab)),
+        new("tools.snmp-tools.interface-monitor", "SNMP Tools: Interface Monitor", "Tools", (_, vm) => new SnmpToolsWindow(vm, tab: SnmpToolsWindow.InterfaceMonitorTab)),
+        new("tools.ip-address-tools.from-host-name", "IP Address Tools: From Host Name", "Options", (_, vm) => new IpAddressToolsWindow(vm, IpAddressToolsWindow.FromHostNameTab)),
+        new("tools.ip-address-tools.external-ip", "IP Address Tools: External IP", "Options", (_, vm) => new IpAddressToolsWindow(vm, IpAddressToolsWindow.ExternalIpTab)),
+        .. Enum.GetValues<QueryKind>().Select(k => new ToolCommand("tools.remote-query-manager." + k.ToString().ToLowerInvariant(), "Remote Query Manager: " + QueryColumns.DisplayName(k), "Tools",
             (_, vm) => new QueryManagerWindow(vm, k))),
     ];
 

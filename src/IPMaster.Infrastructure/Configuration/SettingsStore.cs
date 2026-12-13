@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -38,9 +39,30 @@ public sealed class SettingsStore
     {
         // v0 = files without "schemaVersion" (pre-release builds). Structure is identical to v1.
         [0] = _ => { },
+        // v1 → v2 (D-128): saved shortcuts and hidden toolbar buttons move from label-derived keys to stable action ids
+        [1] = MigrateActionIds,
     };
 
+    /// <summary>Schema 1 → 2: shortcut command ids and hidden toolbar entries to stable action ids (idempotent; unknown entries kept).</summary>
+    internal static void MigrateActionIds(JsonObject root)
+    {
+        if (root["view"] is not JsonObject view) return;
+        if (view["shortcuts"] is JsonArray shortcuts)
+        {
+            var saved = shortcuts.OfType<JsonObject>()
+                .Select(o => new ShortcutBinding { CommandId = o["commandId"]?.GetValue<string>() ?? "", Gesture = o["gesture"]?.GetValue<string>() ?? "" }).ToList();
+            view["shortcuts"] = new JsonArray([.. ActionIds.MigrateShortcuts(saved).Select(b => (JsonNode)new JsonObject { ["commandId"] = b.CommandId, ["gesture"] = b.Gesture })]);
+        }
+
+        if (view["hiddenToolbarButtons"] is JsonArray hidden)
+        {
+            var names = hidden.Select(n => n?.GetValue<string>() ?? "").ToList();
+            view["hiddenToolbarButtons"] = new JsonArray([.. ActionIds.MigrateToolbar(names).Select(n => (JsonNode)JsonValue.Create(n)!)]);
+        }
+    }
+
     private readonly object _lock = new();
+    private int? _migratedFrom;
     private bool _readOnly;
     private AppSettings? _base;
     private byte[] _diskHash = [];
@@ -93,7 +115,9 @@ public sealed class SettingsStore
 
             try
             {
-                return Parse(text);
+                var result = Parse(text);
+                if (result.Status == SettingsLoadStatus.Migrated && _migratedFrom is { } from) KeepPreMigrationCopy(from);
+                return result;
             }
             catch (Exception ex) when (ex is JsonException or InvalidOperationException or NotSupportedException)
             {
@@ -175,6 +199,7 @@ public sealed class SettingsStore
         }
 
         var migrated = false;
+        _migratedFrom = version < AppSettings.CurrentSchemaVersion ? version : null;
         while (version < AppSettings.CurrentSchemaVersion)
         {
             Migrations[version](node);
@@ -189,6 +214,27 @@ public sealed class SettingsStore
         _base = settings;
         if (attachVault) Vault.Attach(settings);
         return new SettingsLoadResult(settings, migrated ? SettingsLoadStatus.Migrated : SettingsLoadStatus.Loaded, null);
+    }
+
+    /// <summary>
+    /// Keeps the file as it was before a migration ("….schema1.bak"), once: an older version can be pointed back at it, and
+    /// the migrated file is only written on the next save. An existing copy is never overwritten.
+    /// </summary>
+    private void KeepPreMigrationCopy(int from)
+    {
+        var copy = FilePath + $".schema{from.ToString(CultureInfo.InvariantCulture)}.bak";
+        try
+        {
+            if (!File.Exists(copy)) File.Copy(FilePath, copy);
+        }
+        catch (IOException)
+        {
+            // best effort: the original stays on disk until the next save
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // read-only location: nothing is written there either
+        }
     }
 
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
