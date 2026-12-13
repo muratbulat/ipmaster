@@ -2,7 +2,7 @@
 
 Feature-to-standard map for what IPMaster implements. "Native" = IPMaster's own code or the .NET runtime; "Library" = a
 pinned NuGet dependency; "External" = a separately installed tool. Conformance status per row is in
-[docs/audit/NETWORK-PROTOCOL-AUDIT.md](../audit/NETWORK-PROTOCOL-AUDIT.md): unit and loopback tests cover parsing and
+[docs/QUALITY.md](../QUALITY.md): unit and loopback tests cover parsing and
 error paths; interoperability with real equipment is verified only where stated there.
 
 | Area | Standards | Implementation | Notes and deviations |

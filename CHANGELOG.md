@@ -11,15 +11,25 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - Release workflow: a CycloneDX SBOM of the shipped executable (listed in `SHA256SUMS.txt`) and signed SLSA build
   provenance for every package (`gh attestation verify <file> -R muratbulat/ipmaster`).
 - Dependabot update proposals for NuGet packages and the pinned workflow actions.
-- Engineering standards in `docs/standards/` with stable requirement IDs, and the standards audit in `docs/audit/`.
+- Engineering standards in `docs/standards/` with stable requirement IDs and a public quality summary in `docs/QUALITY.md`.
+
+- Options > View > "ISO 8601 timestamps with UTC offset in results and exports" (off by default).
+- Automated checks for sentence-case labels, keyboard reachability (Tab) and export column names.
 
 ### Changed
-- Button, check box and option labels use sentence case ("Test connection", "Export report…"); menu items are unchanged.
-- iPerf shows rates in SI notation (kbit/s, Mbit/s, Gbit/s) and sizes in kB; exports are unchanged.
+- Menus, buttons, check boxes, tabs, tooltips, form labels and table headers use sentence case ("Load results…",
+  "Test connection", "IP address", "Hostname"). Export column names are unchanged.
+- Keyboard shortcuts and hidden toolbar buttons are stored by stable action ids; settings migrate automatically to schema 2
+  (the previous file is kept as `ipmaster.settings.json.schema1.bak`).
+- iPerf and the Download Calculator show rates in SI notation (kbit/s, Mbit/s, Gbit/s) and sizes in kB; older inputs such
+  as "100 Mbps" still work, and exports are unchanged.
+- Selectable result text is no longer a Tab stop.
 - The Options window uses the standard 12 px body text and the standard 560 px minimum width.
 - The website uses the custom domain <https://getipmaster.xyz/>.
 
 ### Fixed
+- Closing the main window ended the process with an unhandled exception (services were disposed synchronously).
+- Path MTU discovery sent all-zero ICMP payloads, which some hosts leave unanswered; it now sends a patterned payload.
 - 26 inputs and tables had no accessible name (screen readers announced only the control type).
 - "Reset to defaults" was clipped at the Options minimum width and sat right of Cancel.
 

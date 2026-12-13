@@ -2,7 +2,7 @@
 
 Performance is a primary requirement. Measure before and after any change to the scan engine, monitoring or large grids,
 with `tools/IPMaster.Bench` (synthetic probes, no network traffic). Baseline and method:
-[docs/audit/PERFORMANCE-BASELINE.md](../audit/PERFORMANCE-BASELINE.md).
+[docs/QUALITY.md](../QUALITY.md#performance).
 
 | ID | Requirement | Pri. | Acceptance | Verification |
 |---|---|---|---|---|

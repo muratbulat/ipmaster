@@ -3,13 +3,13 @@
 Targets: **WCAG 2.2 Level AA** for the website; **WCAG2ICT** interpretation (and EN 301 549 where applicable) for the
 desktop app, through the platform accessibility APIs that Avalonia's automation peers expose (UI Automation on Windows,
 AT-SPI on Linux, NSAccessibility on macOS). Automated checks do not replace testing with a screen reader; that has not
-been done yet (see docs/audit/ACCESSIBILITY-AUDIT.md).
+been done yet (see [docs/QUALITY.md](../QUALITY.md#accessibility)).
 
 | ID | Requirement | Source | Pri. | Acceptance | Verification | Exceptions |
 |---|---|---|---|---|---|---|
 | IPM-A11Y-001 | Every visible button has an accessible name (text content, `AutomationProperties.Name`, or the tooltip for icon buttons) | WCAG 4.1.2 / WCAG2ICT | P1 | peer name non-empty in every registered window | Auto: `AccessibleNameTests` | none |
 | IPM-A11Y-002 | Every input and table (TextBox, ComboBox, NumericUpDown, Slider, ListBox, DataGrid, TreeView) has an accessible name; `Form.Add` names the input from its label, `Ui.Grid` from its columns | WCAG 1.3.1, 4.1.2 | P1 | as above | Auto: `AccessibleNameTests` | none |
-| IPM-A11Y-003 | Keyboard operation of every function; visible focus (Fluent focus adorners stay enabled) | WCAG 2.1.1, 2.4.7 | P1 | review; no `FocusAdorner` removal | Review + Manual | canvas diagrams offer the same data in a table |
+| IPM-A11Y-003 | Keyboard operation of every function; every enabled control reachable with Tab and no trap; visible focus (Fluent focus adorners stay enabled) | WCAG 2.1.1, 2.1.2, 2.4.7 | P1 | real Tab presses reach every control | Auto: `KeyboardNavigationTests` + Manual | known defect: IP Calculator Tab wrap (D-132); canvas diagrams offer the same data in a table |
 | IPM-A11Y-004 | Text contrast ≥ 4.5:1 (3:1 for large text and UI graphics) in Light and Dark | WCAG 1.4.3, 1.4.11 | P1 | token contrast checks | Auto: contrast tests in `UiDesignSystemTests` | — |
 | IPM-A11Y-005 | Status is never colour-only | WCAG 1.4.1 | P1 | words or symbols with colour | Review | — |
 | IPM-A11Y-006 | Text scales with the OS setting; layouts reflow without clipping at the minimum size | WCAG 1.4.4, 1.4.10 | P2 | IPM-UI-005 at 100 %; other scales manual | Auto + Manual | — |

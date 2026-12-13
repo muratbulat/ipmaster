@@ -5,7 +5,7 @@ Existing export schemas are contracts ([COMPATIBILITY.md](../../COMPATIBILITY.md
 
 | ID | Requirement | Source | Pri. | Acceptance | Verification |
 |---|---|---|---|---|---|
-| IPM-DATA-001 | Machine-readable times are ISO 8601 / RFC 3339 with offset (.NET round-trip format `"O"`), invariant culture | ISO 8601, RFC 3339 | P1 | JSON/XML fields, history, reports | Auto (export tests) — **E1:** result-column text (last scanned, remote time, WMI dates) is `yyyy-MM-dd HH:mm:ss` local time and is exported as displayed; changing it would change existing CSV/HTML exports, so it stays until an export version flag exists |
+| IPM-DATA-001 | Machine-readable times are ISO 8601 / RFC 3339 with offset (.NET round-trip format `"O"`), invariant culture | ISO 8601, RFC 3339 | P1 | JSON/XML fields, history, reports | Auto (`TimestampFormatTests`). Result columns default to the released local `yyyy-MM-dd HH:mm:ss` (exported as shown); Options > View > "ISO 8601 timestamps with UTC offset" switches results and CSV/TXT/HTML exports to RFC 3339 with each value's stored offset (D-130). WMI date strings without a known zone keep no offset. |
 | IPM-DATA-002 | IPv6 text is RFC 5952 canonical (lowercase, `::` compression); input accepts any valid form | RFC 5952 | P1 | parser and display tests | Auto |
 | IPM-DATA-003 | Rates use SI bit units with lowercase k: bit/s, kbit/s, Mbit/s, Gbit/s | SI, IEC 80000-13 | P1 | iPerf, interface monitor | Auto (`IperfParserTests`) |
 | IPM-DATA-004 | Sizes are SI (kB, MB, GB = 10^n) or IEC (KiB, MiB, GiB = 2^10n), labelled correctly, never mixed | IEC 80000-13 | P1 | Download Calculator, iPerf | Auto (calculator tests) |
@@ -15,6 +15,7 @@ Existing export schemas are contracts ([COMPATIBILITY.md](../../COMPATIBILITY.md
 | IPM-DATA-008 | "No data" stays distinct from zero and empty (`Observation<T>` states; "—" or "N/A" with the reason) | project | P1 | typed states | Auto + Review |
 | IPM-DATA-009 | Locale-aware display (numbers, dates) does not leak into exports or CLI results | project | P1 | invariant culture in writers | Auto |
 | IPM-DATA-010 | Language tags, when used, are BCP 47 | BCP 47 | P3 | — | Review |
+| IPM-DATA-011 | Export column names are a contract, separate from grid captions: `ResultColumn.Header` is the export name, `DisplayHeader` the caption | project | P1 | the 33 released names in order, in every format | Auto: `ExportSchemaTests` |
 
 Display examples: `192.168.1.1`, `192.168.1.0/24`, `2001:db8::1`, `AA-BB-CC-DD-EE-FF`, `10 ms`, `1.5 s`, `100 Mbit/s`,
 `512 MiB`, `10 GB`, `0.5 %`.

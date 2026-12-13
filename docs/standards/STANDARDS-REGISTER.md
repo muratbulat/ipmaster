@@ -2,7 +2,7 @@
 
 The external references IPMaster's engineering rules are based on, and how each one applies. IPMaster is **not certified**
 against any of them and claims no formal conformance; where a rule is met, the evidence is in
-[docs/audit/COMPLIANCE-MATRIX.md](../audit/COMPLIANCE-MATRIX.md).
+[docs/QUALITY.md](../QUALITY.md).
 
 Kinds: **Formal** (a published standard), **Guidance** (an informative guideline or framework), **Platform** (a vendor
 convention), **Project** (an IPMaster policy). Editions are those known on 2026-12-13; re-check an edition before

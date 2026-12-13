@@ -16,6 +16,6 @@ xUnit v3 on Microsoft Testing Platform, Avalonia Headless for UI. Mechanics: [do
 | IPM-TEST-010 | UI snapshot changes are reviewed visually; snapshots are never regenerated blindly | P1 | `IPMASTER_UI_SNAPSHOTS` review | Manual |
 | IPM-TEST-011 | Packaging smoke test: the packaged executable starts and reports its version | P2 | `--cli /version` on a package | Manual (release) |
 
-Known environment-dependent tests: `PathAnalysisTests.Real_dont_fragment_ping_on_loopback` (real ICMP on loopback;
-intermittent on the development machine both on the baseline and after changes) and loopback socket tests under heavy
-parallel load. They pass in CI.
+Resolved (D-131): `PathAnalysisTests.Real_dont_fragment_ping_on_loopback` failed in 14 of 30 local runs because the MTU
+probe sent all-zero payloads, which the host intermittently left unanswered; with a patterned payload it passed 30 of 30.
+Loopback socket tests can still time out under heavy parallel load on a busy machine; they pass on re-run and in CI.

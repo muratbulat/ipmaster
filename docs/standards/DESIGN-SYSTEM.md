@@ -65,3 +65,4 @@ state class for banners; `Button.tool` for icon buttons.
 | IPM-UI-005 | No action is cut off and no button label is clipped at the minimum window size | Windows guidelines | P1 | `AssertNoActionCutOff` | Auto | none |
 | IPM-UI-006 | State is never shown by colour alone (text or symbol with it) | WCAG 1.4.1 | P1 | status texts carry words ("✔ Licensed") | Review | charts with a table view |
 | IPM-UI-007 | New windows are added to the design-system test list | this document | P1 | `OtherWindows` / `ToolEntries` | Auto (coverage review) | none |
+| IPM-UI-020 | Every menu item, tool command and toolbar button declares a stable action id (`v:ActionIdentity.Id`, `ToolEntry.Id`) from `ActionIds`; ids never change; a renamed or moved item keeps its id; settings migrations map any retired id | D-128 | P1 | the command catalog equals `ActionIds.All` | Auto: `MenuRegistryTests`, `ActionIdMigrationTests` | none |

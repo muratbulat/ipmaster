@@ -40,8 +40,8 @@ Changes to these need an issue, a migration where data is involved, and a CHANGE
 | CLI switches and help | `src/IPMaster.Cli/CommandLine.cs` | switches are never renamed or removed; an unimplemented switch exits 5 |
 | CLI exit codes | 0 ok, 1 usage, 2 invalid/empty/oversized targets, 3 settings error, 4 output error, 5 switch not implemented, 6 scan failed, 7 notification not delivered, 130 cancelled | values never change meaning |
 | CLI streams | results on stdout, diagnostics on stderr | scripts may rely on this split |
-| Settings file | `ipmaster.settings.json` (portable folder or the user profile; `IPMASTER_CONFIG_DIR`) | new properties have defaults; older files load (D-016) |
+| Settings file | `ipmaster.settings.json` (portable folder or the user profile; `IPMASTER_CONFIG_DIR`), schema 2 | new properties have defaults; older files load and migrate forward (D-016); the pre-migration file is kept once as `ipmaster.settings.json.schema<N>.bak`; a newer schema is opened read-only, never overwritten |
 | History database | `ipmaster.history.db` (SQLite) | schema changes are additive or migrated |
-| Exports | `.csv .txt .htm .html .xml .json .db` (SQLite: `DEVICE` and `SHARE` tables), XML results for `/load` | column names and formats are stable; display text may change, exported values do not |
-| Keyboard shortcuts | stored by command id (`x:Name` or the menu path) | renaming a menu item without an `x:Name` needs an id migration (see docs/standards/UX-WRITING.md, IPM-TEXT-001-E1) |
+| Exports | `.csv .txt .htm .html .xml .json .db` (SQLite: `DEVICE` and `SHARE` tables), XML results for `/load` | export column names are fixed (`ResultColumn.Header`, tested by `ExportSchemaTests`) and independent of grid captions; timestamps default to the released local form, ISO 8601 with offset is opt-in (Options > View) |
+| Keyboard shortcuts, toolbar | stored by stable action id (`file.save-results`; `ActionIds`) since settings schema 2 | ids never change; ids from earlier versions (menu text, tooltips) migrate automatically (D-128) |
 | Packages | `IPMaster-<version>-<rid>[-portable].zip|tar.gz`, `…-setup-framework-dependent.msi`, `SHA256SUMS.txt` | names stable; the MSI upgrades in place |

@@ -8,7 +8,7 @@ spelling (Wake-on-LAN, Wi-Fi, NetBIOS, WinRM, PowerShell, Npcap, WinGet, iperf3)
 | Use | Not | Note |
 |---|---|---|
 | IP address, MAC address | Ip address, Mac address, IP-address | |
-| Host name | Hostname, host-name | **Exception (contract):** the established column and export header is "Host Name"; prose uses "host name". |
+| Hostname | host name, host-name | the name a host is known by (DNS, NetBIOS or mDNS); the grid column reads "Hostname". **Contract:** its export column name stays "Host Name" (IPM-DATA-011). |
 | DNS name | | the name a DNS server returns; may differ from the host name (NetBIOS, mDNS) |
 | Network adapter | NIC, card | the configured interface in the OS |
 | Network interface | | SNMP/LLDP interfaces of a remote device |
@@ -43,5 +43,5 @@ spelling (Wake-on-LAN, Wi-Fi, NetBIOS, WinRM, PowerShell, Npcap, WinGet, iperf3)
 Rates: bit/s, kbit/s, Mbit/s, Gbit/s (SI, 1000-based, lowercase k). Sizes: B, kB, MB, GB (SI) or KiB, MiB, GiB
 (IEC, 1024-based) — never mixed in one value. Times: ms, s. Percent: "0.5 %" in UI text. See
 [DATA-FORMATS.md](DATA-FORMATS.md).
-**Exception E1 (Download Calculator):** its rate units list ("Mbps", "Gbps", "MB/s") is an input vocabulary users pick
-from; it stays until the calculator's unit table is reworked.
+All tools display these units (iPerf, interface monitor, Download Calculator). Older spellings ("Mbps", "kbps", "Kib/s")
+are still accepted as input.
