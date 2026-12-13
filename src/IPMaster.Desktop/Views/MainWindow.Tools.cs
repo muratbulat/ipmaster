@@ -36,8 +36,9 @@ public partial class MainWindow
     [
         new("tools.download-calculator", Calculators, "D_ownload Calculator…", (_, _) => new TransferCalculatorWindow(new TransferCalculatorViewModel())),
         new("tools.ip-calculator", Calculators, "_IP Calculator…", (_, _) => new IpCalculatorWindow(new IpCalculatorViewModel())),
+        new("tools.raid-calculator", Calculators, "RAID Ca_lculator…", (_, _) => new RaidCalculatorWindow(new RaidCalculatorViewModel())), // L: every other letter of the name is taken (D-136)
         new("tools.device-discovery", Discovery, "_Device IP Discovery & DHCP Server…", (_, vm) => new DeviceDiscoveryWindow(vm)),
-        new("tools.topology-explorer", Discovery, "_LLDP / CDP Topology Explorer…", (_, _) => new TopologyExplorerWindow()),
+        new("tools.topology-explorer", Discovery, "LLDP / CDP Topology E_xplorer…", (_, _) => new TopologyExplorerWindow()),
         new("tools.wifi-analyzer", Discovery, "Wi-Fi Analy_zer & Optimizer…", (_, vm) => new WifiAnalyzerWindow(vm.Services.GetRequiredService<IPMaster.Core.Wifi.IWifiProvider>(),
             vm.Services.GetRequiredService<IPMaster.Core.Scanning.IIcmpProbe>())),
         new("tools.dns-tools", Diagnostics, "D_NS Tools…", (_, _) => new DnsToolsWindow()),
