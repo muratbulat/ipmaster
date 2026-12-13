@@ -78,7 +78,11 @@ public sealed record ViewSettings
         MacFormat = MacFormat,
         Separator = string.IsNullOrEmpty(CellSeparator) ? ", " : CellSeparator,
         ShowServiceNames = scan?.ShowServiceNames ?? false,
+        IsoTimestamps = IsoTimestamps,
     };
+
+    /// <summary>D-130: result-column timestamps as ISO 8601 with offset (results, CSV/TXT/HTML exports, CLI). Off by default.</summary>
+    public bool IsoTimestamps { get; set; }
 }
 
 public sealed record ShortcutBinding

@@ -42,6 +42,15 @@ public sealed record ColumnFormat
 
     public bool ShowServiceNames { get; init; }
 
+    /// <summary>
+    /// D-130 / IPM-DATA-001: timestamps in result columns (and the text exports that write them as shown) as ISO 8601 / RFC 3339
+    /// with the value's own UTC offset. Off = the released local "yyyy-MM-dd HH:mm:ss" form, kept as the default.
+    /// </summary>
+    public bool IsoTimestamps { get; init; }
+
+    /// <summary>A timestamp in the chosen form; the offset is the one stored with the value, never assumed.</summary>
+    public string Time(DateTimeOffset t) => IsoTimestamps ? t.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture) : Formats.Timestamp(t);
+
     /// <summary>MAC addresses (12 hex digits) seen on more than one IP address; rendered with a "(duplicate)" marker.</summary>
     public IReadOnlySet<string>? DuplicateMacs { get; init; }
 
@@ -257,12 +266,12 @@ public static class ColumnCatalog
     public static readonly ResultColumn TlsSubject = new("tlsSubject", "SSL Subject", ColumnKind.Text, (r, _) => ObservationText.Render(r.Tls, t => t.Subject));
     public static readonly ResultColumn TlsIssuer = new("tlsIssuer", "SSL Issuer", ColumnKind.Text, (r, _) => ObservationText.Render(r.Tls, t => t.Issuer));
     public static readonly ResultColumn TlsExpiry = new("tlsExpiry", "SSL Expiry", ColumnKind.DateTime,
-        (r, _) => ObservationText.Render(r.Tls, t => Formats.Timestamp(t.NotAfter) + (t.ChainValid ? "" : " (untrusted)")), r => r.Tls.HasValue ? r.Tls.Value!.NotAfter : null);
+        (r, f) => ObservationText.Render(r.Tls, t => f.Time(t.NotAfter) + (t.ChainValid ? "" : " (untrusted)")), r => r.Tls.HasValue ? r.Tls.Value!.NotAfter : null);
     public static readonly ResultColumn Accounts = new("accounts", "User Accounts", ColumnKind.Text, (r, f) => Join(r.Accounts, f, a => a));
     public static readonly ResultColumn LoggedOnUsers = new("loggedOn", "Logged-on Users", ColumnKind.Text, (r, f) => Join(r.LoggedOnUsers, f, a => a));
     public static readonly ResultColumn LoggedOnSids = new("sids", "Logged-on SIDs", ColumnKind.Text, (r, f) => Join(r.LoggedOnSids, f, a => a));
     public static readonly ResultColumn RemoteTime = new("remoteTime", "Remote Time", ColumnKind.DateTime,
-        (r, _) => ObservationText.Render(r.RemoteTime, t => t.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)), r => r.RemoteTime.HasValue ? r.RemoteTime.Value : null);
+        (r, f) => ObservationText.Render(r.RemoteTime, t => f.IsoTimestamps ? f.Time(t) : t.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture)), r => r.RemoteTime.HasValue ? r.RemoteTime.Value : null);
     public static readonly ResultColumn InstalledApps = new("apps", "Installed Applications", ColumnKind.Text,
         (r, f) => Join(r.InstalledApps, f, a => a.Version is { Length: > 0 } v ? $"{a.Name} {v}" : a.Name));
     public static readonly ResultColumn Shares = new("shares", "Shares", ColumnKind.Text,
@@ -271,8 +280,8 @@ public static class ColumnCatalog
     public static readonly ResultColumn Monitors = new("monitors", "Monitor", ColumnKind.Text, (r, f) => Join(r.Monitors, f, m => m.ToString()));
     public static readonly ResultColumn TerminalSessions = new("sessions", "Terminal Sessions", ColumnKind.Text, (r, f) => Join(r.TerminalSessions, f, s => s.ToString()));
     public static readonly ResultColumn Location = new("location", "Location", ColumnKind.Text, (r, _) => ObservationText.Render(r.Location, g => g.ToString()));
-    public static readonly ResultColumn LastScanned = new("lastScanned", "Last Scanned", ColumnKind.DateTime, (r, _) => Formats.Timestamp(r.LastScanned), r => r.LastScanned);
-    public static readonly ResultColumn LastSeen = new("lastSeen", "Last Seen", ColumnKind.DateTime, (r, _) => r.LastSeen is { } t ? Formats.Timestamp(t) : "", r => r.LastSeen);
+    public static readonly ResultColumn LastScanned = new("lastScanned", "Last Scanned", ColumnKind.DateTime, (r, f) => f.Time(r.LastScanned), r => r.LastScanned);
+    public static readonly ResultColumn LastSeen = new("lastSeen", "Last Seen", ColumnKind.DateTime, (r, f) => r.LastSeen is { } t ? f.Time(t) : "", r => r.LastSeen);
 
     public static IReadOnlyList<ResultColumn> All { get; } =
     [

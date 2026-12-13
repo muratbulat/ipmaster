@@ -398,6 +398,8 @@
             <CheckBox Content="Show long values on multiple lines" IsChecked="{Binding MultiLineCells}" />
             <CheckBox Content="Case-insensitive sorting" IsChecked="{Binding CaseInsensitiveSort}" />
             <CheckBox Content="Automatically expand devices with shares" IsChecked="{Binding AutoExpand}" />
+            <CheckBox Content="ISO 8601 timestamps with UTC offset in results and exports" IsChecked="{Binding IsoTimestamps}"
+                      ToolTip.Tip="For example 2026-12-13T09:41:05+03:00. Off: the local form 2026-12-13 09:41:05. JSON and XML always use ISO 8601." />
             <CheckBox Content="Protect CSV against spreadsheet formula injection (prefix =, +, -, @ with ')" IsChecked="{Binding CsvProtectFormulas}" />
           </StackPanel>
         </ScrollViewer>

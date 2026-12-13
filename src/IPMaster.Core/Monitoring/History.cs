@@ -135,8 +135,8 @@ public sealed class HistoryView
     {
         ArgumentNullException.ThrowIfNull(s);
         if (!s.Enabled) yield break;
-        if (s.ShowFirstSeen) yield return new ResultColumn("h:first", "First Seen", ColumnKind.DateTime, (d, _) => For(d) is { } h ? HistoryText.Relative(h.FirstSeen, now()) : "", d => For(d)?.FirstSeen);
-        if (s.ShowLastSeen) yield return new ResultColumn("h:last", "Last Seen (History)", ColumnKind.DateTime, (d, _) => For(d) is { } h ? HistoryText.Relative(h.LastSeen, now()) : "", d => For(d)?.LastSeen);
+        if (s.ShowFirstSeen) yield return new ResultColumn("h:first", "First Seen", ColumnKind.DateTime, (d, f) => For(d) is { } h ? (f.IsoTimestamps ? f.Time(h.FirstSeen) : HistoryText.Relative(h.FirstSeen, now())) : "", d => For(d)?.FirstSeen);
+        if (s.ShowLastSeen) yield return new ResultColumn("h:last", "Last Seen (History)", ColumnKind.DateTime, (d, f) => For(d) is { } h ? (f.IsoTimestamps ? f.Time(h.LastSeen) : HistoryText.Relative(h.LastSeen, now())) : "", d => For(d)?.LastSeen);
         if (s.ShowAvailability)
         {
             yield return new ResultColumn("h:avail", "Availability", ColumnKind.Number,
