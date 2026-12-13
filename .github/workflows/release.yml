@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write      # build provenance (IPM-REL-004)
+  attestations: write
 
 env:
   DOTNET_NOLOGO: true
@@ -54,6 +56,22 @@ jobs:
             }
             foreach ($w in $wanted) { if ($names -notcontains $w) { throw "$($p.Name) lacks $w" } }
           }
+      # IPM-REL-003: CycloneDX SBOM of the shipped executable (no test projects), listed in SHA256SUMS.txt like every package
+      - name: Generate the SBOM
+        shell: pwsh
+        run: |
+          dotnet tool install CycloneDX --version 6.3.2 --tool-path artifacts/tools
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          $name = "IPMaster-$v-sbom.cdx.json"
+          ./artifacts/tools/dotnet-CycloneDX src/IPMaster.Desktop/IPMaster.Desktop.csproj -o artifacts/release-ci/packages -fn $name -F Json -sn IPMaster -sv $v -t
+          $sbom = Join-Path artifacts/release-ci/packages $name
+          if (-not (Test-Path $sbom)) { throw 'the SBOM was not written' }
+          "$((Get-FileHash $sbom -Algorithm SHA256).Hash.ToLowerInvariant())  $name" | Add-Content -Encoding utf8NoBOM artifacts/release-ci/packages/SHA256SUMS.txt
+      # IPM-REL-004: signed SLSA build provenance for every package (verify: gh attestation verify <file> -R muratbulat/ipmaster)
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: artifacts/release-ci/packages/*
       - name: Create the draft release
         shell: pwsh
         env:
