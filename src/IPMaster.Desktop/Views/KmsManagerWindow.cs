@@ -531,7 +531,7 @@ internal sealed class KmsConversionWindow : Window
             _status.Text = IPMaster.Infrastructure.Management.Shell.OpenUrl(KmsConversion.OfficeDeploymentToolDownload).Message; // Microsoft's download page; nothing is installed
             return Task.CompletedTask;
         });
-        var docs = Ui.Button("Microsoft Documentation", () =>
+        var docs = Ui.Button("Microsoft documentation", () =>
         {
             _status.Text = IPMaster.Infrastructure.Management.Shell.OpenUrl(Selected?.Kind == ConversionKind.OfficeDeploymentTool ? KmsConversion.OfficeLtscDeployDoc
                 : Selected?.Kind == ConversionKind.ServerEvaluation ? KmsConversion.ServerConversionDoc : KmsCatalog.WindowsSource).Message;

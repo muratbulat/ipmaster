@@ -96,7 +96,7 @@
               <CheckBox Content="Scan in random order" IsChecked="{Binding RandomOrder}" />
               <CheckBox Content="Show last-scan and last-seen times" IsChecked="{Binding ShowTimestamps}" />
               <CheckBox Content="Minimise to the notification area" IsChecked="{Binding MinimizeToTray}" ToolTip.Tip="When minimised, IPMaster hides its window and stays in the notification area (system tray)." />
-              <CheckBox Content="Show device type" IsChecked="{Binding ShowDeviceType}" ToolTip.Tip="Device Type is built only from what the scan observed (Windows version, RTSP stream, print ports, SMB shares) plus the NIC vendor when vendor lookup is on. No online service." />
+              <CheckBox Content="Show device type" IsChecked="{Binding ShowDeviceType}" ToolTip.Tip="The device type is built only from what the scan observed (Windows version, RTSP stream, print ports, SMB shares) plus the NIC vendor when vendor lookup is on. No online service." />
             </UniformGrid>
             <StackPanel Orientation="Horizontal" Spacing="8">
               <CheckBox Content="Determine packet loss and jitter, echo requests:" IsChecked="{Binding DeterminePacketLossAndJitter}" />

@@ -1010,7 +1010,7 @@ public class ExternalToolsWindowTests
                 var buttons = w.GetLogicalDescendants().OfType<Button>().Select(b => b.Content as string).ToList();
                 Assert.Contains("Install…", buttons);
                 Assert.Contains("Browse…", buttons);
-                Assert.Contains("Open Official Website", buttons);
+                Assert.Contains("Open official website", buttons);
                 Assert.Contains("Install missing…", buttons);
                 w.Width = w.MinWidth;
                 w.Height = w.MinHeight;

@@ -251,7 +251,7 @@ internal sealed class ExternalToolsWindow : Window
             buttons.Add(remove);
         }
 
-        var site = Ui.Button("Open Official Website", () =>
+        var site = Ui.Button("Open official website", () =>
         {
             _status.Text = Shell.OpenUrl(spec.Website).Message; // a constant HTTPS address from the catalog
             return Task.CompletedTask;

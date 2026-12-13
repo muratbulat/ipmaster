@@ -102,7 +102,7 @@ internal sealed class DnsDiagnosticsView : UserControl, IDisposable
         var compare = Run("Compare servers", "Comparing servers", (i, ct) => DnsDiagnostics.CompareAsync(i.Name, i.Type, i.Servers, i.Options, ct));
         ToolTip.SetTip(compare, "Asks every listed server the same question and compares the record sets (order ignored; TTL differences listed separately).");
         var reverse = Run("Check forward/reverse", "Checking forward and reverse records", (i, ct) => DnsDiagnostics.ForwardReverseAsync(i.Name, i.Servers[0], i.Options, ct));
-        ToolTip.SetTip(reverse, "Resolves the name (A and AAAA), then the PTR of every address, then those names again: Confirmed, MissingPtr, Mismatch or Inconclusive. Uses the first server.");
+        ToolTip.SetTip(reverse, "Resolves the name (A and AAAA), then the PTR of every address, then those names again: Confirmed, MissingPtr, Mismatch or Inconclusive. Uses the first server."); // ux-exception: DNS check result names
         var cancel = Ui.Button("Cancel", () =>
         {
             runner.Cancel();

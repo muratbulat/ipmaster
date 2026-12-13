@@ -6,29 +6,29 @@ namespace IPMaster.Desktop.ViewModels;
 
 /// <summary>
 /// Download Calculator: file size, transfer speed and an efficiency assumption in, estimated time and technical figures out,
-/// recalculated on every change. Decimal units only (KB = 1,000 bytes … PB = 10^15 bytes; kbps/Mbps/Gbps are bits, MB/s and
+/// recalculated on every change. Decimal units only (kB = 1,000 bytes … PB = 10^15 bytes; kbit/s, Mbit/s, Gbit/s are bits, MB/s and
 /// GB/s bytes per second). The arithmetic is the exact <see cref="TransferCalculator"/>; nothing is downloaded or measured.
 /// The speed slider (<see cref="SpeedPosition"/>, D-112) and the speed field update each other without loops: a typed
 /// speed moves the slider and is never rounded; a dragged position writes a three-digit speed and is not moved back.
 /// </summary>
 public sealed partial class TransferCalculatorViewModel : ObservableObject
 {
-    public static readonly string[] SizeUnits = ["KB", "MB", "GB", "TB", "PB"];
+    public static readonly string[] SizeUnits = ["kB", "MB", "GB", "TB", "PB"];
 
-    public static readonly string[] SpeedUnits = ["kbps", "Mbps", "Gbps", "MB/s", "GB/s"];
+    public static readonly string[] SpeedUnits = ["kbit/s", "Mbit/s", "Gbit/s", "MB/s", "GB/s"];
 
-    public static readonly string[] QuickSpeeds = ["100 Mbps", "1 Gbps", "10 Gbps", "25 Gbps", "100 Gbps"];
+    public static readonly string[] QuickSpeeds = ["100 Mbit/s", "1 Gbit/s", "10 Gbit/s", "25 Gbit/s", "100 Gbit/s"];
 
     /// <summary>Planning assumptions, not measurements: the share of the link speed the transfer achieves.</summary>
     public static readonly (int Percent, string Label)[] Efficiencies = [(100, "100% — Theoretical"), (95, "95% — Efficient"), (90, "90% — Typical"), (80, "80% — Conservative")];
 
-    public const string UnitsNote = "Decimal (SI) units: 1 KB = 1,000 bytes, 1 MB = 10^6, 1 GB = 10^9, 1 TB = 10^12, 1 PB = 10^15 bytes. "
-                                    + "Speeds in bps are bits per second (1 byte = 8 bits), so 1 Gbps = 125 MB/s. Binary units (KiB, MiB, GiB = 2^10, 2^20, 2^30 bytes) are not used.";
+    public const string UnitsNote = "Decimal (SI) units: 1 kB = 1,000 bytes, 1 MB = 10^6, 1 GB = 10^9, 1 TB = 10^12, 1 PB = 10^15 bytes. "
+                                    + "Speeds in bit/s are bits per second (1 byte = 8 bits), so 1 Gbit/s = 125 MB/s. Binary units (KiB, MiB, GiB = 2^10, 2^20, 2^30 bytes) are not used.";
 
     private static readonly Dictionary<string, string> Catalog = new(StringComparer.Ordinal)
     {
-        ["KB"] = "kB", ["MB"] = "MB", ["GB"] = "GB", ["TB"] = "TB", ["PB"] = "PB",
-        ["kbps"] = "kb", ["Mbps"] = "Mb", ["Gbps"] = "Gb", ["MB/s"] = "MB", ["GB/s"] = "GB",
+        ["kB"] = "kB", ["MB"] = "MB", ["GB"] = "GB", ["TB"] = "TB", ["PB"] = "PB",
+        ["kbit/s"] = "kb", ["Mbit/s"] = "Mb", ["Gbit/s"] = "Gb", ["MB/s"] = "MB", ["GB/s"] = "GB",
     };
 
     private readonly CultureInfo _culture;
@@ -51,9 +51,9 @@ public sealed partial class TransferCalculatorViewModel : ObservableObject
 
     [ObservableProperty] public partial string SpeedText { get; set; } = "";
 
-    [ObservableProperty] public partial string SpeedUnit { get; set; } = "Mbps";
+    [ObservableProperty] public partial string SpeedUnit { get; set; } = "Mbit/s";
 
-    /// <summary>Slider position, 0 (1 Mbps) … 9 (200 Gbps); see <see cref="SpeedScale"/>.</summary>
+    /// <summary>Slider position, 0 (1 Mbit/s) … 9 (200 Gbit/s); see <see cref="SpeedScale"/>.</summary>
     [ObservableProperty] public partial double SpeedPosition { get; set; }
 
     /// <summary>Index into <see cref="Efficiencies"/>.</summary>
@@ -65,7 +65,7 @@ public sealed partial class TransferCalculatorViewModel : ObservableObject
     /// <summary>What the result assumes: "Theoretical throughput" or the chosen efficiency.</summary>
     [ObservableProperty] public partial string ResultNote { get; set; } = "";
 
-    /// <summary>The speed in the other notation ("100 Mbps = 12.5 MB/s"): bits and bytes side by side.</summary>
+    /// <summary>The speed in the other notation ("100 Mbit/s = 12.5 MB/s"): bits and bytes side by side.</summary>
     [ObservableProperty] public partial string SpeedNote { get; set; } = "";
 
     [ObservableProperty] public partial string Error { get; set; } = "";
@@ -117,7 +117,7 @@ public sealed partial class TransferCalculatorViewModel : ObservableObject
     {
         if (_positionFromSpeed) return;
         var bps = SpeedScale.FromPosition(value);
-        var unit = SpeedUnit is "MB/s" or "GB/s" ? (bps >= Bits("GB") ? "GB/s" : "MB/s") : bps >= Bits("Gb") ? "Gbps" : "Mbps";
+        var unit = SpeedUnit is "MB/s" or "GB/s" ? (bps >= Bits("GB") ? "GB/s" : "MB/s") : bps >= Bits("Gb") ? "Gbit/s" : "Mbit/s";
         _fromSlider = true;
         try
         {
@@ -138,11 +138,11 @@ public sealed partial class TransferCalculatorViewModel : ObservableObject
         SizeText = "10";
         SizeUnit = "GB";
         SpeedText = "100";
-        SpeedUnit = "Mbps";
+        SpeedUnit = "Mbit/s";
         EfficiencyIndex = 0;
     });
 
-    /// <summary>"1 Gbps" → 1 and Gbps.</summary>
+    /// <summary>"1 Gbit/s" → 1 and Gbit/s.</summary>
     public void ApplyPreset(string preset)
     {
         ArgumentNullException.ThrowIfNull(preset);
@@ -212,7 +212,7 @@ public sealed partial class TransferCalculatorViewModel : ObservableObject
         var r = TransferCalculator.Time(sizeBits, bitsPerSecond, efficiency);
         Result = SpeedScale.CompactDuration(r.Seconds, _culture);
         ResultNote = percent == 100 ? "Theoretical throughput" : $"At {percent} % of the link speed (planning assumption)";
-        var bits = SpeedUnit!.EndsWith("bps", StringComparison.Ordinal);
+        var bits = SpeedUnit!.EndsWith("bit/s", StringComparison.Ordinal);
         var other = TransferCalculator.Best(bitsPerSecond, bits ? UnitGroup.DecimalBytes : UnitGroup.DecimalBits);
         SpeedNote = $"{SpeedText} {SpeedUnit} = {TransferCalculator.Format(bitsPerSecond, other, _culture, rate: true)}";
 

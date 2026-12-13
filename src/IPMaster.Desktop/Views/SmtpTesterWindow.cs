@@ -216,7 +216,7 @@ internal sealed class SmtpTesterWindow : Window
         f.Full(Check("Validate Server Certificate", nameof(_vm.ValidateCertificate)));
         f.Full(Bound(Check("Allow password authentication over an unencrypted connection (isolated lab diagnostics only)", nameof(_vm.AllowPlaintextAuth)), IsEnabledProperty, nameof(_vm.UsesAuth)));
         f.Full(Form.Hint("TLS validates the certificate against, and sends SNI for, the name entered in SMTP Server. Connecting by IP address usually fails the certificate name check — the result explains it. "
-                         + "STARTTLS Required never falls back to plaintext. Auto chooses the strongest password mechanism the server offers; OAuth (XOAUTH2/OAUTHBEARER) is not supported."));
+                         + "STARTTLS required never falls back to plaintext. Auto chooses the strongest password mechanism the server offers; OAuth (XOAUTH2/OAUTHBEARER) is not supported."));
         return f.Grid;
     }
 
@@ -263,7 +263,7 @@ internal sealed class SmtpTesterWindow : Window
             _vm.GenerateTestMessage();
             return Task.CompletedTask;
         });
-        ToolTip.SetTip(gen, "Fills Subject and Body with a clearly marked diagnostic message, a timestamp and a unique test id.");
+        ToolTip.SetTip(gen, "Fills the subject and body with a clearly marked diagnostic message, a timestamp and a unique test id.");
         f.Full(gen);
         f.Full(Form.Hint("Envelope addresses default to the message fields; override them to test MAIL FROM / RCPT TO separately. Bcc recipients are only in the envelope. Message content and attachments are summarised in the log, not logged."));
         return f.Grid;
@@ -344,7 +344,7 @@ internal sealed class SmtpTesterWindow : Window
         DockPanel.SetDock(logButtons, Dock.Right);
         logHeader.Children.Add(logButtons);
         var logTitle = new TextBlock { Text = "SMTP Session Log", FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        ToolTip.SetTip(logTitle, "Passwords, authentication data and message content are never recorded; Copy and Save export the same redacted text.");
+        ToolTip.SetTip(logTitle, "Passwords, authentication data and message content are never recorded; copying and saving the log export the same redacted text.");
         logHeader.Children.Add(logTitle);
 
         var g = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,2*,Auto,Auto,3*"), Margin = new Thickness(0, 8, 0, 0) };

@@ -48,7 +48,7 @@ internal sealed class IpCalculatorWindow : Window
             Items =
             {
                 new TabItem { Header = "Calculator", Content = Scroll(CalculatorTab()) },
-                new TabItem { Header = "Split Subnet", Content = SplitTab() },
+                new TabItem { Header = "Split subnet", Content = SplitTab() },
                 new TabItem { Header = "Range Tools", Content = Scroll(RangeTab()) },
             },
         };

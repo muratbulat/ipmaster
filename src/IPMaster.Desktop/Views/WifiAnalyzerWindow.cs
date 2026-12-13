@@ -173,9 +173,9 @@ internal sealed class WifiAnalyzerWindow : Window
             {
                 new TabItem { Header = "Networks", Content = NetworksTab() },
                 new TabItem { Header = "Channels", Content = ChannelsTab() },
-                new TabItem { Header = "Live Monitoring", Content = MonitoringTab() },
+                new TabItem { Header = "Live monitoring", Content = MonitoringTab() },
                 new TabItem { Header = "Roaming", Content = RoamingTab() },
-                new TabItem { Header = "Site Survey", Content = SurveyTab() },
+                new TabItem { Header = "Site survey", Content = SurveyTab() },
                 new TabItem { Header = "Optimization", Content = OptimizationTab() },
                 new TabItem { Header = "Reports", Content = ReportsTab() },
             },

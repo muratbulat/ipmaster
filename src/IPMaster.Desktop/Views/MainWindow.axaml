@@ -280,11 +280,11 @@
         <Button Content="Stop all" Command="{Binding StopAllMonitoringCommand}" Padding="8,2"
                 AutomationProperties.Name="Stop all monitoring" ToolTip.Tip="Stop monitoring every device (history is kept; scans are not affected)" />
         <Button Content="Pause" Command="{Binding PauseAllMonitoringCommand}" IsVisible="{Binding IsMonitoringRunning}" Padding="8,2"
-                AutomationProperties.Name="Pause all monitoring" ToolTip.Tip="Send no pings until Resume; monitored devices and history are kept" />
+                AutomationProperties.Name="Pause all monitoring" ToolTip.Tip="Send no pings until resumed; monitored devices and history are kept" />
         <Button Content="Resume" Command="{Binding ResumeAllMonitoringCommand}" IsVisible="{Binding IsMonitoringPaused}" Padding="8,2"
                 AutomationProperties.Name="Resume all monitoring" />
         <Button Content="Resume automatic" Command="{Binding ResumeAutomaticMonitoringCommand}" IsVisible="{Binding AutomaticMonitoringSuppressed}" Padding="8,2"
-                AutomationProperties.Name="Resume automatic monitoring" ToolTip.Tip="Monitor All enrols online devices again" />
+                AutomationProperties.Name="Resume automatic monitoring" ToolTip.Tip="Monitor all enrols online devices again" />
       </StackPanel>
     </Border>
 

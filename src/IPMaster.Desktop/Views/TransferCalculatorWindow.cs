@@ -42,7 +42,7 @@ internal sealed class TransferCalculatorWindow : Window
             Ticks = [.. Enumerable.Range(0, SpeedScale.Labels.Count).Select(i => (double)i)], Margin = new Thickness(0, 4, 0, 0),
         };
         slider.Bind(RangeBase.ValueProperty, new ReflectionBinding(nameof(vm.SpeedPosition)) { Source = vm, Mode = BindingMode.TwoWay });
-        AutomationProperties.SetName(slider, "Transfer speed, 1 Mbps to 200 Gbps");
+        AutomationProperties.SetName(slider, "Transfer speed, 1 Mbit/s to 200 Gbit/s");
         ToolTip.SetTip(slider, "Drag or use the arrow keys (Page Up / Page Down: next mark). Type a value in the field for an exact speed.");
 
         var presets = TransferCalculatorViewModel.QuickSpeeds.Select(p =>
@@ -106,7 +106,7 @@ internal sealed class TransferCalculatorWindow : Window
                 new TextBlock { Text = TransferCalculatorViewModel.UnitsNote, Classes = { "hint" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) },
             },
         };
-        var expander = new Expander { Header = "Technical Details", Content = details, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
+        var expander = new Expander { Header = "Technical details", Content = details, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
         AutomationProperties.SetName(expander, "Technical details");
 
         // --- actions ---
@@ -115,7 +115,7 @@ internal sealed class TransferCalculatorWindow : Window
             vm.Reset();
             return Task.CompletedTask;
         });
-        ToolTip.SetTip(reset, "10 GB at 100 Mbps, 100 % efficiency");
+        ToolTip.SetTip(reset, "10 GB at 100 Mbit/s, 100 % efficiency");
         var copy = ToolKit.CopyButton(this, vm.CopyText, "Copy result");
         ToolTip.SetTip(copy, "Copy the inputs and the result as text");
         var buttons = new DockPanel { LastChildFill = false, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };

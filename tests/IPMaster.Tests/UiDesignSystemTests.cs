@@ -508,7 +508,7 @@ public class WifiWindowTests
                         Assert.True(advice > 0, "the advisor shows recommendations");
                     }
 
-                    if (((TabItem)tabs.Items[i]!).Header as string == "Site Survey") MeasureThreePoints(window);
+                    if (((TabItem)tabs.Items[i]!).Header as string == "Site survey") MeasureThreePoints(window);
                     HeadlessUi.Snapshot(window, $"Wi-Fi Analyzer - {((TabItem)tabs.Items[i]!).Header} - {variant}");
                 }
             }

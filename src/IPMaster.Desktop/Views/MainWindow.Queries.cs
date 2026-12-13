@@ -82,13 +82,13 @@ public partial class MainWindow
         Vm.StatusText = $"Added {targets.Count} computer(s) from Active Directory.";
     }
 
-    /// <summary>Context menu "Rescan Column": reruns one query column for the selected devices (SCN-04).</summary>
+    /// <summary>Context menu "Rescan column": reruns one query column for the selected devices (SCN-04).</summary>
     private void AddQueryRescanItems(ContextMenu menu, IReadOnlyList<DeviceNode> nodes, Func<string, Action, MenuItem> item)
     {
         if (Vm is null) return;
         var queries = Vm.Settings.Queries.Enabled.ToList();
         if (queries.Count == 0) return;
-        var root = new MenuItem { Header = "Rescan Column" };
+        var root = new MenuItem { Header = "Rescan column" };
         foreach (var group in queries.GroupBy(q => q.Kind).OrderBy(g => g.Key))
         {
             foreach (var q in group)
