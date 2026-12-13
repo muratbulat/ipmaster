@@ -72,8 +72,8 @@ internal sealed class TcpTesterWindow : Window
         var error = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
         f.Full(error);
 
-        var grid = Ui.Grid(("Target", "Target", 200), ("Connected IP", "Ip", 170), ("OK", "Successes", 60), ("Failed", "Failures", 80), ("Consecutive Failures", "Consecutive", 175),
-            ("Last Success", "LastSuccess", 120), ("Last Failure", "LastFailure", 120), ("Last Result", "LastResult", 220), ("Avg ms", "Average", 80), ("Min ms", "Min", 80), ("Max ms", "Max", 80));
+        var grid = Ui.Grid(("Target", "Target", 200), ("Connected IP", "Ip", 170), ("OK", "Successes", 60), ("Failed", "Failures", 80), ("Consecutive failures", "Consecutive", 175),
+            ("Last success", "LastSuccess", 120), ("Last failure", "LastFailure", 120), ("Last result", "LastResult", 220), ("Avg ms", "Average", 80), ("Min ms", "Min", 80), ("Max ms", "Max", 80));
         Avalonia.Automation.AutomationProperties.SetName(grid, "Targets summary");
         var chart = new ConnectChart();
         var logBox = ToolKit.ReportBox("Attempt log");

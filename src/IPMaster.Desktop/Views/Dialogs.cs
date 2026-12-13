@@ -386,7 +386,7 @@ internal static partial class Dialogs
         var saved = layout.ToDictionary(l => l.Id, StringComparer.OrdinalIgnoreCase);
         var ordered = Core.Results.ColumnCatalog.Arrange(enabled, layout.Select(l => l with { Visible = true }).ToList());
         var items = new System.Collections.ObjectModel.ObservableCollection<ViewModels.CheckItem>(
-            ordered.Select(c => new ViewModels.CheckItem(c.Id, c.Header, !saved.TryGetValue(c.Id, out var l) || l.Visible)));
+            ordered.Select(c => new ViewModels.CheckItem(c.Id, c.DisplayHeader, !saved.TryGetValue(c.Id, out var l) || l.Visible)));
         var list = new ListBox { ItemsSource = items, SelectionMode = SelectionMode.Single };
         list.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<ViewModels.CheckItem>((item, _) =>
             new CheckBox { [!ContentControl.ContentProperty] = new Avalonia.Data.ReflectionBinding("Name"), [!CheckBox.IsCheckedProperty] = new Avalonia.Data.ReflectionBinding("IsChecked") { Mode = Avalonia.Data.BindingMode.TwoWay }, IsEnabled = item?.Id != "ip" });

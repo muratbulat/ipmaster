@@ -85,7 +85,7 @@ internal sealed class NotificationCenterWindow : Window
     private readonly NumericUpDown _flapThreshold = ToolKit.Number(6, 0, 100, "Flap threshold");
     private readonly NumericUpDown _flapWindow = ToolKit.Number(10, 1, 1440, "Flap window minutes");
     private readonly CheckBox _redactAddresses = Check("Replace IP and MAC addresses with [redacted] in sent text");
-    private readonly CheckBox _redactHosts = Check("Replace host names with [redacted] in sent text");
+    private readonly CheckBox _redactHosts = Check("Replace hostnames with [redacted] in sent text");
     private readonly CheckBox _quiet = Check("Quiet hours");
     private readonly TextBox _quietStart = ToolKit.Text("Quiet hours start", "HH:mm", 90);
     private readonly TextBox _quietEnd = ToolKit.Text("Quiet hours end", "HH:mm", 90);
@@ -651,7 +651,7 @@ internal sealed class NotificationCenterWindow : Window
         var severities = Enum.GetValues<NotificationSeverity>();
         var severity = f.Add("Minimum severity", ToolKit.Combo("Minimum severity", severities.Select(s => s.ToString()), Array.IndexOf(severities, r.MinSeverity), 180));
         var targets = f.Add("Targets", ToolKit.Text("Target filter", "empty = all; e.g. 10.0.0.5, 192.168.1.0/24, srv-*", text: r.TargetFilter));
-        f.Full(Form.Info("Targets: IP addresses, CIDR blocks or host names with * and ?, separated by commas. A recovery event matches whatever its severity."));
+        f.Full(Form.Info("Targets: IP addresses, CIDR blocks or hostnames with * and ?, separated by commas. A recovery event matches whatever its severity."));
         var profiles = new StackPanel { Spacing = 2 };
         var profileBoxes = Current.Profiles.Select(p => (p.Id, Box: new CheckBox { Content = $"{p.Name} ({ProviderName(p.Kind)}{(p.Enabled ? "" : ", disabled")})", IsChecked = r.ProfileIds.Contains(p.Id) })).ToList();
         foreach (var (_, box) in profileBoxes) profiles.Children.Add(box);

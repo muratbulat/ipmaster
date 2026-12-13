@@ -132,7 +132,7 @@ internal sealed class IperfWindow : Window
     private readonly TextBlock _engineNote = new() { TextWrapping = TextWrapping.Wrap, Classes = { Styling.Theme.Classes.Hint } };
     private readonly RadioButton _client = new() { Content = "Client", GroupName = "iperfMode", IsChecked = true };
     private readonly RadioButton _server = new() { Content = "Server", GroupName = "iperfMode" };
-    private readonly TextBox _host = ToolKit.Text("Server", "host name, IPv4 or IPv6 address", 300);
+    private readonly TextBox _host = ToolKit.Text("Server", "hostname, IPv4 or IPv6 address", 300);
     private readonly NumericUpDown _port = ToolKit.Number(5201, 1, 65535, "Port", 110);
     private readonly ComboBox _protocol = ToolKit.Combo("Protocol", Protocols, 0, 110);
     private readonly ComboBox _direction = ToolKit.Combo("Direction", Directions, 0, 150);

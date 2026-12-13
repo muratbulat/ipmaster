@@ -363,7 +363,7 @@ internal sealed class DeviceHistoryWindow : Window
         Title = $"History — {title}";
         Width = 760;
         Height = 520;
-        var grid = Ui.Grid(("Date/Time", "Time", 170), ("Status", "Status", 90), ("IP Address", "Ip", 140), ("Host Name", "Host", 200), ("Response", "Rtt", 0));
+        var grid = Ui.Grid(("Date/Time", "Time", 170), ("Status", "Status", 90), ("IP address", "Ip", 140), ("Hostname", "Host", 200), ("Response", "Rtt", 0));
         var list = store.Timeline(network, mac, from);
         grid.ItemsSource = list.Select(s => new Row(s.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), s.Online ? "online" : "offline", s.Ip, s.Host,
             s.RttMs is { } r ? (r < 1 ? "<1 ms" : $"{r:0} ms") : "")).ToList();
@@ -388,8 +388,8 @@ internal sealed class InventoryWindow : Window
         Avalonia.Automation.AutomationProperties.SetName(period, "Period");
         Avalonia.Automation.AutomationProperties.SetName(show, "Show");
         Avalonia.Automation.AutomationProperties.SetName(find, "Find a device");
-        var grid = Ui.Grid(("MAC Address", "Mac", 160), ("Last IP", "Ip", 130), ("Host Name", "Host", 200), ("First Seen", "FirstSeen", 150), ("Last Seen", "LastSeen", 150),
-            ("Availability", "Availability", 130), ("Recent Response Times", "Recent", 0));
+        var grid = Ui.Grid(("MAC address", "Mac", 160), ("Last IP", "Ip", 130), ("Hostname", "Host", 200), ("First seen", "FirstSeen", 150), ("Last seen", "LastSeen", 150),
+            ("Availability", "Availability", 130), ("Recent response times", "Recent", 0));
         var status = new TextBlock { Opacity = 0.8 };
         var network = vm.Ops.HistoryView.Network;
         IReadOnlyDictionary<string, HistoryDevice> all = new Dictionary<string, HistoryDevice>();

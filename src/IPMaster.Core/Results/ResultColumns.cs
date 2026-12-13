@@ -60,6 +60,12 @@ public sealed record ColumnFormat
 public sealed record ResultColumn(string Id, string Header, ColumnKind Kind, Func<DeviceResult, ColumnFormat, string> Render,
     Func<DeviceResult, IComparable?>? Value = null)
 {
+    /// <summary>
+    /// The grid caption (D-129, IPM-DATA-011): the built-in column's display name, else <see cref="Header"/>. <see cref="Header"/>
+    /// is the export name — CSV/TXT/HTML/XML/JSON/SQLite headers, CLI tables, notifications — and never changes with UI wording.
+    /// </summary>
+    public string DisplayHeader => ColumnDisplayNames.For(Id) ?? Header;
+
     public string Text(DeviceResult device) => Render(device, ColumnFormat.Default);
 
     public string Text(DeviceResult device, ColumnFormat format) => Render(device, format);
@@ -360,7 +366,7 @@ public static class ColumnCatalog
         {
             var n = raw.Trim();
             if (n.Length == 0) continue;
-            var c = available.FirstOrDefault(c => string.Equals(c.Header, n, StringComparison.OrdinalIgnoreCase)
+            var c = available.FirstOrDefault(c => string.Equals(c.Header, n, StringComparison.OrdinalIgnoreCase) || string.Equals(c.DisplayHeader, n, StringComparison.OrdinalIgnoreCase)
                                             || string.Equals(c.Id, n, StringComparison.OrdinalIgnoreCase));
             if (c is null) unknown.Add(n);
             else if (!cols.Contains(c)) cols.Add(c);
@@ -408,4 +414,27 @@ public static class DuplicateMacs
             .Select(g => g.Key)
             .ToHashSet(StringComparer.Ordinal);
     }
+}
+
+/// <summary>
+/// Display names of the built-in columns, keyed by the stable column id (D-129). Export names stay in each column's
+/// <see cref="ResultColumn.Header"/>; user-defined columns (queries, friendly data, virtual columns) show their own name.
+/// </summary>
+public static class ColumnDisplayNames
+{
+    private static readonly Dictionary<string, string> Names = new(StringComparer.Ordinal)
+    {
+        ["ip"] = "IP address", ["status"] = "Status", ["rtt"] = "Response time", ["hostName"] = "Hostname", ["mac"] = "MAC address",
+        ["vendor"] = "NIC vendor", ["deviceType"] = "Device type", ["ttl"] = "TTL", ["pingMethod"] = "Ping method", ["loss"] = "Packet loss",
+        ["jitter"] = "Jitter", ["netbios"] = "NetBIOS name", ["workgroup"] = "Workgroup/domain", ["os"] = "Windows version",
+        ["ipv6"] = "IPv6 address", ["tcpPorts"] = "Open TCP ports", ["udpPorts"] = "UDP ports", ["banners"] = "Services",
+        ["rtsp"] = "RTSP streams", ["tlsSubject"] = "TLS subject", ["tlsIssuer"] = "TLS issuer", ["tlsExpiry"] = "TLS expiry",
+        ["accounts"] = "User accounts", ["loggedOn"] = "Logged-on users", ["sids"] = "Logged-on SIDs", ["remoteTime"] = "Remote time",
+        ["apps"] = "Installed applications", ["shares"] = "Shares", ["monitors"] = "Monitor", ["sessions"] = "Terminal sessions",
+        ["location"] = "Location", ["lastScanned"] = "Last scanned", ["lastSeen"] = "Last seen",
+        ["h:first"] = "First seen", ["h:last"] = "Last seen (history)", ["h:avail"] = "Availability", ["friendly"] = "Friendly name",
+    };
+
+    /// <summary>The display name of a built-in column; null for columns that show their own name.</summary>
+    public static string? For(string id) => Names.GetValueOrDefault(id);
 }

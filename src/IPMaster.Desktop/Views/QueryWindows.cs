@@ -143,7 +143,7 @@ internal sealed partial class QueryKindPanel : UserControl
             return;
         }
 
-        var cols = new List<(string, string, double)> { ("On", "On", 44), ("Item Name", "Name", 190), (SummaryHeader(kind), "Summary", 0), ("Authentication", "Credential", 150) };
+        var cols = new List<(string, string, double)> { ("On", "On", 44), ("Item name", "Name", 190), (SummaryHeader(kind), "Summary", 0), ("Authentication", "Credential", 150) };
         if (_hasLocal) cols.Add(("Local Value", "Local", 240));
         _grid = Ui.Grid([.. cols]);
         _grid.DoubleTapped += async (_, _) => await EditSelected();

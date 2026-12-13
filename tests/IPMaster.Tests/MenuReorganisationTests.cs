@@ -313,7 +313,7 @@ public class UnifiedToolWindowTests
         w.Show();
         try
         {
-            Assert.Equal(["Local Range", "From Host Name", "External IP"], Headers(w));
+            Assert.Equal(["Local range", "From hostname", "External IP"], Headers(w));
             w.Tabs.SelectedIndex = IpAddressToolsWindow.ExternalIpTab;
             UiDesignSystemTests.Dispatch();
             var view = w.GetVisualDescendants().OfType<ExternalIpView>().Single();

@@ -158,8 +158,8 @@ internal sealed class DiscoveryWindow : Window
         MinHeight = 300;
         var onvif = protocol == DiscoveryProtocol.Onvif;
         var grid = onvif
-            ? Ui.Grid(("Brand & Model", "BrandModel", 220), ("Firmware & Serial", "FirmwareSerial", 200), ("IP Address", "Ip", 140), ("Stream URL", "Url", 0))
-            : Ui.Grid(("Device Type", "Type", 180), ("Device Name", "Name", 220), ("IP Address", "Ip", 140), ("Device User Interface", "Url", 0));
+            ? Ui.Grid(("Brand & model", "BrandModel", 220), ("Firmware & serial", "FirmwareSerial", 200), ("IP address", "Ip", 140), ("Stream URL", "Url", 0))
+            : Ui.Grid(("Device type", "Type", 180), ("Device name", "Name", 220), ("IP address", "Ip", 140), ("Device user interface", "Url", 0));
         var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "status" } };
         var user = new TextBox { PlaceholderText = "user", Width = 140 };
         var pass = new TextBox { PlaceholderText = "password", Width = 140, PasswordChar = '•' };
@@ -232,7 +232,7 @@ internal sealed class DhcpWindow : Window
         Height = 640;
         MinWidth = Styling.Theme.ToolMinWidth;
         MinHeight = Styling.Theme.ToolMinHeight;
-        var grid = Ui.Grid(("Type", "Type", 70), ("DHCP Server", "Server", 140), ("Offered Address", "Offered", 130), ("Gateway", "Gateway", 130), ("DNS", "Dns", 160),
+        var grid = Ui.Grid(("Type", "Type", 70), ("DHCP server", "Server", 140), ("Offered address", "Offered", 130), ("Gateway", "Gateway", 130), ("DNS", "Dns", 160),
             ("Client", "Client", 140), ("Response", "Response", 0));
         var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "status" }, TextWrapping = TextWrapping.Wrap };
         var custom = new TextBox { Text = customOptions, PlaceholderText = "e.g. 160, 66, 67", Width = 180 };
@@ -365,7 +365,7 @@ internal sealed class DuplicateIpWindow : Window
             IsEnabled = interfaces.Count > 0,
         };
         Avalonia.Automation.AutomationProperties.SetName(combo, "Network interface");
-        var grid = Ui.Grid(("IP Address", "Address", 160), ("MAC Address", "Mac", 180), ("Vendor", "Vendor", 0));
+        var grid = Ui.Grid(("IP address", "Address", 160), ("MAC address", "Mac", 180), ("Vendor", "Vendor", 0));
         var progress = new ProgressBar { Minimum = 0, Maximum = 100, Width = 160, MinWidth = 0 };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "status" } };
         var cap = scanner.Capability;
@@ -408,8 +408,8 @@ internal sealed class WolManagerWindow : Window
         Height = 480;
         _settings = settings;
         _items = new ObservableCollection<WolTarget>(settings.Targets);
-        var grid = Ui.Grid(("MAC Address", nameof(WolTarget.Mac), 170), ("Destination", nameof(WolTarget.Destination), 180),
-            ("Host Name", nameof(WolTarget.HostName), 180), ("Friendly Name", nameof(WolTarget.FriendlyName), 0));
+        var grid = Ui.Grid(("MAC address", nameof(WolTarget.Mac), 170), ("Destination", nameof(WolTarget.Destination), 180),
+            ("Hostname", nameof(WolTarget.HostName), 180), ("Friendly name", nameof(WolTarget.FriendlyName), 0));
         grid.ItemsSource = _items;
         var status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Classes = { "status" } };
         async Task Persist()
@@ -500,7 +500,7 @@ internal sealed class WolManagerWindow : Window
         w.MinHeight = 0;
         w.SizeToContent = SizeToContent.Height;
         var mac = new TextBox { Text = t.Mac, PlaceholderText = "AA-BB-CC-DD-EE-FF" };
-        var kind = new ComboBox { ItemsSource = new[] { "IPv4 destination", "IPv6 destination", "Host name destination" }, SelectedIndex = (int)t.Kind };
+        var kind = new ComboBox { ItemsSource = new[] { "IPv4 destination", "IPv6 destination", "Hostname destination" }, SelectedIndex = (int)t.Kind };
         var dest = new TextBox { Text = t.Destination };
         var host = new TextBox { Text = t.HostName };
         var friendly = new TextBox { Text = t.FriendlyName };

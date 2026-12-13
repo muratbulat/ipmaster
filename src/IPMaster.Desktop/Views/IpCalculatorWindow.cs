@@ -38,7 +38,7 @@ internal sealed class IpCalculatorWindow : Window
         MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         _subnets = Ui.Grid(("#", nameof(SubnetRow.Number), 70), ("Subnet", nameof(SubnetRow.Subnet), 230), ("First", nameof(SubnetRow.First), 200),
-            ("Last", nameof(SubnetRow.Last), 200), ("Broadcast Address", nameof(SubnetRow.Broadcast), 150), ("Address Count", nameof(SubnetRow.Count), 0));
+            ("Last", nameof(SubnetRow.Last), 200), ("Broadcast address", nameof(SubnetRow.Broadcast), 150), ("Address count", nameof(SubnetRow.Count), 0));
         _subnets.CanUserSortColumns = false; // the order is the address order; sorting one page would mislead
         AutomationProperties.SetName(_subnets, "Subnets on this page");
 

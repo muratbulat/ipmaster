@@ -26,7 +26,7 @@ internal sealed class NtpCheckerWindow : Window
         var rows = new ObservableCollection<Row>();
         var results = new List<NtpServerResult>();
 
-        var servers = ToolKit.Text("NTP servers", "one per line: host name or IP address, optionally :port", text: target ?? ConfiguredServers());
+        var servers = ToolKit.Text("NTP servers", "one per line: hostname or IP address, optionally :port", text: target ?? ConfiguredServers());
         servers.AcceptsReturn = true;
         servers.Height = 90;
         var samples = ToolKit.Number(4, 1, NtpChecker.MaxSamples, "Samples per server");

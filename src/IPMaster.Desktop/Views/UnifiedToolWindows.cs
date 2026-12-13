@@ -39,7 +39,7 @@ internal sealed class SnmpQueriesView : UserControl
 
     public SnmpQueriesView(MainWindowViewModel? vm)
     {
-        var grid = Ui.Grid(("On", nameof(Row.On), 44), ("Item Name", nameof(Row.Name), 220), ("Version and MIB OID", nameof(Row.Summary), 0));
+        var grid = Ui.Grid(("On", nameof(Row.On), 44), ("Item name", nameof(Row.Name), 220), ("Version and MIB OID", nameof(Row.Summary), 0));
         Avalonia.Automation.AutomationProperties.SetName(grid, "SNMP queries");
         var status = ToolKit.StatusLine();
         void Refresh()
@@ -80,7 +80,7 @@ internal sealed class IpAddressToolsWindow : ToolTabsWindow
             vm.SetRanges(chosen.Select(c => new RangeEntryViewModel { Target = c.Range, Comment = c.Adapter }), append);
             return $"{(append ? "Added" : "Set")} {chosen.Count} range(s) in the main window.";
         }, Close);
-        AddTabs(tab, ("Local Range", local), ("From Host Name", new HostRangeView(vm)), ("External IP", new ExternalIpView(vm, lookUpAtOnce: tab == ExternalIpTab)));
+        AddTabs(tab, ("Local range", local), ("From hostname", new HostRangeView(vm)), ("External IP", new ExternalIpView(vm, lookUpAtOnce: tab == ExternalIpTab)));
     }
 }
 
@@ -119,7 +119,7 @@ internal sealed class HostRangeView : UserControl, IDisposable
             Buttons();
             if (name.Length == 0)
             {
-                status.Text = "Enter a host name.";
+                status.Text = "Enter a hostname.";
                 return;
             }
 

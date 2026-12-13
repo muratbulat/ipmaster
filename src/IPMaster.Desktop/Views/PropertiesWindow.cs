@@ -257,7 +257,7 @@ public sealed class CompareWindow : Window
         Avalonia.Automation.AutomationProperties.SetName(after, "Later scan file");
         Avalonia.Automation.AutomationProperties.SetName(key, "Identify devices by");
         var columnItems = columns.Where(c => c.Id is not ("lastScanned" or "lastSeen" or "rtt"))
-            .Select(c => new CheckItem(c.Id, c.Header, c.Id is "hostName" or "mac" or "status" or "tcpPorts" or "os" or "vendor")).ToList();
+            .Select(c => new CheckItem(c.Id, c.DisplayHeader, c.Id is "hostName" or "mac" or "status" or "tcpPorts" or "os" or "vendor")).ToList();
         var colsList = new ItemsControl
         {
             ItemsSource = columnItems,

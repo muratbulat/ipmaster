@@ -22,7 +22,7 @@ internal sealed class TlsInspectorWindow : Window
         var report = ToolKit.ReportBox("TLS report");
         TlsInspection? last = null;
 
-        var server = ToolKit.Text("Server", "host name or IP address", text: target ?? "");
+        var server = ToolKit.Text("Server", "hostname or IP address", text: target ?? "");
         var port = ToolKit.Number(443, 1, 65535, "Port");
         var mode = ToolKit.Combo("Mode", ["Direct TLS", "SMTP STARTTLS"], 0, 200);
         mode.SelectionChanged += (_, _) =>

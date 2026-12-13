@@ -191,7 +191,7 @@ internal sealed class DeviceDiscoveryWindow : Window
         passiveStop.IsEnabled = false;
         var passiveForm = new Form();
         passiveForm.Full(_capture.Capability.Available ? Ui.Row(listenDhcp, listenCapture) : Ui.Row(listenDhcp, listenCapture, ExternalToolsWindow.OpenButton(vm, IPMaster.Core.Tools.ExternalToolId.Npcap)));
-        passiveForm.Full(Visible("Listens only: nothing is sent. Finds devices that talk: DHCP clients (MAC, host name, the address they ask for), ARP and "
+        passiveForm.Full(Visible("Listens only: nothing is sent. Finds devices that talk: DHCP clients (MAC, hostname, the address they ask for), ARP and "
                                  + "IP traffic. An IP seen this way is reported as observed, requested or probing; IPMaster never claims it is static."));
         passiveForm.Full(Ui.Row(passiveStart, passiveStop));
 
@@ -325,9 +325,9 @@ internal sealed class DeviceDiscoveryWindow : Window
         };
 
         // ---------------- devices ----------------
-        var grid = Ui.Grid(("IP Address", nameof(Row.Ip), 130), ("MAC Address", nameof(Row.Mac), 140), ("Vendor", nameof(Row.VendorName), 150),
-            ("Host / Vendor class", nameof(Row.Host), 150), ("Protocols", nameof(Row.Protocols), 120), ("IP Assignment", nameof(Row.Assignment), 160),
-            ("First Seen", nameof(Row.FirstSeen), 95), ("Last Seen", nameof(Row.LastSeen), 95), ("Evidence", nameof(Row.Evidence), 0));
+        var grid = Ui.Grid(("IP address", nameof(Row.Ip), 130), ("MAC address", nameof(Row.Mac), 140), ("Vendor", nameof(Row.VendorName), 150),
+            ("Host / vendor class", nameof(Row.Host), 150), ("Protocols", nameof(Row.Protocols), 120), ("IP assignment", nameof(Row.Assignment), 160),
+            ("First seen", nameof(Row.FirstSeen), 95), ("Last seen", nameof(Row.LastSeen), 95), ("Evidence", nameof(Row.Evidence), 0));
         grid.ItemsSource = _rows;
         grid.SelectionMode = DataGridSelectionMode.Single;
         Avalonia.Automation.AutomationProperties.SetName(grid, "Discovered devices");

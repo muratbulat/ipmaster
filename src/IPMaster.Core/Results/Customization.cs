@@ -236,7 +236,7 @@ public static class ColumnSet
                 if (close > i)
                 {
                     var name = s[(i + 1)..close];
-                    var col = available.FirstOrDefault(c => string.Equals(c.Header, name, StringComparison.OrdinalIgnoreCase)
+                    var col = available.FirstOrDefault(c => string.Equals(c.Header, name, StringComparison.OrdinalIgnoreCase) || string.Equals(c.DisplayHeader, name, StringComparison.OrdinalIgnoreCase)
                                                             || string.Equals(c.Id, name, StringComparison.OrdinalIgnoreCase));
                     sb.Append(col is null ? $"[unknown column {name}]" : col.Text(device, format));
                     i = close;
@@ -260,7 +260,7 @@ public static class ColumnSet
         foreach (var r in refs)
         {
             if (string.Equals(r, def.Name, StringComparison.OrdinalIgnoreCase)) return $"The column cannot refer to itself ([{r}]).";
-            if (!available.Any(c => string.Equals(c.Header, r, StringComparison.OrdinalIgnoreCase) || string.Equals(c.Id, r, StringComparison.OrdinalIgnoreCase)))
+            if (!available.Any(c => string.Equals(c.Header, r, StringComparison.OrdinalIgnoreCase) || string.Equals(c.DisplayHeader, r, StringComparison.OrdinalIgnoreCase) || string.Equals(c.Id, r, StringComparison.OrdinalIgnoreCase)))
             {
                 return $"Unknown column [{r}] (only built-in columns and virtual columns defined earlier can be used).";
             }
