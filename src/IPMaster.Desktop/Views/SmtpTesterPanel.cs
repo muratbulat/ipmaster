@@ -12,26 +12,27 @@ using IPMaster.Desktop.ViewModels;
 namespace IPMaster.Desktop.Views;
 
 /// <summary>
-/// Tools → SMTP Client Tester: non-modal utility window. The everyday fields (server, port, security, authentication, From, To,
+/// SMTP Tools → Client tester tab (a control, not a window: <see cref="SmtpToolsWindow"/>). The everyday fields (server, port, security, authentication, From, To,
 /// Subject, Message) stay in view; options that change how the session runs are in collapsed sections that open by themselves
 /// when they hold a value. All network work runs in the view-model's tester service.
 /// </summary>
-internal sealed class SmtpTesterWindow : Window
+internal sealed class SmtpTesterPanel : UserControl, IDisposable
 {
     private const double LabelWidth = 170;
+
+    /// <summary>The window hosting the tab, for dialogs and file pickers.</summary>
+    private Window Owner => TopLevel.GetTopLevel(this) as Window ?? throw new InvalidOperationException("The SMTP tester is not in a window.");
+
+    public SmtpTesterViewModel ViewModel => _vm;
+
+    public void Dispose() => _vm.Dispose();
     private readonly SmtpTesterViewModel _vm;
     private TextBox? _logBox;
 
-    public SmtpTesterWindow(SmtpTesterViewModel vm)
+    public SmtpTesterPanel(SmtpTesterViewModel vm)
     {
         _vm = vm;
         DataContext = vm;
-        Title = "SMTP Client Tester";
-        Width = 1120;
-        Height = 800;
-        MinWidth = 820;
-        MinHeight = 560;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
         vm.ConfirmSend = ConfirmSendAsync;
 
         var left = new DockPanel();
@@ -47,7 +48,7 @@ internal sealed class SmtpTesterWindow : Window
         var root = new Grid
         {
             ColumnDefinitions = { new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 440 }, new ColumnDefinition(6, GridUnitType.Pixel), new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 300 } },
-            Margin = new Thickness(Styling.Theme.PageMargin, 0, Styling.Theme.PageMargin, 0)
+            Margin = new Thickness(0, Styling.Theme.TightGap, 0, 0),
         };
         root.Children.Add(left);
         var splitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Background = Brushes.Transparent };
@@ -69,7 +70,7 @@ internal sealed class SmtpTesterWindow : Window
         dock.Children.Add(lab);
         var status = new Border
         {
-            Padding = new Thickness(Styling.Theme.PageMargin, 4),
+            Padding = new Thickness(0, 4),
             BorderThickness = new Thickness(0, 1, 0, 0),
             Child = Bound(new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "status" } }, TextBlock.TextProperty, nameof(vm.Status)),
         };
@@ -79,7 +80,6 @@ internal sealed class SmtpTesterWindow : Window
         dock.Children.Add(root);
         Content = dock;
 
-        Closed += (_, _) => vm.Dispose();
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(vm.LogText)) ScrollLogToEnd();
@@ -152,7 +152,7 @@ internal sealed class SmtpTesterWindow : Window
     private static Border Banner(string text, string visiblePath)
     {
         var b = Ui.Banner(text, "warning");
-        b.Margin = new Thickness(Styling.Theme.PageMargin, 0, Styling.Theme.PageMargin, 6);
+        b.Margin = new Thickness(0, 0, 0, 6);
         AutomationProperties.SetName(b, text);
         return Bound(b, IsVisibleProperty, visiblePath);
     }
@@ -174,27 +174,27 @@ internal sealed class SmtpTesterWindow : Window
             }),
             Ui.Button("Save", async () =>
             {
-                var name = _vm.SelectedProfile ?? await Dialogs.PromptAsync(this, "Save profile", "Profile name:", _vm.Server.Trim());
+                var name = _vm.SelectedProfile ?? await Dialogs.PromptAsync(Owner, "Save profile", "Profile name:", _vm.Server.Trim());
                 if (!string.IsNullOrWhiteSpace(name)) await _vm.SaveProfileAsync(name);
             }),
             Ui.Button("Save as…", async () =>
             {
-                if (await Dialogs.PromptAsync(this, "Save profile as", "Profile name:", _vm.SelectedProfile ?? _vm.Server.Trim()) is { } name) await _vm.SaveProfileAsync(name);
+                if (await Dialogs.PromptAsync(Owner, "Save profile as", "Profile name:", _vm.SelectedProfile ?? _vm.Server.Trim()) is { } name) await _vm.SaveProfileAsync(name);
             }),
             Ui.Button("Rename…", async () =>
             {
                 if (_vm.SelectedProfile is not { } old) return;
-                if (await Dialogs.PromptAsync(this, "Rename profile", "New name:", old) is { } name && await _vm.RenameProfileAsync(old, name) is { } error)
+                if (await Dialogs.PromptAsync(Owner, "Rename profile", "New name:", old) is { } name && await _vm.RenameProfileAsync(old, name) is { } error)
                 {
-                    await Dialogs.MessageAsync(this, "Rename profile", error, false);
+                    await Dialogs.MessageAsync(Owner, "Rename profile", error, false);
                 }
             }),
             Ui.Button("Delete", async () =>
             {
-                if (_vm.SelectedProfile is { } n && await Dialogs.MessageAsync(this, "Delete profile", $"Delete the profile '{n}'?", true)) await _vm.DeleteProfileAsync(n);
+                if (_vm.SelectedProfile is { } n && await Dialogs.MessageAsync(Owner, "Delete profile", $"Delete the profile '{n}'?", true)) await _vm.DeleteProfileAsync(n);
             }),
             include);
-        row.Margin = new Thickness(Styling.Theme.PageMargin, 10, Styling.Theme.PageMargin, 8);
+        row.Margin = new Thickness(0, Styling.Theme.SectionGap, 0, Styling.Theme.SectionGap);
         foreach (var c in row.Children.OfType<Control>()) c.VerticalAlignment = VerticalAlignment.Center;
         return Bound(row, IsEnabledProperty, nameof(_vm.IsIdle));
     }
@@ -232,7 +232,7 @@ internal sealed class SmtpTesterWindow : Window
         Bound(reveal, ToggleButton.IsCheckedProperty, nameof(_vm.RevealPassword), BindingMode.TwoWay);
         var store = Ui.Button("Save to Credential Manager…", async () =>
         {
-            if (await _vm.SavePasswordToCredentialManagerAsync() is { } error) await Dialogs.MessageAsync(this, "Credential Manager", error, false);
+            if (await _vm.SavePasswordToCredentialManagerAsync() is { } error) await Dialogs.MessageAsync(Owner, "Credential Manager", error, false);
         });
         ToolTip.SetTip(store, "Encrypt the password in the Credential Manager so a profile can refer to it. Profiles never contain passwords.");
         var passRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = Styling.Theme.ControlGap };
@@ -305,7 +305,7 @@ internal sealed class SmtpTesterWindow : Window
         ToolTip.SetTip(list, "The log records attachment names and sizes, never their content.");
         var add = Ui.Button("Add…", async () =>
         {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Add attachments", AllowMultiple = true });
+            var files = await Owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Add attachments", AllowMultiple = true });
             foreach (var file in files)
             {
                 if (file.TryGetLocalPath() is { } p && !_vm.Attachments.Contains(p)) _vm.Attachments.Add(p);
@@ -497,7 +497,7 @@ internal sealed class SmtpTesterWindow : Window
 
     private async Task SaveLogAsync()
     {
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var file = await Owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Save SMTP session log",
             SuggestedFileName = $"smtp-session-{DateTime.Now:yyyyMMdd-HHmmss}.log",
@@ -540,7 +540,7 @@ internal sealed class SmtpTesterWindow : Window
             Children = { new SelectableTextBlock { Text = summary, TextWrapping = TextWrapping.Wrap }, partial, Ui.Row(send, cancel) },
         };
         d.Opened += (_, _) => cancel.Focus();
-        await d.ShowDialog(this);
+        await d.ShowDialog(Owner);
         return result;
     }
 }

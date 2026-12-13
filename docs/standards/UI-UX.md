@@ -7,7 +7,7 @@ cross-platform behaviour, maintainability. Visual tokens are in [DESIGN-SYSTEM.m
 
 ## Tool window anatomy
 
-1. Window title: the tool's feature name ("SMTP Client Tester").
+1. Window title: the tool's feature name ("SMTP Tools").
 2. Configuration: labelled inputs (`Form.Add`, `ToolKit.Text/Number/Combo`).
 3. Primary actions in one row, the main action first; destructive or system-changing actions last and confirmed.
 4. Results: a data grid or report area that takes the remaining space.

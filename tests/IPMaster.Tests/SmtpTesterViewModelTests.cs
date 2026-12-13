@@ -94,6 +94,118 @@ public class SmtpTesterResultTests
 [Collection("Headless UI")]
 public class SmtpTesterWindowTests
 {
+    private static int FreePort()
+    {
+        using var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        l.Start();
+        return ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+    }
+
+    [Fact]
+    public void Both_tools_have_commands_and_the_client_tester_keeps_its_id()
+    {
+        var entry = Assert.Single(MainWindow.ToolEntries, t => t.Id == "tools.smtp-client-tester");
+        Assert.Equal(("Network Services", "_SMTP Tools…"), (entry.Category, entry.Header));
+        Assert.Single(MainWindow.ToolShortcuts, t => t.Id == "tools.smtp-tools.mail-capture");
+        Assert.Equal("tools.smtp-tools.mail-capture", IPMaster.Core.Configuration.ActionIds.FromLegacy["Tools/SMTP Tools/Server & Mail Capture"]);
+        Assert.Equal("tools.smtp-client-tester", IPMaster.Core.Configuration.ActionIds.FromLegacy["Tools/SMTP Client Tester"]);
+    }
+
+    [Fact]
+    public Task Capture_server_receives_what_the_client_tester_sends() => HeadlessUi.RunAsync(async () =>
+    {
+        var command = MainWindow.ToolShortcuts.Single(t => t.Id == "tools.smtp-tools.mail-capture");
+        var w = Assert.IsType<SmtpToolsWindow>(command.Open(null!, HeadlessUi.Vm));
+        Assert.Equal(SmtpToolsWindow.CaptureTab, w.Tabs.SelectedIndex);
+        var capture = w.Capture.ViewModel;
+        w.Height = 900;
+        w.Show();
+        try
+        {
+            UiDesignSystemTests.Dispatch();
+            Assert.False(capture.IsRunning); // never starts by itself
+            HeadlessUi.Snapshot(w, "SMTP Tools capture - stopped");
+
+            // a non-loopback address needs a confirmation; declining starts nothing
+            capture.ListenAddress = "0.0.0.0";
+            capture.Port = FreePort();
+            string? asked = null;
+            capture.ConfirmExposure = q =>
+            {
+                asked = q;
+                return Task.FromResult(false);
+            };
+            await capture.StartAsync();
+            Assert.Contains("every network interface", asked, StringComparison.Ordinal);
+            Assert.False(capture.IsRunning);
+
+            capture.ListenAddress = "127.0.0.1";
+            await capture.StartAsync();
+            Assert.True(capture.IsRunning, capture.ValidationText);
+            Assert.StartsWith("● Listening on 127.0.0.1:", capture.Status, StringComparison.Ordinal);
+
+            // one click: the client tester points at the capture server and sends to it
+            w.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Test with client tester").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            UiDesignSystemTests.Dispatch();
+            var tester = w.Tester.ViewModel;
+            Assert.Equal(SmtpToolsWindow.ClientTab, w.Tabs.SelectedIndex);
+            Assert.Equal(("127.0.0.1", (decimal?)capture.Endpoint!.Port, (int)SmtpConnectionSecurity.None), (tester.Server, tester.Port, tester.SecurityIndex));
+            tester.To = "first@example.test, second@example.test";
+            tester.ConfirmSend = _ => Task.FromResult<SmtpSendDecision?>(new SmtpSendDecision(false));
+            await tester.SendAsync();
+            Assert.StartsWith("✔ Accepted by the server", tester.Headline, StringComparison.Ordinal);
+
+            for (var i = 0; i < 100 && capture.Messages.Count == 0; i++)
+            {
+                UiDesignSystemTests.Dispatch();
+                await Task.Delay(20);
+            }
+
+            var row = Assert.Single(capture.Messages);
+            Assert.Equal(["first@example.test", "second@example.test"], row.Mail.EnvelopeTo);
+            capture.Selected = row;
+            for (var i = 0; i < 100 && capture.Content is null; i++)
+            {
+                UiDesignSystemTests.Dispatch();
+                await Task.Delay(20);
+            }
+
+            Assert.Contains("diagnostic message", capture.Content!.Text, StringComparison.Ordinal);
+
+            // the capture server's lab settings stay behind when the tester goes back to a real server
+            tester.SecurityIndex = (int)SmtpConnectionSecurity.None;
+            tester.ValidateCertificate = false;
+            tester.AllowPlaintextAuth = true;
+            tester.Server = "mail.example.test";
+            Assert.Equal((true, false), (tester.ValidateCertificate, tester.AllowPlaintextAuth));
+            tester.Server = "127.0.0.1";
+            w.Tabs.SelectedIndex = SmtpToolsWindow.CaptureTab;
+            capture.Search = "nomatch";
+            Assert.Empty(capture.Messages);
+            capture.Search = "";
+            capture.Selected = capture.Messages[0];
+            foreach (var e in w.GetVisualDescendants().OfType<Expander>()) e.IsExpanded = true;
+            foreach (var variant in new[] { Avalonia.Styling.ThemeVariant.Light, Avalonia.Styling.ThemeVariant.Dark })
+            {
+                HeadlessUi.SetTheme(variant);
+                UiDesignSystemTests.Dispatch();
+                HeadlessUi.Snapshot(w, $"SMTP Tools capture - {variant}");
+                UiDesignSystemTests.AssertNoActionCutOff(w, "SMTP Tools capture");
+            }
+
+            await capture.StopAsync();
+            Assert.False(capture.IsRunning);
+            capture.Clear();
+            UiDesignSystemTests.Dispatch();
+            Assert.Empty(capture.Messages);
+        }
+        finally
+        {
+            w.Close();
+            HeadlessUi.SetTheme(Avalonia.Styling.ThemeVariant.Default);
+        }
+    });
+
     [Fact]
     public Task Envelope_addresses_come_from_the_message_fields_until_set() => HeadlessUi.Run(() =>
     {
@@ -120,8 +232,9 @@ public class SmtpTesterWindowTests
         await using var server = new SmtpFixture();
         server.RejectRecipients.Add("nobody@lab.test");
         var entry = MainWindow.ToolEntries.Single(t => t.Id == "tools.smtp-client-tester");
-        var w = Assert.IsType<SmtpTesterWindow>(entry.Open(null!, HeadlessUi.Vm));
-        var vm = Assert.IsType<SmtpTesterViewModel>(w.DataContext);
+        var w = Assert.IsType<SmtpToolsWindow>(entry.Open(null!, HeadlessUi.Vm));
+        Assert.Equal(("SMTP Tools", SmtpToolsWindow.ClientTab), (w.Title, w.Tabs.SelectedIndex));
+        var vm = w.Tester.ViewModel;
         w.Height = 1100;
         w.Show();
         try

@@ -24,7 +24,8 @@ error paths; interoperability with real equipment is verified only where stated 
 | SSH | RFC 4253, RFC 4252 | Library (SSH.NET) | host keys pinned (known hosts) |
 | LDAP | RFC 4511, RFC 4515 (filters), RFC 4513 (StartTLS) | Library (System.DirectoryServices.Protocols) | STARTTLS and LDAPS |
 | NTP | RFC 5905 | Native | client only |
-| SMTP | RFC 5321, RFC 3207 (STARTTLS), RFC 6409 (submission), RFC 3463 (enhanced codes) | Library (MailKit) | |
+| SMTP | RFC 5321, RFC 3207 (STARTTLS), RFC 6409 (submission), RFC 3463 (enhanced codes) | Library (MailKit) | client tester |
+| SMTP server (mail capture) | RFC 5321, RFC 3207 (STARTTLS), RFC 8314 (implicit TLS), RFC 4954 (AUTH), RFC 1870 (SIZE) | Library (SmtpServer) | stores messages, never relays; MIME parsed by MimeKit |
 | Syslog | RFC 5424, RFC 3164, RFC 6587 (TCP framing) | Native receiver | |
 | Wake-on-LAN | AMD Magic Packet | Native | |
 | Wi-Fi | IEEE 802.11 (scan data from the OS) | Native (Windows Native Wifi API) | Windows only |

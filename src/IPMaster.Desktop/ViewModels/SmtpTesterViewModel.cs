@@ -111,6 +111,49 @@ public sealed partial class SmtpTesterViewModel : ObservableObject, IDisposable
 
     partial void OnRevealPasswordChanged(bool value) => OnPropertyChanged(nameof(PasswordChar));
 
+    // the capture server's lab settings (no certificate validation, sign-in without TLS) never follow the tester to another server
+    private (string Host, int Port)? _captureTarget;
+
+    partial void OnServerChanged(string value) => LeaveCaptureServer();
+
+    partial void OnPortChanged(decimal? value) => LeaveCaptureServer();
+
+    private void LeaveCaptureServer()
+    {
+        if (_captureTarget is not { } c || (Server.Trim() == c.Host && Port == c.Port)) return;
+        _captureTarget = null;
+        ValidateCertificate = true;
+        AllowPlaintextAuth = false;
+    }
+
+    /// <summary>
+    /// Points the tester at IPMaster's own capture server (SMTP Tools → Server and mail capture): its address, port and security,
+    /// and its username and password when it requires them (session only). Empty From and To get reserved .test addresses:
+    /// the capture server stores every message and delivers none.
+    /// </summary>
+    public void UseCaptureServer(string host, int port, SmtpConnectionSecurity security, bool validateCertificate, string? userName, string? password)
+    {
+        SelectedProfile = null;
+        Server = host;
+        Port = port;
+        SecurityIndex = (int)security;
+        ValidateCertificate = validateCertificate;
+        AllowPlaintextAuth = userName is not null && security == SmtpConnectionSecurity.None; // a loopback capture server, not a network
+        AuthIndex = (int)(userName is null ? SmtpAuthMode.None : SmtpAuthMode.UsernamePassword);
+        if (userName is not null)
+        {
+            Credential = Credentials[0];
+            UserName = userName;
+            Password = password ?? "";
+        }
+
+        if (From.Trim().Length == 0) From = "IPMaster <sender@example.test>";
+        if (To.Trim().Length == 0 && Cc.Trim().Length == 0 && Bcc.Trim().Length == 0) To = "recipient@example.test";
+        if (Subject.Trim().Length == 0) GenerateTestMessage();
+        _captureTarget = (host, port);
+        Status = $"Set up for the local capture server at {(host.Contains(':', StringComparison.Ordinal) ? $"[{host}]" : host)}:{port}.";
+    }
+
     /// <summary>Port presets: fill port and suggested security; both stay editable.</summary>
     public void ApplyPreset(int port)
     {
