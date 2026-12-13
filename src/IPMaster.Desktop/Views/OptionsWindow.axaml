@@ -47,7 +47,7 @@
                ToolTip.Tip="Type part of a setting's name and press Enter (Enter again for the next match)."
                AutomationProperties.Name="Find a setting" />
       <TextBlock x:Name="FindResult" DockPanel.Dock="Left" Classes="hint" VerticalAlignment="Center" Margin="8,0,0,0" />
-      <Button x:Name="RestoreDefaultsButton" DockPanel.Dock="Right" Content="Restore Defaults" Click="OnRestoreDefaults" Margin="0,0,16,0"
+      <Button x:Name="RestoreDefaultsButton" DockPanel.Dock="Right" Content="Reset to defaults" Click="OnRestoreDefaults" Margin="0,0,16,0"
               ToolTip.Tip="Every option on these tabs back to its default. Ranges, credentials, profiles and applications stay. Nothing is saved until OK." />
       <Button DockPanel.Dock="Right" Content="Cancel" IsCancel="True" MinWidth="88" Click="OnCancel" Margin="8,0,0,0" />
       <Button DockPanel.Dock="Right" Content="OK" IsDefault="True" Classes="accent" MinWidth="88" Click="OnOk" />
@@ -90,7 +90,7 @@
               <CheckBox Content="Show successful ping method" IsChecked="{Binding ShowPingMethod}" />
               <CheckBox Content="Ping network and broadcast addresses" IsChecked="{Binding PingNetworkAndBroadcast}" />
               <CheckBox Content="Allow ARP outside current subnet" IsChecked="{Binding AllowArpOutsideSubnet}" IsEnabled="{Binding ArpAvailable}" />
-              <CheckBox Content="Show Time To Live (TTL)" IsChecked="{Binding ShowTtl}" />
+              <CheckBox Content="Show time to live (TTL)" IsChecked="{Binding ShowTtl}" />
               <CheckBox Content="Detect duplicate MAC addresses" IsChecked="{Binding DetectDuplicateMacs}" />
               <CheckBox Content="Show inactive devices" IsChecked="{Binding DisplayInactiveDevices}" />
               <CheckBox Content="Scan in random order" IsChecked="{Binding RandomOrder}" />
@@ -129,8 +129,8 @@
             <CheckBox Content="Resolve host names" IsChecked="{Binding ResolveHostNames}" />
             <StackPanel Margin="24,0,0,0" Spacing="6" IsEnabled="{Binding ResolveHostNames}">
               <ComboBox SelectedIndex="{Binding HostNameModeIndex}" Width="380">
-                <ComboBoxItem Content="Fully Qualified Domain Name (FQDN)" />
-                <ComboBoxItem Content="Relative Distinguished Name (host name only)" />
+                <ComboBoxItem Content="Fully qualified domain name (FQDN)" />
+                <ComboBoxItem Content="Relative distinguished name (host name only)" />
                 <ComboBoxItem Content="Legacy method (DNS, then NetBIOS)" />
                 <ComboBoxItem Content="NetBIOS name only" />
               </ComboBox>
@@ -275,7 +275,7 @@
               <ComboBoxItem Content="Comm. devices" />
               <ComboBoxItem Content="Administrative shares" />
               <ComboBoxItem Content="IPC" />
-              <ComboBoxItem Content="Folders and Printers" />
+              <ComboBoxItem Content="Folders and printers" />
             </ComboBox>
             <TextBlock Classes="note" Text="Method: Windows built-in. A portable SMB2 method is not available in this build." />
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -295,7 +295,7 @@
           <StackPanel Spacing="8" Margin="0,8,8,8">
             <TextBlock Classes="note" Text="Applications appear in the device context menu. In the command line use %0 for the IP address, %1 for the host name and %2 for the MAC address. {Name} or {Name:default} prompts for a value (a browse button appears when the name contains file or path); {{ and }} are literal braces; {$Variable} inserts a global variable. Use a vertical bar in names to group applications into submenus." />
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Edit Applications…" Click="OnEditApplications" />
+              <Button Content="Edit applications…" Click="OnEditApplications" />
               <Button Content="Variables…" Click="OnEditVariables" />
             </StackPanel>
             <TextBlock Text="{Binding ApplicationsSummary}" TextWrapping="Wrap" FontFamily="Consolas, Menlo, monospace" />
@@ -411,8 +411,8 @@
             <NumericUpDown Value="{Binding RetentionDays}" Minimum="1" Maximum="3650" Width="140" FormatString="0" />
           </StackPanel>
           <WrapPanel IsEnabled="{Binding HistoryEnabled}">
-            <CheckBox Content="First Seen" IsChecked="{Binding ShowFirstSeen}" Margin="0,0,16,0" />
-            <CheckBox Content="Last Seen (History)" IsChecked="{Binding ShowLastSeenHistory}" Margin="0,0,16,0" />
+            <CheckBox Content="First seen" IsChecked="{Binding ShowFirstSeen}" Margin="0,0,16,0" />
+            <CheckBox Content="Last seen (history)" IsChecked="{Binding ShowLastSeenHistory}" Margin="0,0,16,0" />
             <CheckBox Content="Availability" IsChecked="{Binding ShowAvailability}" />
           </WrapPanel>
           <TextBlock Classes="note" Text="History is keyed on the MAC address and kept per network (recognised by the gateway's MAC address; named after the Wi-Fi network or the gateway's DNS name). Devices without a usable MAC address — for example hosts behind a router — are not recorded. Enable MAC resolution on the Additional tab. Availability counts only complete scans that covered the device's last address. Data lives in ipmaster.history.db next to the settings file." />
