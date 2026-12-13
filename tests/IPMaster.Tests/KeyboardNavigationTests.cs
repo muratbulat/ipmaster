@@ -71,7 +71,8 @@ public class KeyboardNavigationTests
                     var (order, stuck) = Cycle(w, expected, modifiers);
                     // a radio group is one Tab stop (arrow keys move inside it), as on every desktop platform
                     var groups = order.OfType<RadioButton>().Select(r => r.GroupName).Where(g => g is not null).ToHashSet();
-                    var missed = expected.Where(c => !order.Contains(c) && !(c is RadioButton { GroupName: { } g } && groups.Contains(g))).ToList();
+                    // a control an async load disabled or hid during the cycle cannot be reached; every control still reachable must be
+                    var missed = expected.Where(c => Focusable(c) && !order.Contains(c) && !(c is RadioButton { GroupName: { } g } && groups.Contains(g))).ToList();
                     if (stuck) problems.Add($"{window}: {key} stopped moving at {Label(order.LastOrDefault() ?? w)}");
                     if (missed.Count > 0) problems.Add($"{window}: {missed.Count} of {expected.Count} control(s) never reached with {key}: " + string.Join(", ", missed.Take(6).Select(Label)));
                 }
