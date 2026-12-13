@@ -19,7 +19,7 @@ RV respond to vulnerabilities. Weaknesses are classified with MITRE CWE. Reporti
 | IPM-SEC-011 | Temporary files go to per-user folders and are deleted; the elevated KMS helper refuses linked folders | PW.5 / CWE-377, CWE-59 | P1 | `KmsHelperResultTests` | Auto |
 | IPM-SEC-012 | No telemetry, no automatic transmission; every outbound request is user-initiated or configured (notifications, geolocation) and documented | PO.1 | P1 | review | Review |
 | IPM-SEC-013 | Static analysis (CodeQL) runs on every push; analyzer warnings are errors | PW.7, PW.8 | P1 | CI | Auto |
-| IPM-SEC-014 | Releases carry SHA-256 checksums, an SBOM and signed build provenance | PS.2, PS.3 / SLSA | P1 | release workflow | Auto (on tag) |
+| IPM-SEC-014 | Releases carry SHA-256 checksums, an SBOM and signed build provenance | PS.2, PS.3 / SLSA | P1 | release workflow | Auto (on tag); configured, not yet run on a release |
 | IPM-SEC-015 | Vulnerabilities are reported privately (GitHub advisories) and fixed in the latest release | RV.1–RV.3 | P1 | SECURITY.md; private reporting enabled in the repository settings | Review |
 
 ## Threat model summary (STRIDE)

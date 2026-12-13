@@ -17,8 +17,9 @@ problem is confirmed.
 ## Verifying a download
 
 - Compare the SHA-256 of a package with `SHA256SUMS.txt` attached to the same release.
-- Releases from the release workflow carry signed build provenance (`gh attestation verify <file> -R muratbulat/ipmaster`)
-  and a CycloneDX SBOM (`IPMaster-<version>-sbom.cdx.json`). Releases published before this was added do not.
+- The release workflow is configured to add build provenance attestations, signed by GitHub
+  (`gh attestation verify <file> -R muratbulat/ipmaster`), and a CycloneDX SBOM (`IPMaster-<version>-sbom.cdx.json`). No
+  release has been published with them yet; releases published before this was added do not have them.
 - The binaries are **not code-signed** (no Authenticode or Apple Developer ID certificate is available to the project);
   Windows SmartScreen and macOS Gatekeeper may warn. See [docs/standards/RELEASE.md](docs/standards/RELEASE.md).
 

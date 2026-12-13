@@ -8,19 +8,24 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 ### Added
 - Options → **Reset to defaults**: every option on the Options tabs back to its default after a confirmation; ranges,
   credentials, profiles, columns and applications stay. Nothing is saved until OK.
-- Release workflow: a CycloneDX SBOM of the shipped executable (listed in `SHA256SUMS.txt`) and signed SLSA build
-  provenance for every package (`gh attestation verify <file> -R muratbulat/ipmaster`).
+- Release workflow: a CycloneDX SBOM of the shipped executable (listed in `SHA256SUMS.txt`) and SLSA build
+  provenance attestations, signed by GitHub, for every package (`gh attestation verify <file> -R muratbulat/ipmaster`).
 - Dependabot update proposals for NuGet packages and the pinned workflow actions.
 - Engineering standards in `docs/standards/` with stable requirement IDs and a public quality summary in `docs/QUALITY.md`.
 
 - Options > View > "ISO 8601 timestamps with UTC offset in results and exports" (off by default).
-- Automated checks for sentence-case labels, keyboard reachability (Tab) and export column names.
+- Automated checks for sentence-case labels (in the source and in every rendered window and tab page), keyboard
+  reachability (Tab and Shift+Tab in every window) and export column names.
+- CI runs the test suite on macOS too, and unpacks the Linux x64 and macOS Arm64 archives and runs their command line.
 
 ### Changed
 - Menus, buttons, check boxes, tabs, tooltips, form labels and table headers use sentence case ("Load results…",
   "Test connection", "IP address", "Hostname"). Export column names are unchanged.
 - Keyboard shortcuts and hidden toolbar buttons are stored by stable action ids; settings migrate automatically to schema 2
-  (the previous file is kept as `ipmaster.settings.json.schema1.bak`).
+  (the previous file is kept as `ipmaster.settings.json.schema1.bak`, or `schema1-2.bak` if a different copy exists; it is
+  encrypted when a master password is set).
+- More labels in sentence case: IP Calculator, KMS Activation Manager, Device & IP Discovery, DNS and SNMP tools, Group Policy
+  Viewer ("GPO name"), Remote Query Manager, SMTP Client Tester and WinGet Manager ("Up to date", "Update available").
 - iPerf and the Download Calculator show rates in SI notation (kbit/s, Mbit/s, Gbit/s) and sizes in kB; older inputs such
   as "100 Mbps" still work, and exports are unchanged.
 - Selectable result text is no longer a Tab stop.
@@ -32,6 +37,13 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - Path MTU discovery sent all-zero ICMP payloads, which some hosts leave unanswered; it now sends a patterned payload.
 - 26 inputs and tables had no accessible name (screen readers announced only the control type).
 - "Reset to defaults" was clipped at the Options minimum width and sat right of Cancel.
+- Settings migration: unlocking an encrypted older settings file did not keep a backup; a failed backup was not reported and
+  the file could be rewritten without one. The file is now changed only after a backup exists, and a wrong master password
+  changes nothing.
+- Setting, changing or removing the master password left earlier settings backups unencrypted or under the old password; they
+  now follow the current password (removing it keeps them encrypted).
+- Tab stopped at the last control in windows whose last control sat on a tab page (IP Calculator and others); Tab and
+  Shift+Tab now wrap. The Nmap page reaches its buttons in layout order.
 
 ## [0.10.0] - 2026-11-29
 
