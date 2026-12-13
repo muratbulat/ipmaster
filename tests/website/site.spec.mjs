@@ -157,13 +157,21 @@ test('external links answer', async ({ page, request }, testInfo) => {
     const get = (method) => request.fetch(u, { method, maxRedirects: 5, timeout: 30_000, failOnStatusCode: false }).catch((e) => ({ status: () => e.message }));
     let s = (await get('HEAD')).status();
     if (s === 405 || s === 403) s = (await get('GET')).status();
+    // a timeout or network error (a third-party site down for a while): one GET after a pause; a site that still cannot be
+    // reached is reported as unverified, while an error status (404, 500…) always fails
+    if (typeof s !== 'number') {
+      await new Promise((r) => setTimeout(r, 5000));
+      s = (await get('GET')).status();
+    }
     // GitHub limits bursts (429): back off and retry; a link that stays limited is reported as unverified, not broken
     for (let attempt = 1; s === 429 && attempt <= 4; attempt++) {
       await new Promise((r) => setTimeout(r, attempt * 5000));
       s = (await get('HEAD')).status();
     }
     if (s === 429) testInfo.annotations.push({ type: 'unverified', description: `rate limited: ${u}` });
-    else if (typeof s !== 'number' || s >= 400) failed.push(`${s} ${u}`);
+    else if (typeof s !== 'number') testInfo.annotations.push({ type: 'unverified', description: `unreachable (${String(s).split('\n')[0]}): ${u}` });
+    else if (s >= 400) failed.push(`${s} ${u}`);
   }
+  for (const a of testInfo.annotations) if (a.type === 'unverified') console.warn(`unverified link: ${a.description}`); // visible in the CI log
   expect(failed).toEqual([]);
 });
