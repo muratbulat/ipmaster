@@ -46,18 +46,18 @@ function Invoke-QualityChecks {
 function Invoke-Packaging([string] $Root, [string] $Version, [string[]] $Runtimes, [switch] $DiscardUserData) {
     $publish = @{ Root = $Root; DiscardUserData = $DiscardUserData }
     if ($Runtimes) { $publish.Runtimes = $Runtimes } else { $publish.All = $true }
-    & (Join-Path $PSScriptRoot 'publish.ps1') @publish
+    & (Join-Path $PSScriptRoot 'publish.ps1') @publish | Out-Host # the function returns only the packages folder
     if (-not $?) { throw 'Packaging failed.' }
 
     $packages = Join-Path $Root 'packages'
     $tools = Join-Path $script:Repo 'artifacts' 'tools'
     $cyclone = Join-Path $tools ($IsWindows ? 'dotnet-CycloneDX.exe' : 'dotnet-CycloneDX')
     if (-not (Test-Path $cyclone)) {
-        dotnet tool install CycloneDX --version 6.3.2 --tool-path $tools
+        dotnet tool install CycloneDX --version 6.3.2 --tool-path $tools | Out-Host
         if ($LASTEXITCODE -ne 0) { throw 'Installing the SBOM tool failed.' }
     }
     $name = "IPMaster-$Version-sbom.cdx.json"
-    & $cyclone (Join-Path $script:Repo 'src/IPMaster.Desktop/IPMaster.Desktop.csproj') -o $packages -fn $name -F Json -sn IPMaster -sv $Version -t
+    & $cyclone (Join-Path $script:Repo 'src/IPMaster.Desktop/IPMaster.Desktop.csproj') -o $packages -fn $name -F Json -sn IPMaster -sv $Version -t | Out-Host
     $sbom = Join-Path $packages $name
     if (-not (Test-Path $sbom)) { throw 'The SBOM was not written.' }
     $sums = Join-Path $packages 'SHA256SUMS.txt'
