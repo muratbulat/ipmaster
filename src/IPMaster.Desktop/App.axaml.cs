@@ -52,7 +52,9 @@ public partial class App : Application
             var window = new MainWindow { DataContext = vm };
             vm.Dialogs = window;
             desktop.MainWindow = window;
-            desktop.Exit += (_, _) => _services.Dispose();
+            // async: NotificationService drains pending deliveries (bounded) and is IAsyncDisposable only; a sync Dispose threw
+            // on every exit (0xe0434352)
+            desktop.Exit += (_, _) => _services.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
 
         base.OnFrameworkInitializationCompleted();
