@@ -42,7 +42,10 @@ if ($LASTEXITCODE -ne 0 -or $v -notmatch '^IPMaster \d+\.\d+\.\d+') { throw "the
 "Installed: $v, files: $($files -join ', ')"
 if ((Get-Installed).Count -ne 1) { throw "expected one installed IPMaster product, found: $((Get-Installed) -join ', ')" }
 # the installed copy keeps user data out of Program Files (registry detection, D-142): run it, then look again
-& (Join-Path $dir 'IPMaster.exe') --cli /range 127.0.0.1 127.0.0.1 > $null 2>&1
+$scan = Join-Path ([IO.Path]::GetTempPath()) 'ipmaster-msi-scan.csv'
+& (Join-Path $dir 'IPMaster.exe') --cli /auto:$scan /range:127.0.0.1 > $null 2>&1
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $scan)) { throw "the installed program's loopback scan failed (exit $LASTEXITCODE)" }
+Remove-Item $scan
 $after = @(Get-ChildItem $dir -Recurse -File | ForEach-Object { $_.FullName.Substring($dir.Length + 1) })
 if (($after -join ',') -ne 'IPMaster.exe') { throw "running the installed program wrote into its folder: $($after -join ', ')" }
 
@@ -59,3 +62,4 @@ if ((Get-Installed).Count -ne 0) { throw 'uninstall left an IPMaster product reg
 if (-not (Test-Path $keep)) { throw 'user data in %APPDATA%\IPMaster was removed' }
 Remove-Item $keep
 'Uninstalled; user data kept'
+exit 0 # the last native command's exit code must not decide the step
