@@ -424,6 +424,7 @@ internal sealed class InventoryWindow : Window
         ((MenuItem)grid.ContextMenu.Items[0]!).Click += (_, _) => Open();
         Content = Ui.Layout(Ui.Row(new TextBlock { Text = "Period", VerticalAlignment = VerticalAlignment.Center }, period,
                 new TextBlock { Text = "Show", VerticalAlignment = VerticalAlignment.Center }, show, find), grid, status);
+        Apply(); // initial state ("All time" disables Show) before the history loads asynchronously
         Opened += async (_, _) =>
         {
             if (network is null) await vm.Ops.RefreshHistoryAsync();
