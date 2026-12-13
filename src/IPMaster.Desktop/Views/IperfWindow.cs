@@ -158,7 +158,7 @@ internal sealed class IperfWindow : Window
     private readonly Button _stop;
     private readonly TextBlock _state = new() { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _error = new() { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock _current = new() { FontSize = 34, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly TextBlock _current = new() { FontSize = Styling.Theme.TypeScale.Display, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _currentLabel = new() { HorizontalAlignment = HorizontalAlignment.Center, Classes = { Styling.Theme.Classes.Label } };
     private readonly IperfChart _chart = new() { MinHeight = 140 };
     private readonly Dictionary<string, (TextBlock Label, TextBlock Value)> _metrics = [];
@@ -274,7 +274,7 @@ internal sealed class IperfWindow : Window
         for (var i = 0; i < names.Length; i++)
         {
             var label = new TextBlock { Text = names[i], Classes = { Styling.Theme.Classes.Label } };
-            var value = new TextBlock { Text = "—", FontSize = 16, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+            var value = new TextBlock { Text = "—", FontSize = Styling.Theme.TypeScale.Value, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
             Grid.SetColumn(label, i % 4);
             Grid.SetRow(label, i / 4 * 2);
             Grid.SetColumn(value, i % 4);

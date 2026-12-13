@@ -347,6 +347,15 @@ public class UiDesignSystemTests
             var r = new Rect(p, button.Bounds.Size);
             Assert.True(client.Contains(r.BottomRight - new Point(1, 1)) && client.Contains(r.TopLeft),
                 $"{name}: '{button.Content}' at {r} is outside {client.Size} at the minimum window size");
+            // IPM-UI-005: the label fits: a text arranged narrower than it needs is clipped ("Reset to c")
+            foreach (var text in button.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && !string.IsNullOrEmpty(t.Text)))
+            {
+                // the full width of the label, measured without the constraint the layout gave it
+                var probe = new TextBlock { Text = text.Text, FontSize = text.FontSize, FontFamily = text.FontFamily, FontWeight = text.FontWeight, FontStyle = text.FontStyle };
+                probe.Measure(Size.Infinity);
+                Assert.True(text.Bounds.Width + 1 >= probe.DesiredSize.Width,
+                    $"{name}: the label '{text.Text}' is clipped ({text.Bounds.Width:0} of {probe.DesiredSize.Width:0} px) at the minimum window size");
+            }
         }
     }
 }
@@ -390,6 +399,20 @@ public class UiColourLintTests
         }
 
         Assert.True(hits.Count == 0, "Use a token or class from Styling/ (docs/DEVELOPMENT.md), or mark a justified exception:\n" + string.Join('\n', hits));
+    }
+
+    /// <summary>IPM-UI-003: font sizes in views come from Theme.TypeScale or a class in Controls.axaml, never a literal.</summary>
+    [Fact]
+    public void Views_use_the_type_scale_not_literal_font_sizes()
+    {
+        var literal = new System.Text.RegularExpressions.Regex(@"FontSize\s*=\s*\d|FontSize=""\d");
+        var views = Path.Combine(Root(), "src", "IPMaster.Desktop", "Views");
+        var hits = Directory.EnumerateFiles(views, "*.*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".axaml", StringComparison.Ordinal))
+            .SelectMany(f => File.ReadAllLines(f).Select((line, i) => (f, line, i)))
+            .Where(x => literal.IsMatch(x.line) && !x.line.Contains("theme-exception:", StringComparison.Ordinal))
+            .Select(x => $"{Path.GetFileName(x.f)}:{x.i + 1}: {x.line.Trim()}").ToList();
+        Assert.True(hits.Count == 0, "Use Styling.Theme.TypeScale (docs/standards/DESIGN-SYSTEM.md):\n" + string.Join('\n', hits));
     }
 }
 

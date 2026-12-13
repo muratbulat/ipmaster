@@ -128,7 +128,7 @@ internal sealed class IpCalculatorWindow : Window
 
     private static Control Scroll(Control c) => new ScrollViewer { Content = c, Padding = new Thickness(0, 10, 12, 12), HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 
-    private static TextBlock Section(string text) => new() { Text = text, FontSize = 15, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 12, 0, 6) };
+    private static TextBlock Section(string text) => new() { Text = text, FontSize = Styling.Theme.TypeScale.Section, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 12, 0, 6) };
 
     private static TextBlock Error(string path, string visiblePath = "")
     {
@@ -147,7 +147,7 @@ internal sealed class IpCalculatorWindow : Window
 
     private Button CopyButton(Func<string> value, string what)
     {
-        var b = new Button { Content = "Copy", Classes = { "tool" }, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        var b = new Button { Content = "Copy", Classes = { "tool" }, FontSize = Styling.Theme.TypeScale.Small, VerticalAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(b, "Copy " + what);
         AutomationProperties.SetName(b, "Copy " + what);
         b.Click += async (_, _) =>
@@ -205,7 +205,7 @@ internal sealed class IpCalculatorWindow : Window
     {
         var root = new StackPanel { Spacing = 10 };
         root.Children.Add(InputCard());
-        var headline = Bound(new SelectableTextBlock { FontSize = 20, FontWeight = FontWeight.SemiBold, FontFamily = Mono, TextWrapping = TextWrapping.Wrap }, TextBlock.TextProperty, nameof(_vm.Headline));
+        var headline = Bound(new SelectableTextBlock { FontSize = Styling.Theme.TypeScale.Headline, FontWeight = FontWeight.SemiBold, FontFamily = Mono, TextWrapping = TextWrapping.Wrap }, TextBlock.TextProperty, nameof(_vm.Headline));
         AutomationProperties.SetLiveSetting(headline, AutomationLiveSetting.Polite);
         root.Children.Add(headline);
 
@@ -237,7 +237,7 @@ internal sealed class IpCalculatorWindow : Window
         Bound(binary, ToggleButton.IsCheckedProperty, nameof(_vm.ShowBinary), BindingMode.TwoWay);
         DockPanel.SetDock(binary, Dock.Right);
         breakdownHead.Children.Add(binary);
-        breakdownHead.Children.Add(new TextBlock { Text = "Address Breakdown", FontSize = 15, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        breakdownHead.Children.Add(new TextBlock { Text = "Address breakdown", FontSize = Styling.Theme.TypeScale.Section, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         right.Children.Add(breakdownHead);
         right.Children.Add(_breakdown);
         right.Children.Add(Section("Subnet Range"));
@@ -280,7 +280,7 @@ internal sealed class IpCalculatorWindow : Window
 
         _address = Text(nameof(_vm.AddressText), "IP Address", "192.168.10.25/24, 10.0.0.1 255.255.255.0 or 2001:db8::1/64");
         _address.FontFamily = Mono;
-        _address.FontSize = 15;
+        _address.FontSize = Styling.Theme.TypeScale.Section;
 
         var number = new NumericUpDown { Minimum = 0, Increment = 1, FormatString = "0", Width = 120, VerticalAlignment = VerticalAlignment.Center, ParsingNumberStyle = NumberStyles.Integer };
         NameSpinner(number, "Prefix length");
@@ -441,7 +441,7 @@ internal sealed class IpCalculatorWindow : Window
     {
         var t = new TextBlock
         {
-            Text = text, FontFamily = Mono, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Text = text, FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Emphasis, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             FontWeight = network ? FontWeight.Bold : FontWeight.Normal,
         };
         if (network && !mixed) t.Foreground = Res(Styling.Theme.Keys.TextOnAccent);
@@ -485,9 +485,9 @@ internal sealed class IpCalculatorWindow : Window
                 Margin = new Thickness(0, 0, 8, 6),
                 Children =
                 {
-                    new TextBlock { Text = value.ToString(CultureInfo.InvariantCulture), FontFamily = Mono, FontSize = 16, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center },
+                    new TextBlock { Text = value.ToString(CultureInfo.InvariantCulture), FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Value, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center },
                     row,
-                    new TextBlock { Text = caption, FontSize = 11, Classes = { "label" }, HorizontalAlignment = HorizontalAlignment.Center },
+                    new TextBlock { Text = caption, FontSize = Styling.Theme.TypeScale.Caption, Classes = { "label" }, HorizontalAlignment = HorizontalAlignment.Center },
                 },
             };
             AutomationProperties.SetName(block, $"Octet {o + 1}: {value}, binary {bits.Substring(o * 8, 8)}, {caption}");
@@ -533,7 +533,7 @@ internal sealed class IpCalculatorWindow : Window
                 Children =
                 {
                     row,
-                    new TextBlock { Text = caption, FontSize = 11, Classes = { "label" }, HorizontalAlignment = HorizontalAlignment.Center },
+                    new TextBlock { Text = caption, FontSize = Styling.Theme.TypeScale.Caption, Classes = { "label" }, HorizontalAlignment = HorizontalAlignment.Center },
                 },
             };
             AutomationProperties.SetName(block, $"Hextet {h + 1}: {hex.Substring(h * 4, 4)}, {caption}");
@@ -564,7 +564,7 @@ internal sealed class IpCalculatorWindow : Window
         foreach (var (label, value) in rows)
         {
             var b = IpText.Binary(value, bits);
-            var text = new SelectableTextBlock { FontFamily = Mono, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+            var text = new SelectableTextBlock { FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small, TextWrapping = TextWrapping.Wrap };
             var plain = new System.Text.StringBuilder();
             for (var i = 0; i < bits; i++)
             {
@@ -613,7 +613,7 @@ internal sealed class IpCalculatorWindow : Window
             var s = new Border
             {
                 Height = 26, Width = width, Background = brush, CornerRadius = new CornerRadius(3), Margin = new Thickness(1, 0),
-                Child = new TextBlock { Text = label, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = label, FontSize = Styling.Theme.TypeScale.Caption, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             };
             if (brush == NetBrush) ((TextBlock)s.Child).Foreground = Res(Styling.Theme.Keys.TextOnAccent);
             return s;
@@ -654,7 +654,7 @@ internal sealed class IpCalculatorWindow : Window
         else (column, fraction) = (0, total == 1 ? 0.5 : Ratio(offset, total - 1));
 
         var marker = new Grid { ColumnDefinitions = new ColumnDefinitions($"{F2(fraction)}*,Auto,{F2(1 - fraction)}*") };
-        var arrow = new TextBlock { Text = "▼", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center };
+        var arrow = new TextBlock { Text = "▼", FontSize = Styling.Theme.TypeScale.Small, HorizontalAlignment = HorizontalAlignment.Center };
         arrow.Bind(TextBlock.ForegroundProperty, arrow.GetResourceObservable("SystemControlForegroundBaseHighBrush"));
         Grid.SetColumn(arrow, 1);
         marker.Children.Add(arrow);
@@ -665,8 +665,8 @@ internal sealed class IpCalculatorWindow : Window
         var position = $"Entered address {F(r.Address.Value)} is address {IpText.Grouped(offset + 1)} of {IpText.Readable(total)}"
                        + (reservedEnds && offset == 0 ? " — the network address (reserved)" : reservedEnds && offset == total - 1 ? " — the broadcast address (reserved)" : anycastFirst && offset == 0 ? " — the Subnet-Router anycast address" : "") + ".";
         var ends = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
-        ends.Children.Add(new SelectableTextBlock { Text = F(b.Network), FontFamily = Mono, FontSize = 12 });
-        var last = new SelectableTextBlock { Text = F(b.Last), FontFamily = Mono, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
+        ends.Children.Add(new SelectableTextBlock { Text = F(b.Network), FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small });
+        var last = new SelectableTextBlock { Text = F(b.Last), FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small, HorizontalAlignment = HorizontalAlignment.Right };
         Grid.SetColumn(last, 1);
         ends.Children.Add(last);
         var detail = reservedEnds
@@ -846,7 +846,7 @@ internal sealed class IpCalculatorWindow : Window
     {
         Control Tool(string title, string explanation, Control body)
         {
-            var p = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeight.SemiBold }, Form.Hint(explanation), body } };
+            var p = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = title, FontSize = Styling.Theme.TypeScale.Section, FontWeight = FontWeight.SemiBold }, Form.Hint(explanation), body } };
             return Card(p);
         }
 

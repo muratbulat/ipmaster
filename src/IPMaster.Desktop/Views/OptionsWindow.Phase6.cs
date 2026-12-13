@@ -109,7 +109,7 @@ public partial class OptionsWindow
         w.MinHeight = 0;
         w.SizeToContent = SizeToContent.Height;
         var current = effective[command.Id];
-        var shown = new TextBlock { FontSize = 20, Text = current.Length > 0 ? current : "(none)" };
+        var shown = new TextBlock { FontSize = Styling.Theme.TypeScale.Headline, Text = current.Length > 0 ? current : "(none)" };
         var warn = new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap };
         string? result = null;
         void Show(string g)

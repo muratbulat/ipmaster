@@ -27,6 +27,34 @@ internal static class Theme
     public const double DialogMinHeight = 240;
     public const double MonoFontSize = 12.5;
 
+    /// <summary>
+    /// Type scale (IPM-UI-003, docs/standards/DESIGN-SYSTEM.md): every font size in a view comes from here or from a class in
+    /// Controls.axaml; TypographyLintTests rejects literal sizes. The body text size (12) is the Fluent default set in Controls.axaml.
+    /// </summary>
+    public static class TypeScale
+    {
+        /// <summary>Captions under values, chart axis labels.</summary>
+        public const double Caption = 11;
+
+        /// <summary>Compact technical text and small controls.</summary>
+        public const double Small = 12;
+
+        /// <summary>Monospaced emphasis inside a diagram cell.</summary>
+        public const double Emphasis = 13;
+
+        /// <summary>Section headings inside a tool.</summary>
+        public const double Section = 15;
+
+        /// <summary>A key value in a summary tile.</summary>
+        public const double Value = 16;
+
+        /// <summary>A headline result (for example the computed network).</summary>
+        public const double Headline = 20;
+
+        /// <summary>The single live figure of a running measurement.</summary>
+        public const double Display = 34;
+    }
+
     public static readonly Thickness Page = new(PageMargin);
 
     /// <summary>Style classes (Controls.axaml). A role class plus at most one state class.</summary>

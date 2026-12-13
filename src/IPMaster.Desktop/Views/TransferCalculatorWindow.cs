@@ -81,7 +81,7 @@ internal sealed class TransferCalculatorWindow : Window
         var output = new StackPanel
         {
             Spacing = 2, Margin = new Thickness(0, Styling.Theme.SectionGap * 2, 0, Styling.Theme.SectionGap),
-            Children = { new TextBlock { Text = "ESTIMATED TRANSFER TIME", Classes = { "label" }, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }, result, note, error },
+            Children = { new TextBlock { Text = "Estimated transfer time", Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, HorizontalAlignment = HorizontalAlignment.Center }, result, note, error },
         };
 
         // --- summary and technical details ---
@@ -185,7 +185,7 @@ internal sealed class TransferCalculatorWindow : Window
     }
 
     private static Label Heading(string text, Control target) =>
-        new() { Content = new TextBlock { Text = text, Classes = { "label" }, FontSize = 11, FontWeight = FontWeight.SemiBold }, Target = target, Padding = new Thickness(0) };
+        new() { Content = new TextBlock { Text = text, Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, FontWeight = FontWeight.SemiBold }, Target = target, Padding = new Thickness(0) };
 
     private static Control Spacer() => new Border { Height = Styling.Theme.TightGap };
 
@@ -209,7 +209,7 @@ internal sealed class TransferCalculatorWindow : Window
         for (var i = 0; i < n; i++)
         {
             g.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star));
-            var t = new TextBlock { Text = SpeedScale.Labels[i], Classes = { "label" }, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center };
+            var t = new TextBlock { Text = SpeedScale.Labels[i], Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, HorizontalAlignment = HorizontalAlignment.Center };
             Grid.SetColumn(t, i);
             g.Children.Add(t);
         }

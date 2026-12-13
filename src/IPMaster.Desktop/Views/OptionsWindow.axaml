@@ -4,7 +4,7 @@
         x:Class="IPMaster.Desktop.Views.OptionsWindow"
         x:DataType="vm:OptionsViewModel"
         Title="Scan Options"
-        Width="800" Height="640" MinWidth="520" MinHeight="420" FontSize="13.5"
+        Width="800" Height="640" MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
   <Window.Styles>
     <!-- Compact, dense layout (D-072): ~13.5 DIP body text, small section headings, tight spacing. -->
@@ -43,14 +43,14 @@
   </Window.Styles>
   <DockPanel Margin="10,8,10,10">
     <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
-      <TextBox x:Name="FindSetting" DockPanel.Dock="Left" Width="220" PlaceholderText="Find a setting…" VerticalAlignment="Center"
+      <TextBox x:Name="FindSetting" DockPanel.Dock="Left" Width="180" PlaceholderText="Find a setting…" VerticalAlignment="Center"
                ToolTip.Tip="Type part of a setting's name and press Enter (Enter again for the next match)."
                AutomationProperties.Name="Find a setting" />
       <TextBlock x:Name="FindResult" DockPanel.Dock="Left" Classes="hint" VerticalAlignment="Center" Margin="8,0,0,0" />
-      <Button x:Name="RestoreDefaultsButton" DockPanel.Dock="Right" Content="Reset to defaults" Click="OnRestoreDefaults" Margin="0,0,16,0"
-              ToolTip.Tip="Every option on these tabs back to its default. Ranges, credentials, profiles and applications stay. Nothing is saved until OK." />
       <Button DockPanel.Dock="Right" Content="Cancel" IsCancel="True" MinWidth="88" Click="OnCancel" Margin="8,0,0,0" />
       <Button DockPanel.Dock="Right" Content="OK" IsDefault="True" Classes="accent" MinWidth="88" Click="OnOk" />
+      <Button x:Name="RestoreDefaultsButton" DockPanel.Dock="Right" Content="Reset to defaults" Click="OnRestoreDefaults" Margin="0,0,16,0"
+              ToolTip.Tip="Every option on these tabs back to its default. Ranges, credentials, profiles and applications stay. Nothing is saved until OK." />
       <TextBlock DockPanel.Dock="Right" x:Name="ErrorText" Classes="error" VerticalAlignment="Center" Margin="0,0,8,0" />
     </DockPanel>
     <TabControl x:Name="Tabs" Classes="compact">

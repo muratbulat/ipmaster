@@ -327,7 +327,7 @@ internal sealed class SmtpTesterWindow : Window
 
         _logBox = new TextBox
         {
-            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = Mono, FontSize = 12,
+            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small,
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(_logBox, ScrollBarVisibility.Auto);
         AutomationProperties.SetName(_logBox, "SMTP Session Log");
@@ -382,7 +382,7 @@ internal sealed class SmtpTesterWindow : Window
         var panel = new StackPanel { Margin = new Thickness(0, 3, 0, 5), Children = { head } };
         if (r.Summary.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = r.Summary, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(14, 1, 0, 0) });
         if (r.Explanation.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = "→ " + r.Explanation, TextWrapping = TextWrapping.Wrap, FontStyle = FontStyle.Italic, Margin = new Thickness(14, 1, 0, 0) });
-        if (r.Response.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = "Server: " + r.Response, TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = 12, Classes = { "label" }, Margin = new Thickness(14, 1, 0, 0) });
+        if (r.Response.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = "Server: " + r.Response, TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small, Classes = { "label" }, Margin = new Thickness(14, 1, 0, 0) });
         AutomationProperties.SetName(panel, $"{r.Stage}: {r.Outcome}. {r.Summary} {r.Explanation}");
         return panel;
     }
@@ -400,7 +400,7 @@ internal sealed class SmtpTesterWindow : Window
         head.Children.Add(result);
         head.Children.Add(code);
         var panel = new StackPanel { Margin = new Thickness(0, 2, 0, 4), Children = { head } };
-        panel.Children.Add(new SelectableTextBlock { Text = "Server: " + r.Response, TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = 12, Classes = { "label" }, Margin = new Thickness(14, 1, 0, 0) });
+        panel.Children.Add(new SelectableTextBlock { Text = "Server: " + r.Response, TextWrapping = TextWrapping.Wrap, FontFamily = Mono, FontSize = Styling.Theme.TypeScale.Small, Classes = { "label" }, Margin = new Thickness(14, 1, 0, 0) });
         if (r.Explanation.Length > 0) panel.Children.Add(new SelectableTextBlock { Text = "→ " + r.Explanation, TextWrapping = TextWrapping.Wrap, FontStyle = FontStyle.Italic, Margin = new Thickness(14, 1, 0, 0) });
         AutomationProperties.SetName(panel, $"{r.Address}: {r.Result}, {r.Response}. {r.Explanation}");
         return panel;

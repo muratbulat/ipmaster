@@ -143,7 +143,7 @@ internal sealed class HttpTesterWindow : Window
                 new TabItem { Header = "Diagnostics", Content = diagnostics },
             },
         };
-        var summary = new SelectableTextBlock { FontWeight = FontWeight.SemiBold, FontSize = 15, TextWrapping = TextWrapping.Wrap };
+        var summary = new SelectableTextBlock { FontWeight = FontWeight.SemiBold, FontSize = Styling.Theme.TypeScale.Section, TextWrapping = TextWrapping.Wrap };
         AutomationProperties.SetLiveSetting(summary, AutomationLiveSetting.Polite);
 
         static List<KeyValuePair<string, string>> Pairs(string? text, char sep) =>
