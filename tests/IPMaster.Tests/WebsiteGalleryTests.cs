@@ -377,10 +377,12 @@ public class WebsiteGalleryTests
 
             if (w is PathMonitorWindow path)
             {
-                path.Tabs.SelectedIndex = 0; // the trace: hops over the end-to-end and hop timelines
+                path.Tabs.SelectedIndex = 1; // the main capture is the trace (hops over the timelines); this one the route changes and alerts
                 path.Refresh();
                 await Settle(w);
-                Capture(w, "Network Path & MTU Monitor - Timeline", entry.Category);
+                path.EpochGrid.SelectedIndex = 0; // the current route: its hops fill the list beside it
+                await Settle(w);
+                Capture(w, "Network Path & MTU Monitor - Route changes", entry.Category);
             }
 
             if (w is KmsManagerWindow)

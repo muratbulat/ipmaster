@@ -1,50 +1,66 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using Avalonia.Styling;
 using IPMaster.Core.Tools;
 using IPMaster.Desktop.ViewModels;
 
 namespace IPMaster.Desktop.Views;
 
 /// <summary>
-/// Tools → Calculators → RAID Calculator (D-136): RAID level (segmented buttons), disks (field and slider), disk capacity
-/// (field, unit, quick sizes), hot spares and RAID 50/60 groups in one card; usable capacity as the focal result; a summary;
-/// the disk picture (stripe cells per disk, mirror pairs, groups, spares) with a proportional capacity bar; and collapsed
-/// comparison and technical sections. Laid out like the Download Calculator; everything recalculates live.
+/// Tools → Calculators → RAID Calculator (D-136, compact two-column layout D-145): configuration on the left (level, disks, disk
+/// capacity, hot spares, RAID 50/60 groups and strip size, with arrow buttons on the counts), results on the right (usable
+/// capacity, capacity bar, summary, stripe geometry, disk layout, comparison and technical details). Explanations are tooltips;
+/// the main view shows only actionable errors. Narrow windows stack the two columns. Everything recalculates live.
 /// </summary>
 internal sealed class RaidCalculatorWindow : Window
 {
     /// <summary>Above this many disks each disk is drawn as one block (parity is then stated in words, not drawn).</summary>
     internal const int DetailedDiskLimit = 64;
 
+    /// <summary>Below this width the configuration sits above the results.</summary>
+    internal const double TwoColumnWidth = 900;
+
     private static readonly (RaidCell Cell, string Key, string Label)[] Legend =
     [
-        (RaidCell.Data, Styling.Theme.Keys.Series1, "Usable data"),
+        (RaidCell.Data, Styling.Theme.Keys.Series1, "Data"),
         (RaidCell.Redundancy, Styling.Theme.Keys.Series2, "Parity or mirror copy"),
         (RaidCell.Spare, Styling.Theme.Keys.Series4, "Hot spare"),
     ];
 
+    /// <summary>The second parity of RAID 6 and 60 (Q), drawn apart from the first (P).</summary>
+    private const string SecondParityKey = Styling.Theme.Keys.Series3;
+
     private readonly RaidCalculatorViewModel _vm;
+    private readonly Control _config;
+    private readonly Control _results;
+    private readonly ContentControl _host = new();
+    private bool? _narrow;
 
     public RaidCalculatorWindow(RaidCalculatorViewModel vm)
     {
         _vm = vm ?? throw new ArgumentNullException(nameof(vm));
         Title = "RAID Calculator";
-        Width = 760;
-        Height = 820;
+        Width = 1040;
+        Height = 760;
         MinWidth = Styling.Theme.ToolMinWidth;
         MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        // --- inputs ---
+        // --- configuration ---
         var levels = RaidCalculator.Levels.Select(l =>
         {
-            var b = new ToggleButton { Content = l.Name, Padding = new Thickness(10, 3), Tag = l.Level };
+            var b = new ToggleButton { Content = l.Name, Padding = new Thickness(8, 3), Tag = l.Level };
             AutomationProperties.SetName(b, l.Name);
+            AutomationProperties.SetHelpText(b, l.Description);
             ToolTip.SetTip(b, l.Description);
             b.Click += (_, _) =>
             {
@@ -53,28 +69,21 @@ internal sealed class RaidCalculatorWindow : Window
             };
             return b;
         }).ToList();
-        var description = Bound(new TextBlock { Classes = { "hint" }, TextWrapping = TextWrapping.Wrap }, nameof(vm.Description));
+        var levelRow = new WrapPanel { ItemSpacing = Styling.Theme.TightGap, LineSpacing = Styling.Theme.TightGap };
+        levelRow.Children.AddRange(levels);
 
-        var disks = Number("Number of disks", nameof(vm.DisksText), 80);
-        disks.VerticalAlignment = VerticalAlignment.Center;
-        ToolTip.SetTip(disks, $"All physical disks, hot spares included (1 to {RaidCalculator.MaxDisks}).");
-        var slider = new Slider
-        {
-            Minimum = RaidCalculatorViewModel.SliderMinimum, Maximum = RaidCalculatorViewModel.SliderMaximum, SmallChange = 1, LargeChange = 4,
-            TickFrequency = 1, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center,
-        };
-        slider.Bind(RangeBase.ValueProperty, new ReflectionBinding(nameof(vm.DiskPosition)) { Source = vm, Mode = BindingMode.TwoWay });
-        AutomationProperties.SetName(slider, $"Number of disks, {RaidCalculatorViewModel.SliderMinimum} to {RaidCalculatorViewModel.SliderMaximum}");
-        ToolTip.SetTip(slider, $"Drag or use the arrow keys. Type up to {RaidCalculator.MaxDisks} disks in the field.");
-
-        var capacity = Number("Disk capacity", nameof(vm.CapacityText));
-        ToolTip.SetTip(capacity, $"The capacity of each disk; every disk is the same size. Decimals are allowed (1{System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator}92).");
-        var unit = ToolKit.Combo("Disk capacity unit", RaidCalculatorViewModel.CapacityUnits, 1, 100);
+        Disks = Count("Number of disks", nameof(vm.DisksText), 1, $"All physical disks, hot spares included (1 to {RaidCalculator.MaxDisks}).");
+        Spares = Count("Hot spares", nameof(vm.SparesText), 0, "Disks kept idle to rebuild onto after a failure; they are not part of the array's capacity.");
+        Groups = Count("RAID groups", nameof(vm.GroupsText), 2, "RAID 50 and 60 stripe across equal groups of RAID 5 or RAID 6 disks.");
+        var capacity = ToolKit.Text("Disk capacity", width: 96);
+        capacity.Bind(TextBox.TextProperty, new ReflectionBinding(nameof(vm.CapacityText)) { Source = vm, Mode = BindingMode.TwoWay });
+        ToolTip.SetTip(capacity, $"The capacity of each disk; every disk is the same size. Decimals are allowed (1{CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator}92).");
+        var unit = ToolKit.Combo("Disk capacity unit", RaidCalculatorViewModel.CapacityUnits, 1, 84);
         unit.Bind(SelectingItemsControl.SelectedItemProperty, new ReflectionBinding(nameof(vm.CapacityUnit)) { Source = vm, Mode = BindingMode.TwoWay });
-        ToolTip.SetTip(unit, "GB and TB are decimal (10^9, 10^12 bytes), as on disk labels; GiB and TiB are binary (2^30, 2^40 bytes).");
+        ToolTip.SetTip(unit, RaidCalculatorViewModel.UnitsNote);
         var presets = RaidCalculatorViewModel.QuickCapacities.Select(p =>
         {
-            var b = new ToggleButton { Content = p, Padding = new Thickness(8, 3) };
+            var b = new ToggleButton { Content = p, Padding = new Thickness(6, 1), FontSize = Styling.Theme.TypeScale.Small };
             AutomationProperties.SetName(b, "Set disk capacity to " + p);
             b.Click += (_, _) =>
             {
@@ -83,148 +92,147 @@ internal sealed class RaidCalculatorWindow : Window
             };
             return b;
         }).ToList();
+        var presetRow = new WrapPanel { ItemSpacing = Styling.Theme.TightGap, LineSpacing = Styling.Theme.TightGap };
+        presetRow.Children.AddRange(presets);
 
-        var spares = Number("Hot spares", nameof(vm.SparesText), 80);
-        ToolTip.SetTip(spares, "Disks kept idle to rebuild onto after a failure; they are not part of the array's capacity.");
-        var groups = Number("RAID groups", nameof(vm.GroupsText), 80);
-        ToolTip.SetTip(groups, "RAID 50 and 60 stripe across equal groups of RAID 5 or RAID 6 disks.");
-        var groupsPanel = new StackPanel { Spacing = Styling.Theme.TightGap, Children = { TransferCalculatorWindow.Heading("RAID GROUPS", groups), groups } };
-        groupsPanel.Bind(IsVisibleProperty, new ReflectionBinding(nameof(vm.ShowGroups)) { Source = vm });
-        var counts = new StackPanel
+        StripSize = ToolKit.Combo("Strip size", [.. RaidCalculator.StripPresetsKiB.Select(k => k.ToString("N0", CultureInfo.CurrentCulture) + " KiB"), "Custom"], -1, 120);
+        ToolTip.SetTip(StripSize, "The block written to one disk before the next (also called chunk or stripe unit). It sets the stripe geometry, never the capacity.");
+        CustomStrip = Count("Custom strip size in KiB", nameof(vm.StripText), RaidCalculator.MinStripKiB,
+            $"Any whole number of KiB from {RaidCalculator.MinStripKiB} to {RaidCalculator.MaxStripKiB:N0}.");
+        StripSize.SelectionChanged += (_, _) =>
         {
-            Orientation = Orientation.Horizontal, Spacing = 24,
-            Children = { new StackPanel { Spacing = Styling.Theme.TightGap, Children = { TransferCalculatorWindow.Heading("HOT SPARES", spares), spares } }, groupsPanel },
+            var i = StripSize.SelectedIndex;
+            if (i >= 0 && i < RaidCalculator.StripPresetsKiB.Count) vm.StripText = RaidCalculator.StripPresetsKiB[i].ToString(CultureInfo.CurrentCulture);
+            CustomStrip.IsVisible = i == RaidCalculator.StripPresetsKiB.Count; // stays open until another size is chosen
         };
 
-        var diskRow = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = Styling.Theme.ControlGap * 2 };
-        Grid.SetColumn(slider, 1);
-        diskRow.Children.Add(disks);
-        diskRow.Children.Add(slider);
+        var form = new Form();
+        form.Add("Disks", Disks);
+        form.Add("Disk capacity", new StackPanel { Orientation = Orientation.Horizontal, Spacing = Styling.Theme.TightGap, Children = { capacity, unit } });
+        form.Full(presetRow);
+        form.Add("Hot spares", Spares);
+        var groupRow = form.AddPair("RAID groups", Groups);
+        form.Add("Strip size", new StackPanel { Orientation = Orientation.Horizontal, Spacing = Styling.Theme.TightGap, Children = { StripSize, CustomStrip } });
+        var error = Bound(new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap }, nameof(vm.Error));
+        AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Assertive);
+        var stripError = Bound(new TextBlock { Classes = { "error" }, TextWrapping = TextWrapping.Wrap }, nameof(vm.StripError));
 
-        var card = TransferCalculatorWindow.Card(new StackPanel
+        var reset = Ui.Button("Reset", () =>
         {
-            Spacing = Styling.Theme.TightGap,
-            Children =
-            {
-                TransferCalculatorWindow.Heading("RAID LEVEL", levels[0]), Ui.Row([.. levels]), description,
-                TransferCalculatorWindow.Spacer(), TransferCalculatorWindow.Heading("NUMBER OF DISKS", disks), diskRow,
-                TransferCalculatorWindow.Spacer(), TransferCalculatorWindow.Heading("DISK CAPACITY", capacity), TransferCalculatorWindow.Field(capacity, unit), Ui.Row([.. presets]),
-                TransferCalculatorWindow.Spacer(), counts,
-            },
+            CustomStrip.IsVisible = false; // back to the preset list
+            vm.Reset();
+            return Task.CompletedTask;
         });
+        ToolTip.SetTip(reset, "RAID 6, 12 disks of 8 TB, no hot spares, 64 KiB strips");
+        var copy = ToolKit.CopyButton(this, vm.CopyText, "Copy results");
+        ToolTip.SetTip(copy, "Copy the configuration and the results as text");
 
-        // --- result ---
-        var usable = Bound(new SelectableTextBlock { Classes = { "result" }, HorizontalAlignment = HorizontalAlignment.Center }, nameof(vm.Usable));
+        _config = TransferCalculatorWindow.Card(new StackPanel
+        {
+            Spacing = Styling.Theme.ControlGap,
+            Children = { Section("RAID level"), levelRow, Section("Configuration"), form.Grid, error, stripError, Ui.Row(reset, copy) },
+        });
+        _config.VerticalAlignment = VerticalAlignment.Top;
+
+        // --- results ---
+        var usable = Bound(new SelectableTextBlock { Classes = { "result" } }, nameof(vm.Usable));
         AutomationProperties.SetName(usable, "Usable capacity");
         AutomationProperties.SetLiveSetting(usable, AutomationLiveSetting.Polite);
-        var output = new StackPanel
+        var headline = new StackPanel
         {
-            Spacing = 2, Margin = new Thickness(0, Styling.Theme.SectionGap * 2, 0, Styling.Theme.SectionGap),
+            Spacing = 0,
             Children =
             {
-                new TextBlock { Text = "Usable capacity", Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = "Usable capacity", Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption },
                 usable,
-                Bound(new TextBlock { Classes = { "label" }, HorizontalAlignment = HorizontalAlignment.Center }, nameof(vm.UsableBinary)),
-                Centered(Bound(new TextBlock { Classes = { "warning" } }, nameof(vm.Warning))),
-                Centered(Bound(new TextBlock { Classes = { "error" } }, nameof(vm.Error))),
-                Centered(new TextBlock { Text = "RAID is not a backup.", Classes = { "hint" } }),
+                Bound(new TextBlock { Classes = { "label" } }, nameof(vm.UsableBinary)),
             },
         };
+        ToolTip.SetTip(headline, RaidCalculatorViewModel.Assumptions);
 
-        // --- summary ---
+        var bar = new Grid { Height = 12, ClipToBounds = true };
+        var barFrame = new Border { CornerRadius = new CornerRadius(3), ClipToBounds = true, Child = bar };
+        var legend = new WrapPanel { ItemSpacing = 12, LineSpacing = Styling.Theme.TightGap };
+        legend.Children.AddRange(Legend.Select(l => LegendItem(l.Key, l.Label)));
+        var secondParity = LegendItem(SecondParityKey, "Second parity (RAID 6, 60)");
+        legend.Children.Insert(2, secondParity);
+
         var tolerance = Value(nameof(vm.FaultTolerance));
         tolerance.TextWrapping = TextWrapping.Wrap;
         tolerance.TextTrimming = TextTrimming.None;
-        var summary = TransferCalculatorWindow.Rows(("Raw capacity", Value(nameof(vm.Raw))), ("Usable capacity", Value(nameof(vm.UsableRow))),
-            ("Redundancy overhead", Value(nameof(vm.Redundancy))), ("Hot spare capacity", Value(nameof(vm.Spare))), ("Storage efficiency", Value(nameof(vm.Efficiency))),
-            ("Active disks", Value(nameof(vm.ActiveDisks))), ("Fault tolerance", tolerance));
+        var summary = TransferCalculatorWindow.Rows(("Raw capacity", Value(nameof(vm.Raw))), ("Redundancy overhead", Value(nameof(vm.Redundancy))),
+            ("Hot spare capacity", Value(nameof(vm.Spare))), ("Storage efficiency", Value(nameof(vm.Efficiency))), ("Active disks", Value(nameof(vm.ActiveDisks))),
+            ("Fault tolerance", tolerance));
 
-        // --- disk picture ---
-        var bar = new Grid { Height = 12, ClipToBounds = true };
-        var barFrame = new Border { CornerRadius = new CornerRadius(3), ClipToBounds = true, Child = bar, Margin = new Thickness(0, 2, 0, 0) };
-        var legend = Ui.Row([.. Legend.Select(l => (Control)new StackPanel
+        var width = Value(nameof(vm.StripeWidth));
+        width.TextWrapping = TextWrapping.Wrap;
+        width.TextTrimming = TextTrimming.None;
+        var array = Value(nameof(vm.ArrayStripe));
+        var stripeRows = TransferCalculatorWindow.Rows(("Data stripe width", width), ("Full data stripe", Value(nameof(vm.DataStripe))),
+            ("Redundancy per stripe", Value(nameof(vm.RedundancyStripe))), ("Physical stripe", Value(nameof(vm.PhysicalStripe))), ("Whole array", array));
+        foreach (var c in stripeRows.Children.Where(c => Grid.GetRow(c) == Grid.GetRow(array)).ToList())
         {
-            Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 0, 12, 0),
-            Children = { Swatch(l.Key, 10, 10), new TextBlock { Text = l.Label, Classes = { "label" }, VerticalAlignment = VerticalAlignment.Center } },
-        })]);
+            c.Bind(IsVisibleProperty, new ReflectionBinding(nameof(vm.ArrayStripe)) { Source = vm, Converter = StringConverters.IsNotNullOrEmpty }); // RAID 50/60 only
+        }
+        ToolTip.SetTip(stripeRows, "Data stripe width: the strips of one stripe that hold data. Full data stripe: the data one stripe holds (data strips × strip size). "
+            + "Physical stripe: every strip of the stripe, redundancy included. RAID 50 and 60 stripe within each group; the whole array spans every group.");
+        var stripe = TransferCalculatorWindow.Card(new StackPanel { Spacing = Styling.Theme.TightGap, Children = { Section("Stripe"), stripeRows } });
+
         var disksPanel = new StackPanel { Spacing = Styling.Theme.ControlGap };
-        var parityNote = new TextBlock { Classes = { "hint" }, TextWrapping = TextWrapping.Wrap };
-        var picture = TransferCalculatorWindow.Card(new StackPanel
-        {
-            Spacing = Styling.Theme.ControlGap,
-            Children = { new TextBlock { Text = "Disk layout", Classes = { "section" } }, barFrame, legend, disksPanel, parityNote },
-        });
+        var layoutCard = TransferCalculatorWindow.Card(new StackPanel { Spacing = Styling.Theme.ControlGap, Children = { Section("Disk layout"), legend, disksPanel } });
 
-        // --- comparison and technical details ---
         var compareGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,Auto,*"), ColumnSpacing = 14, RowSpacing = 2 };
-        var compare = new Expander
-        {
-            Header = "Compare RAID levels", HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0),
-            Content = new StackPanel
-            {
-                Spacing = Styling.Theme.ControlGap,
-                Children =
-                {
-                    compareGrid,
-                    new TextBlock
-                    {
-                        Text = "The same disks, capacity and hot spares for every level. \"Up to\" counts only failures spread over different mirror pairs or groups; "
-                               + "the guaranteed number is what any combination of failures can reach.",
-                        Classes = { "hint" }, TextWrapping = TextWrapping.Wrap,
-                    },
-                },
-            },
-        };
+        ToolTip.SetTip(compareGrid, "The same disks, capacity and hot spares for every level. \"Up to\" counts only failures spread over different mirror pairs or groups; "
+            + "the guaranteed number is what any combination of failures can reach.");
+        var compare = new Expander { Header = "Compare RAID levels", HorizontalAlignment = HorizontalAlignment.Stretch, Content = compareGrid };
         AutomationProperties.SetName(compare, "Compare RAID levels");
         var formula = Value(nameof(vm.Formula));
         formula.TextWrapping = TextWrapping.Wrap;
         formula.TextTrimming = TextTrimming.None;
         var details = new Expander
         {
-            Header = "Technical details", HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0),
-            Content = new StackPanel
-            {
-                Spacing = Styling.Theme.TightGap,
-                Children =
-                {
-                    TransferCalculatorWindow.Rows(("Disk capacity", Value(nameof(vm.DiskBytes)))),
-                    new TextBlock { Text = "Formula", Classes = { "label" }, Margin = new Thickness(0, 4, 0, 0) }, formula,
-                    new TextBlock { Text = RaidCalculatorViewModel.UnitsNote, Classes = { "hint" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) },
-                    new TextBlock { Text = RaidCalculatorViewModel.Assumptions, Classes = { "hint" }, TextWrapping = TextWrapping.Wrap },
-                },
-            },
+            Header = "Technical details", HorizontalAlignment = HorizontalAlignment.Stretch,
+            Content = TransferCalculatorWindow.Rows(("Disk capacity", Value(nameof(vm.DiskBytes))), ("Formula", formula)),
         };
         AutomationProperties.SetName(details, "Technical details");
 
-        // --- actions ---
-        var reset = Ui.Button("Reset", () =>
+        _results = new StackPanel
         {
-            vm.Reset();
-            return Task.CompletedTask;
-        });
-        ToolTip.SetTip(reset, "RAID 6, 12 disks of 8 TB, no hot spares");
-        var copy = ToolKit.CopyButton(this, vm.CopyText, "Copy results");
-        ToolTip.SetTip(copy, "Copy the configuration and the results as text");
-        var buttons = new DockPanel { LastChildFill = false, Margin = new Thickness(0, Styling.Theme.SectionGap, 0, 0) };
-        DockPanel.SetDock(reset, Dock.Left);
-        DockPanel.SetDock(copy, Dock.Right);
-        buttons.Children.Add(reset);
-        buttons.Children.Add(copy);
+            Spacing = Styling.Theme.SectionGap,
+            Children = { TransferCalculatorWindow.Card(new StackPanel { Spacing = Styling.Theme.ControlGap, Children = { headline, barFrame, summary } }), stripe, layoutCard, compare, details },
+        };
 
-        var body = new StackPanel { Children = { card, output, TransferCalculatorWindow.Card(summary), Gap(), picture, compare, details } };
-        var page = new DockPanel { Margin = Styling.Theme.Page };
-        DockPanel.SetDock(buttons, Dock.Bottom);
-        page.Children.Add(buttons);
-        page.Children.Add(new ScrollViewer { Content = body, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 4, 0) });
-        Content = page;
+        // the selected level and preset: a primary-text outline on the match surface reads in both themes (Fluent's checked look barely differs in dark)
+        Styles.Add(new Style(x => x.OfType<ToggleButton>().Class("selected").Template().OfType<ContentPresenter>())
+        {
+            Setters =
+            {
+                new Setter(ContentPresenter.BackgroundProperty, new DynamicResourceExtension(Styling.Theme.Keys.MatchSurface)),
+                new Setter(ContentPresenter.BorderBrushProperty, new DynamicResourceExtension(Styling.Theme.Keys.TextPrimary)),
+                new Setter(ContentPresenter.ForegroundProperty, new DynamicResourceExtension(Styling.Theme.Keys.TextPrimary)),
+                new Setter(ContentPresenter.BorderThicknessProperty, new Thickness(2)),
+            },
+        });
+        Content = new Border { Padding = Styling.Theme.Page, Child = _host };
+        SizeChanged += (_, e) => Reflow(e.NewSize.Width);
+        Reflow(Width);
 
         void Refresh()
         {
-            foreach (var b in levels) b.IsChecked = (RaidLevel)b.Tag! == vm.Level;
-            foreach (var b in presets) b.IsChecked = (string)b.Content! == vm.ActivePreset;
+            foreach (var b in levels) Mark(b, (RaidLevel)b.Tag! == vm.Level);
+            foreach (var b in presets) Mark(b, (string)b.Content! == vm.ActivePreset);
+            foreach (var c in groupRow) c.IsVisible = vm.ShowGroups;
+            secondParity.IsVisible = vm.Result is { } shown && RaidCalculator.Info(shown.Level).ParityPerGroup == 2;
+            if (!CustomStrip.IsVisible)
+            {
+                // follows the view model (Reset, a copied value) unless the user is entering a custom size
+                var strip = RaidCalculator.StripPresetsKiB.ToList().IndexOf(int.TryParse(vm.StripText?.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var k) ? k : -1);
+                StripSize.SelectedIndex = strip >= 0 ? strip : RaidCalculator.StripPresetsKiB.Count;
+            }
             copy.IsEnabled = vm.Result is not null;
+            stripe.IsVisible = vm.Result is not null;
             DrawBar(bar, vm.Result);
-            DrawDisks(disksPanel, parityNote, vm.Result);
+            DrawDisks(disksPanel, vm.Result);
             DrawComparison(compareGrid, vm.Comparison);
         }
 
@@ -232,7 +240,91 @@ internal sealed class RaidCalculatorWindow : Window
         vm.Recalculated += OnRecalculated;
         Closed += (_, _) => vm.Recalculated -= OnRecalculated;
         Refresh();
-        Opened += (_, _) => disks.Focus();
+        Opened += (_, _) => Disks.Focus();
+    }
+
+    public NumericUpDown Disks { get; }
+
+    public NumericUpDown Spares { get; }
+
+    public NumericUpDown Groups { get; }
+
+    public ComboBox StripSize { get; }
+
+    public NumericUpDown CustomStrip { get; }
+
+    /// <summary>The selected level or preset: checked, and outlined so it stands out in the dark theme too.</summary>
+    private static void Mark(ToggleButton b, bool on)
+    {
+        b.IsChecked = on;
+        b.Classes.Set("selected", on);
+    }
+
+    /// <summary>Whether the configuration sits above the results (a narrow window).</summary>
+    public bool Stacked => _narrow == true;
+
+    /// <summary>Two columns when there is room, configuration above results otherwise; only rebuilt when the mode changes.</summary>
+    private void Reflow(double width)
+    {
+        var narrow = width < TwoColumnWidth;
+        if (narrow == _narrow) return;
+        _narrow = narrow;
+        foreach (var c in new[] { _config, _results }) (c.Parent as Panel)?.Children.Remove(c);
+        foreach (var c in new[] { _config, _results })
+        {
+            if (c.Parent is ScrollViewer s) s.Content = null;
+        }
+
+        if (narrow)
+        {
+            _host.Content = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 4, 0),
+                Content = new StackPanel { Spacing = Styling.Theme.SectionGap, Children = { _config, _results } },
+            };
+            return;
+        }
+
+        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(400, GridUnitType.Pixel), new ColumnDefinition(1, GridUnitType.Star) }, ColumnSpacing = Styling.Theme.PageMargin };
+        var left = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _config };
+        var right = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 4, 0), Content = _results };
+        Grid.SetColumn(right, 1);
+        grid.Children.Add(left);
+        grid.Children.Add(right);
+        _host.Content = grid;
+    }
+
+    /// <summary>
+    /// A count with arrow buttons, bound to the view model's text. The box accepts any number and passes text it cannot parse
+    /// as typed, so the view model's validation (range, whole number) shows instead of the box silently keeping the last value.
+    /// </summary>
+    private NumericUpDown Count(string name, string path, int start, string tip)
+    {
+        var n = ToolKit.Number(start, 0, int.MaxValue, name, 110);
+        n.Bind(NumericUpDown.ValueProperty, new ReflectionBinding(path) { Source = _vm, Mode = BindingMode.TwoWay, Converter = IntText.Instance });
+        var property = typeof(RaidCalculatorViewModel).GetProperty(path)!;
+        n.TemplateApplied += (_, e) =>
+        {
+            if (e.NameScope.Find<TextBox>("PART_TextBox") is { } box) box.TextChanged += (_, _) => property.SetValue(_vm, box.Text ?? "");
+        };
+        n.ParsingNumberStyle = NumberStyles.Integer;
+        n.ShowButtonSpinner = true; // D-145: the brief asks for arrow buttons here, an exception to the compact style (D-083)
+        ToolTip.SetTip(n, tip);
+        return n;
+    }
+
+    /// <summary>The view model keeps counts as text (its validation names the field); the boxes show them as numbers.</summary>
+    private sealed class IntText : IValueConverter
+    {
+        public static readonly IntText Instance = new();
+
+        // text the box cannot show as a number (typed "abc") leaves the box as typed; an empty text empties it
+        public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            int.TryParse((value as string)?.Trim(), NumberStyles.Integer | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out var n) ? (decimal?)n
+            : string.IsNullOrWhiteSpace(value as string) ? null : BindingOperations.DoNothing;
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            value is decimal d ? decimal.Truncate(d).ToString(CultureInfo.CurrentCulture) : "";
     }
 
     /// <summary>Usable, redundancy and hot spare shares of the raw capacity, in proportion.</summary>
@@ -255,19 +347,22 @@ internal sealed class RaidCalculatorWindow : Window
             bar.Children.Add(cell);
         }
 
-        static string P(Rational part, Rational whole) => (part / whole * Rational.FromInteger(100)).ToFixed(1, System.Globalization.CultureInfo.CurrentCulture, group: false);
+        static string P(Rational part, Rational whole) => (part / whole * Rational.FromInteger(100)).ToFixed(1, CultureInfo.CurrentCulture, group: false);
         var text = $"Capacity distribution: {P(r.UsableBytes, r.RawBytes)} % usable, {P(r.RedundancyBytes, r.RawBytes)} % redundancy, {P(r.SpareBytes, r.RawBytes)} % hot spare";
         AutomationProperties.SetName(bar, text);
         ToolTip.SetTip(bar, text);
     }
 
-    /// <summary>The disks: grouped (RAID 50/60), paired (RAID 1/10) or in one row; hot spares in their own group.</summary>
-    private static void DrawDisks(StackPanel panel, TextBlock note, RaidResult? r)
+    /// <summary>
+    /// The disks: one outlined box per RAID group (RAID 50/60, with its layout), per mirror pair (RAID 1/10) or for the whole set;
+    /// hot spares in their own box. Each disk shows one cell per stripe; RAID 6/60 draws the second parity in its own colour.
+    /// </summary>
+    private static void DrawDisks(StackPanel panel, RaidResult? r)
     {
         panel.Children.Clear();
         if (r is null)
         {
-            note.Text = "Enter a valid configuration to see the disk layout.";
+            panel.Children.Add(new TextBlock { Text = "Enter a valid configuration to see the disk layout.", Classes = { "hint" } });
             return;
         }
 
@@ -275,27 +370,29 @@ internal sealed class RaidCalculatorWindow : Window
         var layout = RaidCalculator.Layout(r);
         var detailed = r.Disks <= DetailedDiskLimit;
         var active = layout.Where(d => !d.Spare).ToList();
+        var parity = info.ParityPerGroup == 1 ? "1 parity" : $"{info.ParityPerGroup} parity";
         if (info.Grouped)
         {
-            foreach (var group in active.GroupBy(d => d.Group)) panel.Children.Add(Section($"Group {group.Key + 1} ({info.Name[..^1]})", Wrap(group.Select(d => Glyph(d, info, detailed)))));
+            foreach (var group in active.GroupBy(d => d.Group))
+            {
+                panel.Children.Add(Boxed($"Group {group.Key + 1}: {info.Name[..^1]}, {r.DisksPerGroup} disks, {r.DisksPerGroup - info.ParityPerGroup} data + {parity} per stripe",
+                    Wrap(group.Select(d => Glyph(d, info, detailed)))));
+            }
         }
         else if (info.Mirrored)
         {
-            panel.Children.Add(Wrap(active.GroupBy(d => d.Pair).Select(p => (Control)Outline(new StackPanel
-            {
-                Orientation = Orientation.Horizontal, Spacing = 3, Children = { Glyph(p.First(), info, detailed), Glyph(p.Last(), info, detailed) },
-            }, $"Mirror pair {p.Key + 1}"))));
+            panel.Children.Add(Wrap(active.GroupBy(d => d.Pair).Select(p => (Control)Boxed($"Mirror pair {p.Key + 1}",
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { Glyph(p.First(), info, detailed), Glyph(p.Last(), info, detailed) } }))));
         }
         else
         {
-            panel.Children.Add(Wrap(active.Select(d => Glyph(d, info, detailed))));
+            var title = info.ParityPerGroup > 0 ? $"{info.Name}: {r.ActiveDisks} disks, {r.ActiveDisks - info.ParityPerGroup} data + {parity} per stripe, rotating"
+                : $"{info.Name}: {r.ActiveDisks} {(r.ActiveDisks == 1 ? "disk" : "disks")}";
+            panel.Children.Add(Boxed(title, Wrap(active.Select(d => Glyph(d, info, detailed)))));
         }
 
-        if (r.HotSpares > 0) panel.Children.Add(Section("Hot spares", Wrap(layout.Where(d => d.Spare).Select(d => Glyph(d, info, detailed)))));
-        note.Text = info.ParityPerGroup > 0
-            ? (detailed ? "Each row is a stripe: parity rotates across every disk, so no disk is a dedicated parity disk (simplified)." : "Parity is distributed across every active disk; it is not drawn at this array size.")
-            : info.Mirrored ? "Both disks of a pair hold the same data; the second is shown as the copy." : "";
-        note.IsVisible = note.Text.Length > 0;
+        if (r.HotSpares > 0) panel.Children.Add(Boxed($"Hot spares: {r.HotSpares}", Wrap(layout.Where(d => d.Spare).Select(d => Glyph(d, info, detailed)))));
+        if (!detailed && info.ParityPerGroup > 0) panel.Children.Add(new TextBlock { Text = "Parity is spread over every active disk; at this array size it is not drawn.", Classes = { "hint" }, TextWrapping = TextWrapping.Wrap });
     }
 
     private static void DrawComparison(Grid grid, IReadOnlyList<RaidComparisonRow> rows)
@@ -355,21 +452,25 @@ internal sealed class RaidCalculatorWindow : Window
         var cells = new StackPanel { Spacing = 1 };
         if (detailed)
         {
-            var height = Math.Max(2, 44.0 / d.Cells.Count - 1);
-            foreach (var c in d.Cells) cells.Children.Add(Swatch(Key(c), double.NaN, height));
+            var height = Math.Max(3, (72.0 / d.Cells.Count) - 1);
+            for (var i = 0; i < d.Cells.Count; i++) cells.Children.Add(Swatch(d.Tags[i] == "Q" ? SecondParityKey : Key(d.Cells[i]), double.NaN, height));
         }
         else
         {
             cells.Children.Add(Swatch(Key(d.Cells.GroupBy(c => c).OrderByDescending(g => g.Count()).First().Key), double.NaN, 18));
         }
 
-        var body = new Border { Width = detailed ? 28 : 14, Padding = new Thickness(2), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Child = cells };
+        var body = new Border { Width = detailed ? 30 : 14, Padding = new Thickness(2), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Child = cells };
         body.Bind(Border.BorderBrushProperty, body.GetResourceObservable(Styling.Theme.Keys.Border));
-        var role = d.Spare ? "hot spare" : info.ParityPerGroup > 0 ? "data and parity" : info.Mirrored ? (d.Cells[0] == RaidCell.Redundancy ? "mirror copy" : "data") : "data";
+        var parity = d.Tags.Count(t => t == "P");
+        var second = d.Tags.Count(t => t == "Q");
+        var role = d.Spare ? "hot spare"
+            : info.ParityPerGroup > 0 ? $"data, parity in {parity} of {d.Cells.Count} stripes" + (second > 0 ? $", second parity in {second}" : "")
+            : info.Mirrored ? (d.Cells[0] == RaidCell.Redundancy ? "mirror copy" : "data") : "data";
         var glyph = new StackPanel
         {
             Spacing = 2,
-            Children = { body, new TextBlock { Text = d.Number.ToString(System.Globalization.CultureInfo.CurrentCulture), Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, HorizontalAlignment = HorizontalAlignment.Center } },
+            Children = { body, new TextBlock { Text = d.Number.ToString(CultureInfo.CurrentCulture), Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, HorizontalAlignment = HorizontalAlignment.Center } },
         };
         ToolTip.SetTip(glyph, $"Disk {d.Number}: {role}");
         AutomationProperties.SetName(glyph, $"Disk {d.Number}: {role}");
@@ -377,6 +478,12 @@ internal sealed class RaidCalculatorWindow : Window
     }
 
     private static string Key(RaidCell c) => Legend.First(l => l.Cell == c).Key;
+
+    private static StackPanel LegendItem(string key, string label) => new()
+    {
+        Orientation = Orientation.Horizontal, Spacing = 6,
+        Children = { Swatch(key, 10, 10), new TextBlock { Text = label, Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, VerticalAlignment = VerticalAlignment.Center } },
+    };
 
     private static Border Swatch(string key, double width, double height)
     {
@@ -392,29 +499,20 @@ internal sealed class RaidCalculatorWindow : Window
         return w;
     }
 
-    private static Border Outline(Control child, string name)
+    /// <summary>A titled, outlined box (a RAID group, a mirror pair, the hot spares).</summary>
+    private static Border Boxed(string title, Control content)
     {
-        var b = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(3), Child = child };
+        var b = new Border
+        {
+            BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 4),
+            Child = new StackPanel { Spacing = 3, Children = { new TextBlock { Text = title, Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption, TextWrapping = TextWrapping.Wrap }, content } },
+        };
         b.Bind(Border.BorderBrushProperty, b.GetResourceObservable(Styling.Theme.Keys.Border));
-        ToolTip.SetTip(b, name);
-        AutomationProperties.SetName(b, name);
+        AutomationProperties.SetName(b, title);
         return b;
     }
 
-    private static Control Section(string title, Control content) => new StackPanel
-    {
-        Spacing = 3, Children = { new TextBlock { Text = title, Classes = { "label" }, FontSize = Styling.Theme.TypeScale.Caption }, content },
-    };
-
-    private static Control Gap() => new Border { Height = Styling.Theme.SectionGap };
-
-    private static TextBlock Centered(TextBlock t)
-    {
-        t.HorizontalAlignment = HorizontalAlignment.Center;
-        t.TextAlignment = TextAlignment.Center;
-        t.TextWrapping = TextWrapping.Wrap;
-        return t;
-    }
+    private static TextBlock Section(string title) => new() { Text = title, Classes = { "section" } };
 
     private SelectableTextBlock Value(string path)
     {
@@ -428,14 +526,7 @@ internal sealed class RaidCalculatorWindow : Window
         where T : TextBlock
     {
         text.Bind(TextBlock.TextProperty, new ReflectionBinding(path) { Source = _vm });
-        text.Bind(IsVisibleProperty, new ReflectionBinding(path) { Source = _vm, Converter = Avalonia.Data.Converters.StringConverters.IsNotNullOrEmpty });
+        text.Bind(IsVisibleProperty, new ReflectionBinding(path) { Source = _vm, Converter = StringConverters.IsNotNullOrEmpty });
         return text;
-    }
-
-    private TextBox Number(string name, string path, double width = double.NaN)
-    {
-        var t = ToolKit.Text(name, width: width);
-        t.Bind(TextBox.TextProperty, new ReflectionBinding(path) { Source = _vm, Mode = BindingMode.TwoWay });
-        return t;
     }
 }

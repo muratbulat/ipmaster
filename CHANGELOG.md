@@ -22,6 +22,13 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - **Path MTU** shows the value prominently with **Exact** or **Lower bound** (the largest size tested was answered), the
   probes sent, the ping payload and the largest size tested; the largest size is configurable from 576 to 9,216 bytes for
   jumbo frames.
+- **RAID Calculator** redesigned as a compact two-column tool: configuration on the left, results on the right (stacked
+  in a narrow window). Disks, hot spares and RAID groups are number boxes with arrow buttons (the slider is gone);
+  explanations moved to tooltips and only errors you can act on stay visible. A **strip size** (4 KiB to 2,048 KiB, or
+  custom) adds the stripe geometry: data stripe width, full data stripe, redundancy per stripe and physical stripe, per
+  group for RAID 50/60 and N/A for RAID 1 and JBOD; it never changes the capacity. The disk layout boxes each group,
+  mirror pair and the hot spares, and draws the second parity of RAID 6/60 in its own colour.
+
 ## [0.11.0] - 2026-12-13
 
 ### Added

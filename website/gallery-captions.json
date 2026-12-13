@@ -36,13 +36,13 @@
   },
   "network-path-mtu-monitor": {
     "title": "Network Path & MTU Monitor",
-    "caption": "Continuous traceroute to several targets: per-hop loss, median, 95th percentile and jitter.",
+    "caption": "Continuous traceroute to several targets: per-hop loss and latency bars over synchronized end-to-end and hop timelines.",
     "alt": "IPMaster Network Path & MTU Monitor live trace with per-hop statistics, synthetic demo data"
   },
-  "network-path-mtu-monitor-timeline": {
-    "title": "Path monitor timeline",
-    "caption": "Zoomable latency with a loss band, route changes and optional history.",
-    "alt": "IPMaster Network Path & MTU Monitor timeline with latency, loss band and a route change, synthetic demo data"
+  "network-path-mtu-monitor-route-changes": {
+    "title": "Path monitor route changes",
+    "caption": "Each route change with the hop that moved, and the hops and statistics of every route.",
+    "alt": "IPMaster Network Path & MTU Monitor route changes with the hops of the selected route, synthetic demo data"
   },
   "ntp-time-checker": {
     "title": "NTP Time Checker",
@@ -181,7 +181,7 @@
   },
   "raid-calculator": {
     "title": "RAID Calculator",
-    "caption": "Usable capacity, efficiency and fault tolerance for RAID 0 to 60 and JBOD, with hot spares and a disk layout.",
+    "caption": "Usable capacity, fault tolerance and stripe geometry for RAID 0 to 60 and JBOD, with hot spares and a disk layout.",
     "alt": "IPMaster RAID Calculator: RAID 6 with twelve 8 TB disks, 80 TB usable, tolerating any 2 failed disks"
   }
 }

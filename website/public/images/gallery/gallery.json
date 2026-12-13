@@ -24,8 +24,8 @@
     "title": "RAID Calculator",
     "category": "Calculators",
     "file": "raid-calculator.png",
-    "width": 760,
-    "height": 820
+    "width": 1040,
+    "height": 760
   },
   {
     "title": "Device IP Discovery \u0026 DHCP Server",
@@ -70,9 +70,9 @@
     "height": 840
   },
   {
-    "title": "Network Path \u0026 MTU Monitor - Timeline",
+    "title": "Network Path \u0026 MTU Monitor - Route changes",
     "category": "Network Diagnostics",
-    "file": "network-path-mtu-monitor-timeline.png",
+    "file": "network-path-mtu-monitor-route-changes.png",
     "width": 1240,
     "height": 840
   },
