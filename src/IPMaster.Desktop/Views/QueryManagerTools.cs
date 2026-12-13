@@ -162,18 +162,17 @@ internal sealed partial class QueryKindPanel
             return Task.CompletedTask;
         });
         ToolTip.SetTip(download, "Opens " + url + " in your browser. IPMaster does not download or install anything.");
-        var actions = new DockPanel { LastChildFill = false };
+        // the row wraps in the star column, so Settings… keeps its width and comes last in Tab order, as it is laid out
+        var actions = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         var left = Ui.Row(choose, detected, download, ExternalToolsWindow.OpenButton(_vm, _kind == QueryKind.Nmap ? IPMaster.Core.Tools.ExternalToolId.Nmap : IPMaster.Core.Tools.ExternalToolId.Python));
+        actions.Children.Add(left);
         if (_kind == QueryKind.Nmap)
         {
-            // docked before the wrapping row, so the row wraps in the remaining width instead of clipping this button
             var settings = Ui.Button("Settings…", NmapSettingsAsync);
-            DockPanel.SetDock(settings, Dock.Right);
+            settings.VerticalAlignment = VerticalAlignment.Top;
+            Grid.SetColumn(settings, 1);
             actions.Children.Add(settings);
         }
-
-        DockPanel.SetDock(left, Dock.Left);
-        actions.Children.Add(left);
 
         _search = new TextBox { PlaceholderText = "Search", Width = 220 };
         AutomationProperties.SetName(_search, "Search " + (_kind == QueryKind.Nmap ? "Nmap queries" : "Python scripts"));
