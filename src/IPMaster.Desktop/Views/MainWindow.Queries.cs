@@ -43,8 +43,8 @@ public partial class MainWindow
         if (pw is null) return;
         try
         {
-            await Vm.SetMasterPasswordAsync(pw);
-            Vm.StatusText = "Master password set; the configuration is now encrypted.";
+            if (await Vm.SetMasterPasswordAsync(pw) is { } problem) await ShowMessageAsync("Master password", problem);
+            else Vm.StatusText = "Master password set; the configuration and its backups are now encrypted.";
         }
         catch (InvalidOperationException ex)
         {
@@ -64,8 +64,8 @@ public partial class MainWindow
         if (!await ConfirmAsync("Remove Master Password", "Store the configuration unencrypted again? Credentials stay encrypted with a key protected by Windows for your account (not portable).")) return;
         try
         {
-            await Vm.RemoveMasterPasswordAsync();
-            Vm.StatusText = "Master password removed.";
+            if (await Vm.RemoveMasterPasswordAsync() is { } problem) await ShowMessageAsync("Master password", problem);
+            else Vm.StatusText = "Master password removed. Backups encrypted earlier still need the old password.";
         }
         catch (InvalidOperationException ex)
         {

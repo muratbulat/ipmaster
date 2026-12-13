@@ -834,19 +834,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
         NeedsMasterPassword = false;
         Queries.KnownHosts.Load(r.Settings.Queries.KnownHosts);
         await ReplaceSettingsAsync(r.Settings);
+        if (r.Message is { } m) StatusText = m; // e.g. the pre-migration backup could not be created
         return true;
     }
 
-    public async Task SetMasterPasswordAsync(string password)
+    /// <summary>Returns why the configuration or its backups are not fully protected, or null.</summary>
+    public async Task<string?> SetMasterPasswordAsync(string password)
     {
         Settings = Vault.SetMasterPassword(Settings, password);
-        await PersistAsync();
+        return await PersistAsync() ?? _store.BackupProblem;
     }
 
-    public async Task RemoveMasterPasswordAsync()
+    /// <summary>Returns why the settings were not saved, or null.</summary>
+    public async Task<string?> RemoveMasterPasswordAsync()
     {
         Settings = Vault.RemoveMasterPassword(Settings);
-        await PersistAsync();
+        return await PersistAsync();
     }
 
     /// <summary>Creates the vault key on first use (Windows: DPAPI). Throws with guidance elsewhere without a master password.</summary>
@@ -1015,10 +1018,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
         return -1;
     }
 
-    public async Task PersistAsync()
+    /// <summary>Saves the shared settings; returns why they were not saved, or null.</summary>
+    public async Task<string?> PersistAsync()
     {
         Settings = Settings with { Ranges = Ranges.Where(r => r.Target.Trim().Length > 0).Select(r => r.ToModel()).ToList() };
-        if (_settingsReadOnly || _store.IsLocked) return;
+        if (_settingsReadOnly) return "The settings belong to a newer version and are not changed.";
+        if (_store.IsLocked) return "The configuration is locked.";
         try
         {
             var ours = Settings;
@@ -1032,10 +1037,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IScanResultS
                 ApplyViewSettings();
                 MenusChanged?.Invoke(this, EventArgs.Empty);
             }
+
+            return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             StatusText = "Settings not saved. Check the settings folder: " + ex.Message;
+            return StatusText;
         }
     }
 

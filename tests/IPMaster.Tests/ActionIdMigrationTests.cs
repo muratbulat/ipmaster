@@ -97,6 +97,7 @@ public class ActionIdMigrationTests
             await File.WriteAllTextAsync(backup, "kept", TestContext.Current.CancellationToken);
             Assert.Equal(SettingsLoadStatus.Migrated, new SettingsStore(dir).Load().Status);
             Assert.Equal("kept", await File.ReadAllTextAsync(backup, TestContext.Current.CancellationToken)); // an existing copy is never overwritten
+            Assert.Equal(original, await File.ReadAllTextAsync(path + ".schema1-2.bak", TestContext.Current.CancellationToken)); // the original is kept under the next name
 
             await store.SaveAsync(r.Settings, TestContext.Current.CancellationToken);
             var saved = JsonNode.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken))!;
