@@ -119,6 +119,51 @@ jobs:
           if (Select-String -Path README.md, website/*.html, website/*/*.html -Pattern 'all rights reserved|no (open-source )?licen[cs]e has been published') { throw 'contradictory licence wording' }
           'Licence OK: GPL-3.0-only'
 
+  website:
+    name: Website (release data, Playwright, Lighthouse)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      attestations: read   # website-release.ps1 asks whether the release has build provenance
+    defaults:
+      run:
+        working-directory: tests/website
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/website/package-lock.json
+      # the download links, versions and checksums are those of the latest published stable release, and the gallery
+      # markup is what the rendered screenshots and captions produce
+      - name: Release data and gallery are current
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ../../scripts/website-release.ps1 -Check
+          ../../scripts/website-gallery.ps1 -Check
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium firefox webkit
+      # Chromium, Firefox, WebKit and a mobile viewport; every external link is requested once
+      - name: Playwright
+        run: npx playwright test
+        env:
+          WEBSITE_CHECK_EXTERNAL: '1'
+      # Performance >= 95, Accessibility 100, Best Practices >= 95, SEO 100 (mobile, desktop, dark)
+      - name: Lighthouse
+        run: node lighthouse.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: website-reports
+          path: |
+            tests/website/lighthouse/summary.json
+            tests/website/test-results
+          retention-days: 7
+
   vulnerable-packages:
     name: Vulnerable packages
     runs-on: ubuntu-latest

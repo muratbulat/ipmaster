@@ -5,13 +5,11 @@ name: Pages
 on:
   push:
     branches: [main] # D-139: the production website is deployed only from main, never from dev
-    paths: ['website/**', '.github/workflows/pages.yml']
+    paths: ['website/**', '.github/workflows/pages.yml', 'scripts/website-release.ps1']
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -22,14 +20,44 @@ jobs:
     if: github.ref == 'refs/heads/main' # a manual run from dev never deploys
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read   # website-release.ps1 asks whether the release has build provenance
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+      # never advertise unpublished features (D-143): while main's version is ahead of the latest published stable release
+      # (between the release merge and its publication), the site is not deployed; the regenerated release data, merged
+      # after publication, deploys it
+      - name: The project version is published
+        id: gate
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $latest = (gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name).TrimStart('v')
+          if ([version]$v -gt [version]$latest) {
+            "::notice::Not deployed: main is $v, the latest published release is $latest. Publish $v, regenerate the website release data on dev and merge it."
+            "deploy=false" | Add-Content $env:GITHUB_OUTPUT
+          } else { "deploy=true" | Add-Content $env:GITHUB_OUTPUT }
+      # the deployed download links must be those of the latest published stable release (scripts/website-release.ps1)
+      - name: Website release data is current
+        if: steps.gate.outputs.deploy == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/website-release.ps1 -Check
+      - if: steps.gate.outputs.deploy == 'true'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - if: steps.gate.outputs.deploy == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: website
       - id: deployment
+        if: steps.gate.outputs.deploy == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

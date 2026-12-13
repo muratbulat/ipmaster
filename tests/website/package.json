@@ -1,0 +1,15 @@
+{
+  "name": "ipmaster-website-tests",
+  "private": true,
+  "description": "Website quality gates (CI and local only; nothing here is deployed): Playwright in Chromium, Firefox and WebKit, and Lighthouse.",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "test": "playwright test",
+    "lighthouse": "node lighthouse.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "lighthouse": "13.8.0",
+    "chrome-launcher": "1.2.3"
+  }
+}

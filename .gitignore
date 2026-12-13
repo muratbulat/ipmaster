@@ -46,3 +46,9 @@ ipmaster.history.db*
 *.db
 *.sqlite
 *.sqlite3
+
+# website test tools (tests/website)
+node_modules/
+tests/website/test-results/
+tests/website/playwright-report/
+tests/website/lighthouse/
