@@ -291,6 +291,8 @@ public class WebsiteGalleryTests
         lab.File(@"System32\gpresult.exe", null);
         var tools = lab.Vm();
         await tools.CheckAllAsync(null, CancellationToken.None);
+        // the Nmap page runs the real provider: point it at a demo path, so it never reports an Nmap installed on this computer
+        await vm.SaveQueriesAsync(vm.Settings.Queries with { Nmap = vm.Settings.Queries.Nmap with { ExecutablePath = Path.Combine(labRoot, "Program Files", "Nmap-not-installed", "nmap.exe") } });
         var others = new (string Title, string Category, Func<Window> Open)[]
         {
             ("Options", "Settings", () => new OptionsWindow { DataContext = new OptionsViewModel(vm.SettingsForEditing(), vm.Probes) }),
