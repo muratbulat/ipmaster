@@ -84,16 +84,16 @@ public static class SmtpMessages
         var to = ParseList(m.To, "To", e);
         var cc = ParseList(m.Cc, "Cc", e);
         var bcc = ParseList(m.Bcc, "Bcc", e);
-        var envSender = ParseList(m.EnvelopeSender, "Envelope Sender", e);
-        var envRcpts = ParseList(m.EnvelopeRecipients, "Envelope Recipients", e);
-        if (envSender.Count > 1) e.Add("Envelope Sender: enter a single address.");
+        var envSender = ParseList(m.EnvelopeSender, "SMTP sender (MAIL FROM)", e);
+        var envRcpts = ParseList(m.EnvelopeRecipients, "SMTP recipients (RCPT TO)", e);
+        if (envSender.Count > 1) e.Add("SMTP sender (MAIL FROM): enter a single address.");
         if (from.Count > 1 && withMessage) e.Add("From: enter a single address.");
         var sender = envSender.FirstOrDefault() ?? from.FirstOrDefault();
-        if (sender is null) e.Add("Enter an Envelope Sender or a From address.");
+        if (sender is null) e.Add("Enter a From address or an SMTP sender (MAIL FROM).");
         // De-duplicated case-insensitively, exactly as MailKit does before sending RCPT: the per-recipient bookkeeping that
         // decides "abort before DATA" must count the same recipients the server is asked about (review S-01).
         var recipients = (envRcpts.Count > 0 ? envRcpts : to.Concat(cc).Concat(bcc)).DistinctBy(x => x.Address, StringComparer.OrdinalIgnoreCase).ToList();
-        if (recipients.Count == 0) e.Add("Enter at least one recipient (To, Cc, Bcc or Envelope Recipients).");
+        if (recipients.Count == 0) e.Add("Enter at least one recipient (To, Cc, Bcc or SMTP recipients).");
         MimeMessage? message = null;
         if (withMessage)
         {
@@ -141,7 +141,7 @@ public static class SmtpMessages
         var notes = new List<string>();
         if (m.EnvelopeRecipients.Trim().Length > 0 && m.Bcc.Trim().Length > 0)
         {
-            notes.Add("Envelope Recipients is set, so the Bcc addresses receive nothing (Bcc is only used when the envelope recipients come from the message fields).");
+            notes.Add("SMTP recipients (RCPT TO) is set, so the Bcc addresses receive nothing.");
         }
 
         return notes;

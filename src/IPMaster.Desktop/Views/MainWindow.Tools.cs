@@ -49,7 +49,7 @@ public partial class MainWindow
         new("tools.tcp-connection-tester", Diagnostics, "_TCP Connection Tester…", (_, _) => new TcpTesterWindow()),
         new("tools.tls-certificate-inspector", Diagnostics, "TLS C_ertificate Inspector…", (_, _) => new TlsInspectorWindow()),
         new("tools.ldap-tester", Services, "LDAP / Acti_ve Directory Tester…", (_, _) => new LdapTesterWindow()),
-        new("tools.smtp-client-tester", Services, "_SMTP Client Tester…", (_, vm) => new SmtpTesterWindow(new SmtpTesterViewModel(vm, vm.Services.GetRequiredService<ISmtpTester>()))),
+        new("tools.smtp-client-tester", Services, "_SMTP Tools…", (_, vm) => new SmtpToolsWindow(vm)), // id kept: the SMTP Client Tester became the first tab of SMTP Tools (D-138)
         new("tools.snmp-tools", Services, "SN_MP Tools…", (_, vm) => new SnmpToolsWindow(vm)),
         new("tools.syslog-receiver", Services, "S_yslog Receiver…", (_, _) => new SyslogReceiverWindow()),
         new("tools.credential-manager", Remote, "_Credential Manager…", (_, vm) => CredentialManagerWindow.Create(vm), Modal: true),
@@ -64,6 +64,7 @@ public partial class MainWindow
     internal static readonly ToolCommand[] ToolShortcuts =
     [
         new("tools.dns-tools.bulk-audit", "DNS Tools: Bulk Audit", "Tools", (_, _) => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab)),
+        new("tools.smtp-tools.mail-capture", "SMTP Tools: Server & mail capture", "Tools", (_, vm) => new SmtpToolsWindow(vm, SmtpToolsWindow.CaptureTab)),
         new("tools.snmp-tools.interface-monitor", "SNMP Tools: Interface Monitor", "Tools", (_, vm) => new SnmpToolsWindow(vm, tab: SnmpToolsWindow.InterfaceMonitorTab)),
         new("tools.ip-address-tools.from-host-name", "IP Address Tools: From Host Name", "Options", (_, vm) => new IpAddressToolsWindow(vm, IpAddressToolsWindow.FromHostNameTab)),
         new("tools.ip-address-tools.external-ip", "IP Address Tools: External IP", "Options", (_, vm) => new IpAddressToolsWindow(vm, IpAddressToolsWindow.ExternalIpTab)),

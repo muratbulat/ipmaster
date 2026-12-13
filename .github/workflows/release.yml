@@ -1,5 +1,6 @@
 # Release packages (D-105). Runs only for a pushed version tag (vX.Y.Z) that matches Directory.Build.props, never for an
-# ordinary commit. It creates a DRAFT release: a maintainer reviews the assets and publishes it by hand.
+# ordinary commit, and only for a commit on main (D-139: dev is never released). It creates a DRAFT release, never a
+# pre-release: a maintainer reviews the assets and publishes it as a stable release (scripts/release-main.ps1 -Publish).
 name: Release
 
 on:
@@ -22,6 +23,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the branch check below needs main's history
+      - name: Check the tag is on main
+        shell: pwsh
+        run: |
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) { throw "$env:GITHUB_REF_NAME is not on main: releases are built only from main" }
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json

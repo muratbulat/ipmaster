@@ -9,7 +9,7 @@ provides a desktop application and a command line. Website and downloads: <https
 - Remote queries: WMI, registry, services, performance counters, SNMP v1/v2c/v3, SSH, PowerShell and scripts.
 - Discovery: DHCP servers, UPnP, mDNS, WSD, ONVIF, duplicate IP addresses, Wake-on-LAN.
 - Continuous operations: live monitoring (latency, loss, jitter), background scanning, device history and notifications.
-- Network tools: DNS diagnostics and bulk audit, TCP, TLS, HTTP/API, LDAP, NTP, SMTP, syslog receiver, SNMP tester and
+- Network tools: DNS diagnostics and bulk audit, TCP, TLS, HTTP/API, LDAP, NTP, SMTP tools (client tester and a local server that captures mail for inspection), syslog receiver, SNMP tester and
   interface monitor, LLDP/CDP topology, path and MTU analysis, iPerf throughput tests (with an installed iperf3 or iperf2), IP calculator, download/transfer calculator, RAID capacity calculator, device IP
   discovery with an isolated DHCP server, a Wi-Fi analyzer (Windows) and a KMS activation manager (Windows: Windows and Office
   licence status, official KMS client setup keys, confirmed activation against your own KMS host, and License Conversion: Retail, OEM or MAK to KMS, Windows Server Evaluation to the full edition with DISM, Office Retail to Volume with an Office Deployment Tool configuration, each previewed and verified), a WinGet manager (updates and new installs)
@@ -58,7 +58,10 @@ The command line writes results to stdout or the given file, diagnostics to stde
 
 ```powershell
 ./scripts/publish.ps1 -Runtimes win-x64     # or -All for Windows, Linux and macOS
+./scripts/release-dev.ps1                   # the same packages from dev, checked, in artifacts/dev/ (local testing)
 ```
+
+Published releases are built from `main` only ([docs/standards/RELEASE.md](docs/standards/RELEASE.md)).
 
 The packages are written to `artifacts/packages/`: `IPMaster-<version>-<runtime>-portable.zip` (self-contained) and
 `IPMaster-<version>-<runtime>.zip` (needs the .NET 10 runtime); Linux and macOS use `.tar.gz`. The unpacked releases are

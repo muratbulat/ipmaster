@@ -262,13 +262,41 @@ public class WebsiteGalleryTests
             var title = entry.Header.Replace("_", "", StringComparison.Ordinal).TrimEnd('…');
             if (title.StartsWith("iPerf", StringComparison.Ordinal)) continue; // no iperf on the rendering machine: the site keeps its recorded throughput shot
             var w = title.StartsWith("SMTP", StringComparison.Ordinal)
-                ? new SmtpTesterWindow(new SmtpTesterViewModel(vm, sp.GetRequiredService<ISmtpTester>()) { DefaultEhlo = "client01.murat.local" })
+                ? new SmtpToolsWindow(vm, testerVm: new SmtpTesterViewModel(vm, sp.GetRequiredService<ISmtpTester>()) { DefaultEhlo = "client01.murat.local" })
                 : entry.Open(main, vm);
             if (w is KmsManagerWindow kms) kms.ComputerName = "CLIENT01"; // before Show: the report never names this computer
             w.Show();
             await Settle(w);
             FillDemoInputs(w);
             Capture(w, title, entry.Category);
+            if (w is SmtpToolsWindow smtp)
+            {
+                // the capture tab with synthetic messages added straight to its store: no server is started for the picture
+                var capture = smtp.Capture.ViewModel;
+                foreach (var (from, to, subject, attach, minutes) in new[]
+                         {
+                             ("Build server <ci@murat.local>", "dev-team@murat.local", "Nightly build 2026.12.13 passed", 0, 42),
+                             ("Helpdesk <helpdesk@murat.local>", "murat@murat.local", "Ticket #4182: printer on floor 2", 1, 17),
+                             ("Monitoring <alerts@murat.local>", "noc@murat.local", "Disk space warning on fs01", 0, 5),
+                         })
+                {
+                    var b = new MimeKit.BodyBuilder { TextBody = $"{subject}\n\nSynthetic demo message for the IPMaster website.", HtmlBody = $"<p><b>{subject}</b></p><p>Synthetic demo message.</p>" };
+                    if (attach > 0) b.Attachments.Add("printer-log.txt", System.Text.Encoding.ASCII.GetBytes("demo"));
+                    var m = new MimeKit.MimeMessage { Subject = subject, Body = b.ToMessageBody() };
+                    m.From.Add(MimeKit.MailboxAddress.Parse(from));
+                    m.To.Add(MimeKit.MailboxAddress.Parse(to));
+                    using var ms = new MemoryStream();
+                    m.WriteTo(ms);
+                    capture.Store.Add(ms.ToArray(), m.From.Mailboxes.First().Address, [to], "192.0.2.25:51544", false, "", DateTimeOffset.Now.AddMinutes(-minutes));
+                }
+
+                smtp.Tabs.SelectedIndex = SmtpToolsWindow.CaptureTab;
+                await Settle(w);
+                capture.Selected = capture.Messages[1];
+                await Settle(w);
+                Capture(w, "SMTP Tools - Server & mail capture", entry.Category);
+            }
+
             if (w is KmsManagerWindow)
             {
                 var detected = await sp.GetRequiredService<IKmsService>().DetectAsync(CancellationToken.None);

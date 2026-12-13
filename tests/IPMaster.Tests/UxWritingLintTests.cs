@@ -37,7 +37,7 @@ public partial class UxWritingLintTests
     [
         "Remote Query Manager", "External Tools Manager", "Credential Manager", "Notification Center", "Device Inventory",
         "Group Policy Viewer", "License Conversion", "KMS Activation Manager", "Key Catalog", "Wake-on-LAN Manager", "Wake-On-LAN",
-        "IP Calculator", "RAID Calculator", "Download Calculator", "Wi-Fi Analyzer", "Wi-Fi", "Active Directory", "Windows Script Host", "Remote Registry",
+        "IP Calculator", "RAID Calculator", "SMTP Tools", "SMTP Client Tester", "Download Calculator", "Wi-Fi Analyzer", "Wi-Fi", "Active Directory", "Windows Script Host", "Remote Registry",
         "Remote Desktop", "Office Deployment Tool", "MSSQL Browser", "Windows Installer", "App Installer", "Page Up", "Page Down", "Up arrow", "Down arrow", "Office LTSC",
         "Professional Plus", "Click-to-Run", "Workstation tab", "Calculator tab", "Volume MAK", "Volume KMS", "Windows Update", "Task Manager", "Event Viewer", "Device Manager",
     ];

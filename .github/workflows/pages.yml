@@ -4,7 +4,7 @@ name: Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main] # D-139: the production website is deployed only from main, never from dev
     paths: ['website/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' # a manual run from dev never deploys
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

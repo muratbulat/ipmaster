@@ -43,8 +43,13 @@ built executable, so build the solution first. Formatting is checked with
 
 ## Release packages
 
+Work happens on `dev`; `main` changes only through a pull request from `dev` (D-139). The release channels wrap
+`publish.ps1` with the same checks (branch, clean and pushed checkout, stable version, build, formatting, tests):
+
 ```powershell
-./scripts/publish.ps1 -Runtimes win-x64       # one runtime
+./scripts/release-dev.ps1 [-Runtimes win-x64]   # from dev: artifacts/dev/, never tagged or uploaded
+./scripts/release-main.ps1 [-Runtimes win-x64]  # from main: artifacts/main/; -Tag and -Publish: docs/standards/RELEASE.md
+./scripts/publish.ps1 -Runtimes win-x64       # the packaging engine alone: one runtime
 ./scripts/publish.ps1 -All                    # win, linux and osx, x64 and arm64
 ```
 
@@ -61,6 +66,7 @@ needs them. `-Flavor Portable` or `-Flavor Normal` builds only one. The script r
 | `artifacts/dev/<runtime>/` | development build (`dev.ps1`) |
 | `artifacts/release/<runtime>/`, `artifacts/release/<runtime>-portable/` | unpacked releases (`publish.ps1`); macOS: `IPMaster.app` |
 | `artifacts/packages/` | `IPMaster-<version>-<runtime>[-portable].zip` / `.tar.gz` |
+| `artifacts/dev/packages`, `artifacts/main/packages` (and `release/`) | the development and production channels (`release-dev.ps1`, `release-main.ps1`), with `SHA256SUMS.txt` and the SBOM |
 | `src/*/bin`, `src/*/obj` | ordinary SDK build output |
 
 `./scripts/clean.ps1` removes all of these (`-WhatIf` lists them first). It stops if a folder contains IPMaster settings

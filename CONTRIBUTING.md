@@ -21,6 +21,17 @@ Thank you for helping. IPMaster is licensed GPL-3.0-only; contributions are acce
 5. UI text follows [docs/standards/UX-WRITING.md](docs/standards/UX-WRITING.md) and
    [docs/standards/TERMINOLOGY.md](docs/standards/TERMINOLOGY.md).
 
+## Branches
+
+The repository has exactly two permanent branches:
+
+- **`dev`**: all development, features, fixes and dependency updates. Open pull requests against `dev`.
+- **`main`**: stable and production-ready. It changes only through a pull request from `dev`, merged after every CI
+  check passes. Releases and the website come only from `main`.
+
+No other long-lived branches are kept, and published history is never rewritten or force-pushed. Releases:
+[docs/standards/RELEASE.md](docs/standards/RELEASE.md).
+
 ## Commits and pull requests
 
 - Commit messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) where practical:

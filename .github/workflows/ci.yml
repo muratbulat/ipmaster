@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev] # D-139: the two permanent branches; dev is merged into main by pull request
   pull_request:
   workflow_dispatch:
 
