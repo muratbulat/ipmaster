@@ -49,7 +49,7 @@ internal sealed class IpCalculatorWindow : Window
             {
                 new TabItem { Header = "Calculator", Content = Scroll(CalculatorTab()) },
                 new TabItem { Header = "Split subnet", Content = SplitTab() },
-                new TabItem { Header = "Range Tools", Content = Scroll(RangeTab()) },
+                new TabItem { Header = "Range tools", Content = Scroll(RangeTab()) },
             },
         };
         var status = new Border

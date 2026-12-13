@@ -5,6 +5,13 @@
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- selectable read-only text (results, reports) is not a Tab stop (IPM-A11Y-003, D-132): report-heavy windows had a Tab
+       stop per value line, so keyboard users had to press Tab through every result. Still selectable with the mouse; reports
+       have Copy buttons. -->
+  <Style Selector="SelectableTextBlock">
+    <Setter Property="IsTabStop" Value="False" />
+  </Style>
+
   <!-- toolbar buttons -->
   <Style Selector="Button.tool">
     <Setter Property="Padding" Value="6,4" />
