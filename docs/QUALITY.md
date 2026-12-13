@@ -15,7 +15,7 @@ Last updated: 2026-12-13.
 | UX writing | sentence-case labels: a source check and a rendered check of every window and tab page; terminology | IPM-TEXT-001 |
 | Accessibility (automated) | accessible name for every button and input; Tab and Shift+Tab reach every control and wrap in every window, no trap; WCAG AA token contrast | IPM-A11Y-001..004 |
 | Contracts | stable action ids for shortcuts and toolbar; export column names; CLI exit codes; settings migration | IPM-UI-020, IPM-DATA-011, IPM-TEST-006/007 |
-| Dependencies | vulnerable and deprecated package check; Dependabot | IPM-SEC-006 |
+| Dependencies | vulnerable and deprecated package check; Dependabot alerts | IPM-SEC-006 |
 | Static analysis | CodeQL | IPM-SEC-013 |
 | Packages | Windows x64 packages built and their command line run; Linux x64 and macOS Arm64 archives built, unpacked and their command line run (`/version`, unknown argument); the desktop window is not opened | IPM-REL, IPM-TEST-011 |
 | Release (on a version tag) | full test run, every package, SHA-256 checksums, licence files, CycloneDX SBOM, build provenance attestations (configured; none generated yet, see Supply chain) | IPM-REL |

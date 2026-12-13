@@ -30,6 +30,10 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - CI runs the test suite on macOS too, and unpacks the Linux x64 and macOS Arm64 archives and runs their command line.
 
 ### Changed
+- Development happens on `dev`; `main` is updated only by pull request from `dev` and is the only source of releases and
+  the website. `scripts/release-dev.ps1` builds checked packages of `dev` for local testing (never tagged or uploaded);
+  `scripts/release-main.ps1` builds, tags and, after explicit authorization, publishes stable releases from `main`.
+  Automatic Dependabot update pull requests are turned off; vulnerability alerts and the CI package check remain.
 - The SMTP Client Tester is now the Client tester tab of Tools → SMTP Tools (same command id and shortcut), with a compact layout. Server, port, security, authentication, From, To, Subject and Message stay in
   view; connection options (timeouts, EHLO name, authentication mechanism, certificate checks), more message options (Cc,
   Bcc, body format, attachments) and the SMTP envelope are collapsed and open by themselves when they hold a value. The

@@ -58,7 +58,10 @@ The command line writes results to stdout or the given file, diagnostics to stde
 
 ```powershell
 ./scripts/publish.ps1 -Runtimes win-x64     # or -All for Windows, Linux and macOS
+./scripts/release-dev.ps1                   # the same packages from dev, checked, in artifacts/dev/ (local testing)
 ```
+
+Published releases are built from `main` only ([docs/standards/RELEASE.md](docs/standards/RELEASE.md)).
 
 The packages are written to `artifacts/packages/`: `IPMaster-<version>-<runtime>-portable.zip` (self-contained) and
 `IPMaster-<version>-<runtime>.zip` (needs the .NET 10 runtime); Linux and macOS use `.tar.gz`. The unpacked releases are
