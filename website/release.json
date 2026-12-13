@@ -1,0 +1,75 @@
+{
+  "tag": "v0.10.0",
+  "version": "0.10.0",
+  "published": "2026-11-29T19:48:41Z",
+  "url": "https://github.com/muratbulat/ipmaster/releases/tag/v0.10.0",
+  "checksums": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/SHA256SUMS.txt",
+  "sbom": null,
+  "assets": [
+    {
+      "key": "win-x64-portable",
+      "label": "Portable x64",
+      "name": "IPMaster-0.10.0-win-x64-portable.zip",
+      "size": 82797609,
+      "url": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-win-x64-portable.zip",
+      "sha256": "d0aebae3491c4bd07b082f906e5eb35f8fbe8daa3f34042db9c6ae7f438d06ba"
+    },
+    {
+      "key": "win-x64-msi",
+      "label": "MSI x64",
+      "name": "IPMaster-0.10.0-win-x64-setup-framework-dependent.msi",
+      "size": 17281024,
+      "url": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-win-x64-setup-framework-dependent.msi",
+      "sha256": "3206451fcd9eb509932d11d58c53af178190d20220329e4662d8092f0384adb7"
+    },
+    {
+      "key": "win-arm64-portable",
+      "label": "Portable Arm64",
+      "name": "IPMaster-0.10.0-win-arm64-portable.zip",
+      "size": 78462723,
+      "url": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-win-arm64-portable.zip",
+      "sha256": "aab78b4f19158f80bfeb0636e345bcb8a31e1015cf6e85b0ed76cdb3a4f7b59d"
+    },
+    {
+      "key": "win-arm64-msi",
+      "label": "MSI Arm64",
+      "name": "IPMaster-0.10.0-win-arm64-setup-framework-dependent.msi",
+      "size": 16277504,
+      "url": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-win-arm64-setup-framework-dependent.msi",
+      "sha256": "6cc1cb897cf9cc7ad9369c90055ede3c01ddc8ad559812443c8397579a0d17f7"
+    },
+    {
+      "key": "linux-x64",
+      "label": "Linux x64",
+      "name": "IPMaster-0.10.0-linux-x64-portable.tar.gz",
+      "size": 80290937,
+      "url": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-linux-x64-portable.tar.gz",
+      "sha256": "891ca0e5913b68034613083df4e1ceb4edb6cf16140837922a4dad1fdfb127ef"
+    },
+    {
+      "key": "linux-arm64",
+      "label": "Linux Arm64",
+      "name": "IPMaster-0.10.0-linux-arm64-portable.tar.gz",
+      "size": 75376587,
+      "url": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-linux-arm64-portable.tar.gz",
+      "sha256": "b789027d43940a37804bbebe95393fe0f71030619122b7d9512934e56599d532"
+    },
+    {
+      "key": "osx-arm64",
+      "label": "macOS Apple silicon",
+      "name": "IPMaster-0.10.0-osx-arm64-portable.tar.gz",
+      "size": 78614768,
+      "url": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-osx-arm64-portable.tar.gz",
+      "sha256": "e85a912e380f045ab7590f776bf139440f318034fc43f19a22b6f594f54e0546"
+    },
+    {
+      "key": "osx-x64",
+      "label": "macOS Intel",
+      "name": "IPMaster-0.10.0-osx-x64-portable.tar.gz",
+      "size": 83608717,
+      "url": "https://github.com/muratbulat/ipmaster/releases/download/v0.10.0/IPMaster-0.10.0-osx-x64-portable.tar.gz",
+      "sha256": "05be53cc13a4915fff96eef07dfd811ea713dd925c89255becab48fcf8fb94ab"
+    }
+  ],
+  "attested": false
+}

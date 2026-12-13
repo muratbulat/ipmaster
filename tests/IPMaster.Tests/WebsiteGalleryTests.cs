@@ -227,6 +227,41 @@ public class WebsiteGalleryTests
         }
     });
 
+    /// <summary>
+    /// The website's WebP version of every PNG in a folder: name-720.webp (lossy, 720 px wide) for the gallery grid and small
+    /// screens (srcset). Full-size images stay PNG: lossless WebP of these flat UI renders was about twice the PNG size.
+    /// Set IPMASTER_WEBSITE_WEBP to a folder.
+    /// </summary>
+    [Fact]
+    public void Writes_webp_versions_of_the_website_screenshots()
+    {
+        if (Environment.GetEnvironmentVariable("IPMASTER_WEBSITE_WEBP") is not { Length: > 0 } folders)
+        {
+            Assert.Skip("Set IPMASTER_WEBSITE_WEBP to one or more folders (separated by ;) of website screenshots.");
+            return;
+        }
+
+        foreach (var dir in folders.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            WriteWebp(dir);
+        }
+    }
+
+    internal static void WriteWebp(string dir)
+    {
+        foreach (var png in Directory.GetFiles(dir, "*.png"))
+        {
+            using var bitmap = SkiaSharp.SKBitmap.Decode(png) ?? throw new InvalidDataException(png);
+            var stem = Path.Combine(dir, Path.GetFileNameWithoutExtension(png));
+            var width = Math.Min(720, bitmap.Width);
+            var height = (int)Math.Round(bitmap.Height * (width / (double)bitmap.Width));
+            using var small = bitmap.Resize(new SkiaSharp.SKImageInfo(width, height), new SkiaSharp.SKSamplingOptions(SkiaSharp.SKCubicResampler.Mitchell));
+            using var smallImage = SkiaSharp.SKImage.FromBitmap(small);
+            using var thumb = smallImage.Encode(SkiaSharp.SKEncodedImageFormat.Webp, 82);
+            File.WriteAllBytes(stem + "-720.webp", thumb.ToArray());
+        }
+    }
+
     private static async Task RenderAsync(string outDir)
     {
         Directory.CreateDirectory(outDir);
@@ -398,6 +433,7 @@ public class WebsiteGalleryTests
 
         main.Close();
         await File.WriteAllTextAsync(Path.Combine(outDir, "gallery.json"), JsonSerializer.Serialize(shots, Json));
+        WriteWebp(outDir);
         Assert.True(shots.Count > 20, $"only {shots.Count} windows rendered");
     }
 }
