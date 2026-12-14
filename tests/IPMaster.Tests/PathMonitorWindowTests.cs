@@ -191,7 +191,8 @@ public class PathMonitorWindowTests
             Assert.InRange(s.MeasuredIntervalMs!.Value, 80, 200);
             w.Refresh();
             Assert.Equal("100 ms", w.SamplingValue.Text);
-            Assert.StartsWith("measured", w.SamplingDetail.Text, StringComparison.Ordinal);
+            // a slow runner may measure over 120 ms (still in the range above): the window then explains why instead
+            Assert.StartsWith(s.MeasuredIntervalMs > 120 ? "⚠ one round every" : "measured", w.SamplingDetail.Text, StringComparison.Ordinal);
             Assert.NotEmpty(w.Chart.Points);
             Assert.NotEmpty(w.HopChart.Points); // the first hop is chosen
         }
