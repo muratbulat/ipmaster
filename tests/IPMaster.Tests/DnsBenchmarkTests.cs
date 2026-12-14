@@ -237,10 +237,11 @@ public class DnsBenchmarkTests
         Assert.Null(DnsBenchmark.Percentile([], 0.95));
     }
 
-    private static DnsBenchResolverResult Result(int i, double lookupMs, int valid, int completed, int planned, int rewritten = 0, int negativeValid = 1)
+    private static DnsBenchResolverResult Result(int i, double lookupMs, int valid, int completed, int planned, int rewritten = 0, int negativeValid = 1, int nx = -1)
     {
+        nx = nx < 0 ? negativeValid : nx; // a valid negative answer is NXDOMAIN unless the test says it was an empty NOERROR
         var lookup = new DnsBenchStats(planned, completed, valid, 0, completed - valid, lookupMs, lookupMs, lookupMs, lookupMs, lookupMs, 0, 0, 0, 0);
-        var neg = new DnsBenchStats(1, 1, negativeValid, 0, 1 - negativeValid, 1, 1, 1, 1, 1, 0, rewritten, 0, 0);
+        var neg = new DnsBenchStats(1, 1, negativeValid, 0, 1 - negativeValid, 1, 1, 1, 1, 1, 0, rewritten, 0, 0, NxDomain: nx);
         return new DnsBenchResolverResult(i, new DnsBenchResolver { Name = "r" + i, Address = "192.0.2." + (i + 1) },
             new Dictionary<DnsBenchKind, DnsBenchStats> { [DnsBenchKind.Lookup] = lookup, [DnsBenchKind.Negative] = neg }, DnsBenchStats.Empty, DnsBenchVerdict.Testing, null, "", "");
     }
@@ -265,6 +266,8 @@ public class DnsBenchmarkTests
         // a wildcard in the test domain (nobody answers NXDOMAIN) flags nobody
         Assert.All(DnsBenchmark.Judge([Result(0, 5, 20, 20, 20, 1, 0), Result(1, 6, 20, 20, 20, 1, 0)], false), r => Assert.Equal(DnsBenchVerdict.Ranked, r.Verdict));
         Assert.All(DnsBenchmark.Judge([Result(0, 5, 20, 20, 20)], running: true), r => Assert.Null(r.Rank)); // nothing is ranked while running
+        // an empty NOERROR (no NXDOMAIN anywhere) is no evidence that addresses for a nonexistent name are rewritten
+        Assert.All(DnsBenchmark.Judge([Result(0, 5, 20, 20, 20, nx: 0), Result(1, 6, 20, 20, 20, 1, 0)], false), r => Assert.NotEqual(DnsBenchVerdict.RewritesNxDomain, r.Verdict));
     }
 
     [Fact]

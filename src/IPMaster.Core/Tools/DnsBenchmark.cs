@@ -272,7 +272,7 @@ public sealed record DnsBenchSample(DnsBenchKind Kind, DnsBenchOutcome Outcome, 
 
 /// <summary>Median, 95th percentile and counts of one workload of one resolver. Completed counts sent queries; Skipped ones were never sent.</summary>
 public sealed record DnsBenchStats(int Planned, int Completed, int Valid, int Timeouts, int Errors, double? MedianMs, double? P95Ms, double? MinMs, double? MaxMs,
-    double? MeanMs, int NoData, int Rewritten, int TcpFallbacks, int CnameFollowUps, int Skipped = 0)
+    double? MeanMs, int NoData, int Rewritten, int TcpFallbacks, int CnameFollowUps, int Skipped = 0, int NxDomain = 0)
 {
     public static readonly DnsBenchStats Empty = new(0, 0, 0, 0, 0, null, null, null, null, null, 0, 0, 0, 0);
 
@@ -414,7 +414,8 @@ public static class DnsBenchmark
         return new DnsBenchStats(planned, done.Count, done.Count(s => s.Valid), done.Count(s => s.Outcome == DnsBenchOutcome.Timeout),
             done.Count(s => s.Outcome != DnsBenchOutcome.Timeout && !s.Valid), Percentile(ms, 0.5), Percentile(ms, 0.95), ms.Length > 0 ? ms[0] : null,
             ms.Length > 0 ? ms[^1] : null, ms.Length > 0 ? ms.Average() : null, done.Count(s => s.Valid && s.Records == 0 && s.Kind != DnsBenchKind.Negative),
-            done.Count(s => s.Rewritten), done.Count(s => s.TcpFallback), done.Sum(s => s.CnameFollowUps), samples.Count(s => s.Outcome == DnsBenchOutcome.Skipped));
+            done.Count(s => s.Rewritten), done.Count(s => s.TcpFallback), done.Sum(s => s.CnameFollowUps), samples.Count(s => s.Outcome == DnsBenchOutcome.Skipped),
+            done.Count(s => s.Outcome == DnsBenchOutcome.Answer && s.Rcode == 3));
     }
 
     /// <summary>Median (average of the middle two) and nearest-rank percentiles of sorted values.</summary>
@@ -438,7 +439,7 @@ public static class DnsBenchmark
     public static IReadOnlyList<DnsBenchResolverResult> Judge(IReadOnlyList<DnsBenchResolverResult> results, bool running)
     {
         ArgumentNullException.ThrowIfNull(results);
-        var someoneSaidNx = results.Any(r => r[DnsBenchKind.Negative].Valid > 0);
+        var someoneSaidNx = results.Any(r => r[DnsBenchKind.Negative].NxDomain > 0); // NXDOMAIN itself, not an empty NOERROR
         var judged = results.Select(r =>
         {
             var planned = r.Stats.Values.Sum(s => s.Planned);

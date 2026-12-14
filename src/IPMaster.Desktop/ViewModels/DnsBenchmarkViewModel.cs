@@ -162,7 +162,7 @@ public sealed partial class DnsBenchmarkViewModel : ObservableObject, IDisposabl
 
     private void Add(DnsBenchRow row)
     {
-        row.EnabledChanged += (_, _) => Persist();
+        row.EnabledChanged += (_, _) => PersistUnlessBatch();
         Rows.Add(row);
     }
 
@@ -201,11 +201,34 @@ public sealed partial class DnsBenchmarkViewModel : ObservableObject, IDisposabl
 
             if (Rows.Count >= DnsBenchmarkSettings.MaxResolvers) break;
             var row = new DnsBenchRow(r);
-            row.EnabledChanged += (_, _) => Persist();
+            row.EnabledChanged += (_, _) => PersistUnlessBatch();
             Rows.Insert(at++, row);
         }
 
         if (save) Persist();
+    }
+
+    /// <summary>Turns several rows on or off with one settings save.</summary>
+    public void SetEnabled(IEnumerable<DnsBenchRow> rows, bool on)
+    {
+        _batch = true;
+        try
+        {
+            foreach (var r in rows) r.Enabled = on;
+        }
+        finally
+        {
+            _batch = false;
+        }
+
+        Persist();
+    }
+
+    private bool _batch;
+
+    private void PersistUnlessBatch()
+    {
+        if (!_batch) Persist();
     }
 
     public void Remove(IEnumerable<DnsBenchRow> rows)

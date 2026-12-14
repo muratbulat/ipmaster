@@ -64,8 +64,7 @@ internal sealed class DnsBenchmarkView : UserControl, IDisposable
             if (vm.IsRunning || Selected().Count == 0) return;
             if (e.Key == Key.Space)
             {
-                var on = Selected().Any(r => !r.Enabled);
-                foreach (var r in Selected()) r.Enabled = on;
+                vm.SetEnabled(Selected(), Selected().Any(r => !r.Enabled));
                 e.Handled = true;
             }
             else if (e.Key == Key.Delete)

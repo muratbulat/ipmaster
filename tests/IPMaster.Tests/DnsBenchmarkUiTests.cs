@@ -65,7 +65,7 @@ internal static class DnsBenchmarkDemo
             {
                 [DnsBenchKind.Repeated] = S(rep, rep * 2.2, valid / 3, 20),
                 [DnsBenchKind.Lookup] = S(look, p95, valid / 3, 20),
-                [DnsBenchKind.Negative] = S(look * 1.3, p95 * 1.2, valid / 3 - rewritten, 20) with { Rewritten = rewritten },
+                [DnsBenchKind.Negative] = S(look * 1.3, p95 * 1.2, valid / 3 - rewritten, 20) is var n && tls ? n : n with { Rewritten = rewritten, NxDomain = n.Valid },
             };
             var setUp = row.Resolver.Protocol is DnsBenchProtocol.Tls or DnsBenchProtocol.Https && !tls ? new DnsBenchStats(1, 1, 1, 0, 0, 38.2, 38.2, 38.2, 38.2, 38.2, 0, 0, 0, 0) : DnsBenchStats.Empty;
             return new DnsBenchResolverResult(i, row.Resolver, stats, setUp, tls ? DnsBenchVerdict.TlsFailed : DnsBenchVerdict.Testing, null,
@@ -175,6 +175,22 @@ public class DnsBenchmarkUiTests
         Assert.Empty(saved.DisabledSystem);
         Assert.Contains(listed.Address, vm.ExportList(), StringComparison.Ordinal);
         Assert.Single(new DnsBenchmarkViewModel(saved, systemServers: () => []).Rows);
+    }
+
+    [Fact]
+    public void Toggling_several_rows_saves_once()
+    {
+        var saves = 0;
+        var vm = new DnsBenchmarkViewModel(new DnsBenchmarkSettings { Resolvers = DnsBenchmarkDemo.Resolvers }, _ =>
+        {
+            saves++;
+            return Task.CompletedTask;
+        }, () => []);
+        vm.SetEnabled(vm.Rows, false);
+        Assert.Equal(1, saves);
+        Assert.All(vm.Rows, r => Assert.False(r.Enabled));
+        vm.Rows[0].Enabled = true; // a single checkbox still saves on its own
+        Assert.Equal(2, saves);
     }
 
     [Fact]
