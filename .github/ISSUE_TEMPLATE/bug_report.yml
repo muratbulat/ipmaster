@@ -12,7 +12,7 @@ body:
     attributes:
       label: Version
       description: Help → About, or `IPMaster --cli /version`.
-      placeholder: "IPMaster 0.11.0"
+      placeholder: "IPMaster 0.12.0"
     validations:
       required: true
   - type: dropdown

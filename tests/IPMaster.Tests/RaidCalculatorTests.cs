@@ -169,4 +169,66 @@ public class RaidCalculatorTests
     [Fact]
     public void Every_level_has_a_name_and_description() =>
         Assert.All(Enum.GetValues<RaidLevel>(), l => Assert.False(string.IsNullOrWhiteSpace(RaidCalculator.Info(l).Description)));
+
+    [Theory]
+    [InlineData(RaidLevel.Raid0, 12, 0, 2, 12, 0, 1)] // every disk holds data
+    [InlineData(RaidLevel.Raid5, 12, 0, 2, 11, 1, 1)]
+    [InlineData(RaidLevel.Raid6, 12, 0, 2, 10, 2, 1)]
+    [InlineData(RaidLevel.Raid6, 12, 2, 2, 8, 2, 1)] // hot spares are outside the stripe
+    [InlineData(RaidLevel.Raid10, 12, 0, 2, 6, 6, 1)] // half the strips are mirror copies
+    [InlineData(RaidLevel.Raid50, 12, 0, 2, 5, 1, 2)] // per group of 6
+    [InlineData(RaidLevel.Raid60, 12, 0, 3, 2, 2, 3)] // per group of 4
+    public void Stripe_geometry_follows_the_level(RaidLevel level, int disks, int spares, int groups, int data, int redundancy, int stripeGroups)
+    {
+        var s = RaidCalculator.Stripe(Calc(level, disks, spares: spares, groups: groups), 64)!;
+        Assert.Equal((data, redundancy, stripeGroups), (s.DataStrips, s.RedundancyStrips, s.Groups));
+        Assert.Equal(65_536L, s.StripBytes);
+        Assert.Equal(data * 65_536L, s.DataStripeBytes);
+        Assert.Equal(redundancy * 65_536L, s.RedundancyStripeBytes);
+        Assert.Equal((data + redundancy) * 65_536L, s.PhysicalStripeBytes);
+        Assert.Equal(s.DataStripeBytes * stripeGroups, s.ArrayDataStripeBytes);
+        Assert.Equal(s.PhysicalStripeBytes * stripeGroups, s.ArrayPhysicalStripeBytes);
+    }
+
+    [Fact]
+    public void Striping_does_not_apply_to_raid_1_and_jbod()
+    {
+        Assert.Null(RaidCalculator.Stripe(Calc(RaidLevel.Raid1, 2), 64));
+        Assert.Null(RaidCalculator.Stripe(Calc(RaidLevel.Jbod, 5), 64));
+    }
+
+    [Fact]
+    public void Strip_size_never_changes_capacity_and_is_bounded()
+    {
+        var r = Calc(RaidLevel.Raid60, 16, groups: 2);
+        var usable = r.UsableBytes;
+        foreach (var kib in new[] { 4, 64, 100, 2048 })
+        {
+            var s = RaidCalculator.Stripe(r, kib)!;
+            Assert.Equal(kib * 1024L * 6, s.DataStripeBytes); // 8 per group, 2 parity
+            Assert.Equal(usable, r.UsableBytes);
+        }
+
+        Assert.Null(RaidCalculator.ValidateStrip(4));
+        Assert.Null(RaidCalculator.ValidateStrip(2048));
+        Assert.NotNull(RaidCalculator.ValidateStrip(3));
+        Assert.NotNull(RaidCalculator.ValidateStrip(2049));
+        Assert.Throws<ArgumentOutOfRangeException>(() => RaidCalculator.Stripe(r, 1));
+        Assert.Equal([4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048], RaidCalculator.StripPresetsKiB);
+    }
+
+    [Fact]
+    public void Each_stripe_tags_its_parity_and_mirror_cells()
+    {
+        var r6 = RaidCalculator.Layout(Calc(RaidLevel.Raid6, 6));
+        for (var s = 0; s < r6[0].Cells.Count; s++)
+        {
+            Assert.Equal(1, r6.Count(d => d.Tags[s] == "P"));
+            Assert.Equal(1, r6.Count(d => d.Tags[s] == "Q"));
+            Assert.All(r6.Where(d => d.Tags[s] != ""), d => Assert.Equal(RaidCell.Redundancy, d.Cells[s]));
+        }
+
+        Assert.DoesNotContain(RaidCalculator.Layout(Calc(RaidLevel.Raid5, 5)).SelectMany(d => d.Tags), t => t == "Q");
+        Assert.All(RaidCalculator.Layout(Calc(RaidLevel.Raid10, 4)).Where(d => d.Number % 2 == 0), d => Assert.All(d.Tags, t => Assert.Equal("M", t)));
+    }
 }

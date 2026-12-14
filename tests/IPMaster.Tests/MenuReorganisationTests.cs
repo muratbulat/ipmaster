@@ -16,7 +16,7 @@ public class ToolsMenuOrderTests
         ["Discovery"] = ["Device IP Discovery & DHCP Server", "LLDP / CDP Topology Explorer", "Wi-Fi Analyzer & Optimizer"], // IP Address Tools: Options (D-116)
         ["Network Diagnostics"] = ["DNS Tools", "HTTP / API Tester", "iPerf Network Performance", "Network Path & MTU Monitor", "NTP Time Checker", "TCP Connection Tester", "TLS Certificate Inspector"],
         ["Network Services"] = ["LDAP / Active Directory Tester", "SMTP Tools", "SNMP Tools", "Syslog Receiver"],
-        ["Remote Management"] = ["Credential Manager", "Remote Query Manager", "Wake-on-LAN Manager"],
+        ["Remote Management"] = ["Remote Query Manager", "Wake-on-LAN Manager"], // Credential Manager: Options (D-147)
         ["System Administration"] = ["Group Policy Viewer", "KMS Activation Manager", "WinGet Manager"],
     };
 
@@ -120,6 +120,8 @@ public class RenamedShortcutTests
 [Collection("Headless UI")]
 public class MenuRegistryTests
 {
+    private static IEnumerable<MenuItem> Flatten(MenuItem m) => m.Items.OfType<MenuItem>().SelectMany(c => Flatten(c).Prepend(c));
+
     private static IReadOnlyList<ShortcutCommand> Catalog(out MainWindow w)
     {
         w = new MainWindow { DataContext = HeadlessUi.Vm }; // as the app runs it: bound captions and the Bookmarks menu need the view model
@@ -152,6 +154,30 @@ public class MenuRegistryTests
         foreach (var id in new[] { "actions.dhcp-server-discovery", "actions.upnp-device-discovery", "actions.mdns-device-discovery", "actions.wsd-device-discovery",
                      "actions.onvif-device-discovery", "actions.find-duplicate-ip-addresses", "actions.remote-shutdown", "actions.send-message" })
             Assert.Contains(id, c.Select(x => x.Id));
+    });
+
+    [Fact]
+    public Task Credential_Manager_is_under_Options_once_with_its_id_and_opens_modally() => HeadlessUi.Run(() =>
+    {
+        var c = Catalog(out var w);
+        var command = Assert.Single(c, x => x.Id == "tools.credential-manager"); // the id and saved shortcuts are kept (D-147)
+        Assert.Equal("Options", command.Category);
+        Assert.Equal("tools.credential-manager", ActionIds.Resolve("Tools/Credential Manager")!.Value.Id);
+        Assert.Equal("tools.credential-manager", ActionIds.Resolve(Shortcuts.LegacyIds["Options/Credential Manager"])!.Value.Id);
+        Assert.DoesNotContain(MainWindow.ToolEntries, t => t.Id == "tools.credential-manager");
+        var all = w.FindControl<Menu>("MainMenu")!.Items.OfType<MenuItem>().SelectMany(Flatten).Where(m => m.Header is string h && MainWindow.SortKey(h) == "Credential Manager").ToList();
+        var item = Assert.Single(all);
+        Assert.Equal("_Options", (string)((MenuItem)item.Parent!).Header!);
+        var options = ((MenuItem)item.Parent!).Items.OfType<MenuItem>().Select(m => MainWindow.SortKey((string)m.Header!)).ToList();
+        Assert.Equal(options.IndexOf("External Tools Manager") - 1, options.IndexOf("Credential Manager")); // with the other managers
+
+        w.Show();
+        item.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+        UiDesignSystemTests.Dispatch();
+        var dialog = Assert.Single(w.OwnedWindows);
+        Assert.Equal("Credential Manager", dialog.Title);
+        dialog.Close();
+        w.Close();
     });
 
     [Fact]
@@ -255,11 +281,12 @@ public class UnifiedToolWindowTests
         w.Show();
         try
         {
-            Assert.Equal(["Diagnostics", "Bulk audit"], Headers(w));
+            Assert.Equal(["Diagnostics", "Bulk audit", "Benchmark"], Headers(w));
             Assert.Equal(1, w.Tabs.SelectedIndex);
             var tabs = w.Tabs.Items.OfType<TabItem>().ToList();
             Assert.IsType<DnsDiagnosticsView>(tabs[0].Content);
             Assert.IsType<BulkDnsAuditView>(tabs[1].Content);
+            Assert.IsType<DnsBenchmarkView>(tabs[2].Content);
             Assert.All(tabs, t => Assert.IsNotType<Window>(t.Content));
             w.Tabs.SelectedIndex = 0;
             UiDesignSystemTests.Dispatch();

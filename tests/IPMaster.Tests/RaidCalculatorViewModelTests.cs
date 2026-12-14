@@ -28,10 +28,10 @@ public class RaidCalculatorViewModelTests
         Assert.Equal("12 of 12", vm.ActiveDisks);
         Assert.Equal("Any 2 disks", vm.FaultTolerance);
         Assert.Equal("8 TB", vm.ActivePreset);
-        Assert.Equal(12, vm.DiskPosition);
         Assert.False(vm.ShowGroups);
         Assert.Empty(vm.Error);
-        Assert.Empty(vm.Warning);
+        Assert.Equal(("64", ""), (vm.StripText, vm.StripError));
+        Assert.Equal("10 data + 2 parity strips", vm.StripeWidth);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public class RaidCalculatorViewModelTests
         vm.Level = level;
         Assert.Equal(usable, vm.Usable);
         Assert.Equal(level is RaidLevel.Raid50 or RaidLevel.Raid60, vm.ShowGroups);
-        Assert.Equal(level is RaidLevel.Raid0 or RaidLevel.Jbod, vm.Warning.Length > 0);
+        Assert.Empty(vm.Error); // RAID 0 and JBOD are valid: their lack of redundancy is in the fault tolerance, not a warning
     }
 
     [Fact]
@@ -110,17 +110,25 @@ public class RaidCalculatorViewModelTests
     }
 
     [Fact]
-    public void Slider_and_field_follow_each_other()
+    public void Strip_size_sets_the_stripe_geometry_and_never_the_capacity()
     {
         var vm = Vm();
-        vm.DisksText = "20";
-        Assert.Equal(20, vm.DiskPosition);
-        vm.DiskPosition = 30;
-        Assert.Equal("30", vm.DisksText);
-        vm.DisksText = "100"; // beyond the slider: the field keeps the typed value
-        Assert.Equal(RaidCalculatorViewModel.SliderMaximum, vm.DiskPosition);
-        Assert.Equal("100", vm.DisksText);
-        Assert.Equal("784 TB", vm.Usable);
+        vm.StripText = "256";
+        Assert.Equal("80 TB", vm.Usable);
+        Assert.Equal(("2.5 MiB", "3 MiB"), (vm.DataStripe, vm.PhysicalStripe)); // 10 × 256 KiB, 12 × 256 KiB
+        Assert.StartsWith("512 KiB", vm.RedundancyStripe, StringComparison.Ordinal);
+        vm.StripText = "3000";
+        Assert.Contains("4 to 2048", vm.StripError, StringComparison.Ordinal);
+        Assert.Equal("80 TB", vm.Usable); // a bad strip size never hides the capacity
+        vm.Level = RaidLevel.Raid1;
+        vm.DisksText = "2";
+        vm.StripText = "64";
+        Assert.False(vm.StripeApplies);
+        Assert.StartsWith("N/A", vm.StripeWidth, StringComparison.Ordinal);
+        vm.Level = RaidLevel.Raid60;
+        vm.DisksText = "12";
+        Assert.Equal("4 data + 2 parity strips per group", vm.StripeWidth);
+        Assert.StartsWith("2 groups", vm.ArrayStripe, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -212,7 +220,8 @@ public class RaidCalculatorViewModelTests
         Assert.Contains("RAID 6: 12 × 8 TB, 0 hot spare(s)", text, StringComparison.Ordinal);
         Assert.Contains("Usable capacity: 80 TB (72.76 TiB)", text, StringComparison.Ordinal);
         Assert.Contains("Fault tolerance: Any 2 disks", text, StringComparison.Ordinal);
-        Assert.Contains("RAID is not a backup.", text, StringComparison.Ordinal);
+        Assert.Contains("Strip size: 64 KiB", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("backup", text, StringComparison.Ordinal);
     }
 }
 
@@ -238,8 +247,10 @@ public class RaidCalculatorWindowTests
         {
             UiDesignSystemTests.Dispatch();
             var usable = w.GetVisualDescendants().OfType<SelectableTextBlock>().Single(t => AutomationProperties.GetName(t) == "Usable capacity");
-            var disks = w.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Number of disks");
-            var slider = w.GetVisualDescendants().OfType<Slider>().Single();
+            var disks = w.Disks;
+            Assert.Empty(w.GetVisualDescendants().OfType<Slider>());
+            Assert.DoesNotContain(w.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("backup", StringComparison.OrdinalIgnoreCase) == true);
+            Assert.False(w.Stacked); // 1040 wide: two columns
             ToggleButton Level(string name) => w.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Content as string == name);
             int Glyphs() => w.GetVisualDescendants().OfType<StackPanel>().Count(p => ToolTip.GetTip(p) is string s && s.StartsWith("Disk ", StringComparison.Ordinal));
             Assert.Equal("80 TB", usable.Text);
@@ -251,33 +262,34 @@ public class RaidCalculatorWindowTests
             Assert.Equal("88 TB", usable.Text);
             Assert.Single(RaidCalculator.Levels, l => Level(l.Name).IsChecked == true);
 
-            slider.Value = 20;
+            disks.Value = 20;
             UiDesignSystemTests.Dispatch();
-            Assert.Equal(("20", "152 TB"), (disks.Text, usable.Text));
+            Assert.Equal((20m, "152 TB"), (disks.Value, usable.Text));
             Assert.Equal(20, Glyphs());
 
             Level("RAID 60").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            disks.Text = "13";
-            w.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Hot spares").Text = "1";
+            disks.Value = 13;
+            w.Spares.Value = 1;
             UiDesignSystemTests.Dispatch();
             Assert.Equal("64 TB", usable.Text); // 12 active in 2 groups of 6: 12 − 2 × 2 data disks
-            var sections = w.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => t is not null && (t.StartsWith("Group ", StringComparison.Ordinal) || t == "Hot spares")).ToList();
-            Assert.Equal(["Group 1 (RAID 6)", "Group 2 (RAID 6)", "Hot spares"], sections);
+            var sections = w.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => t is not null && (t.StartsWith("Group ", StringComparison.Ordinal) || t.StartsWith("Hot spares:", StringComparison.Ordinal))).ToList();
+            Assert.Equal(["Group 1: RAID 6, 6 disks, 4 data + 2 parity per stripe", "Group 2: RAID 6, 6 disks, 4 data + 2 parity per stripe", "Hot spares: 1"], sections);
+            Assert.Contains(w.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Second parity (RAID 6, 60)" && t.IsEffectivelyVisible); // drawn in its own colour
             Snapshot("RAID 60 with a hot spare");
 
             Level("RAID 10").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            disks.Text = "8";
-            w.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Hot spares").Text = "0";
+            disks.Value = 8;
+            w.Spares.Value = 0;
             UiDesignSystemTests.Dispatch();
-            Assert.Equal(4, w.GetVisualDescendants().OfType<Border>().Count(b => ToolTip.GetTip(b) is string s && s.StartsWith("Mirror pair ", StringComparison.Ordinal)));
+            Assert.Equal(4, w.GetVisualDescendants().OfType<Border>().Count(b => AutomationProperties.GetName(b)?.StartsWith("Mirror pair ", StringComparison.Ordinal) == true));
             Snapshot("RAID 10 mirror pairs");
 
-            disks.Text = "300"; // large array: one block per disk, still every disk
+            disks.Value = 300; // large array: one block per disk, still every disk
             Level("RAID 6").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             UiDesignSystemTests.Dispatch();
             Assert.Equal(300, Glyphs());
 
-            disks.Text = "x";
+            disks.Value = null; // an emptied box
             UiDesignSystemTests.Dispatch();
             Assert.Equal("—", usable.Text);
             Assert.Equal(0, Glyphs());
@@ -285,7 +297,44 @@ public class RaidCalculatorWindowTests
 
             w.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Reset").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             UiDesignSystemTests.Dispatch();
-            Assert.Equal(("12", "80 TB", 12.0), (disks.Text, usable.Text, slider.Value));
+            Assert.Equal((12m, "80 TB"), (disks.Value, usable.Text));
+
+            // strip size: presets and a custom value
+            w.StripSize.SelectedIndex = RaidCalculator.StripPresetsKiB.Count; // Custom
+            UiDesignSystemTests.Dispatch();
+            Assert.True(w.CustomStrip.IsVisible);
+            w.CustomStrip.Value = 96;
+            UiDesignSystemTests.Dispatch();
+            Assert.Contains(w.GetVisualDescendants().OfType<SelectableTextBlock>(), t => t.Text == "960 KiB"); // 10 data strips × 96 KiB
+            Assert.Equal("80 TB", usable.Text);
+
+            // typed values the boxes cannot keep still reach the validation: no stale results
+            TextBox Box(NumericUpDown n) => n.GetVisualDescendants().OfType<TextBox>().Single();
+            Box(disks).Text = "600";
+            UiDesignSystemTests.Dispatch();
+            Assert.Equal("—", usable.Text);
+            Assert.Contains(w.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("error") && t.IsEffectivelyVisible && t.Text?.Contains("1 to 512", StringComparison.Ordinal) == true);
+            Box(disks).Text = "abc";
+            UiDesignSystemTests.Dispatch();
+            Assert.Equal("abc", Box(disks).Text); // kept as typed
+            Assert.Contains(w.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("error") && t.IsEffectivelyVisible && t.Text?.Contains("not a whole number", StringComparison.Ordinal) == true);
+            Box(disks).Text = "12";
+            Box(w.CustomStrip).Text = "3000";
+            UiDesignSystemTests.Dispatch();
+            Assert.True(w.CustomStrip.IsVisible); // the custom size stays open
+            Assert.Contains(w.GetVisualDescendants().OfType<TextBlock>(), t => t.Classes.Contains("error") && t.IsEffectivelyVisible && t.Text?.Contains("4 to 2048", StringComparison.Ordinal) == true);
+            Assert.Equal("80 TB", usable.Text);
+            w.CustomStrip.Value = 64; // a preset value typed into the custom box keeps it open
+            UiDesignSystemTests.Dispatch();
+            Assert.True(w.CustomStrip.IsVisible);
+
+            // a narrow window stacks the columns
+            w.Width = IPMaster.Desktop.Styling.Theme.ToolMinWidth;
+            UiDesignSystemTests.Dispatch();
+            Assert.True(w.Stacked);
+            w.Width = 1040;
+            UiDesignSystemTests.Dispatch();
+            Assert.False(w.Stacked);
 
             // expanded sections in both themes, nothing cut off
             foreach (var e in w.GetVisualDescendants().OfType<Expander>()) e.IsExpanded = true;

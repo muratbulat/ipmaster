@@ -17,7 +17,18 @@ public enum MtuProbe
     Error,
 }
 
-public sealed record PathMtuResult(int? Mtu, bool AtLeast, int Probes, string Evidence);
+/// <summary>
+/// A path MTU measurement. <paramref name="AtLeast"/>: the largest size tested (<paramref name="MaxTested"/>) was answered, so the
+/// path MTU is that value or more (a lower bound); otherwise <paramref name="Mtu"/> is exact (the largest packet answered, with a
+/// larger one refused or lost).
+/// </summary>
+public sealed record PathMtuResult(int? Mtu, bool AtLeast, int Probes, string Evidence, int MaxTested = 0)
+{
+    public bool Exact => Mtu is not null && !AtLeast;
+
+    /// <summary>The ICMP echo payload of the largest packet answered (the size ping tools take).</summary>
+    public int? PayloadBytes => Mtu - PathMtu.IcmpOverhead;
+}
 
 /// <summary>
 /// Path MTU discovery with "don't fragment" pings (D-093): binary search on the IPv4 packet size between
@@ -48,16 +59,17 @@ public static class PathMtu
         }
 
         var high = Math.Max(startSize, Minimum);
+        var maxTested = high;
         var first = await Try(high).ConfigureAwait(false);
-        if (first == MtuProbe.Error) return new(null, false, probes, "The probe could not be sent (don't-fragment pings are not supported here).");
-        if (first == MtuProbe.Reply) return new(high, true, probes, $"A {high}-byte packet with don't-fragment set was answered: the path MTU is at least {high} bytes (the largest size tested).");
+        if (first == MtuProbe.Error) return new(null, false, probes, "The probe could not be sent (don't-fragment pings are not supported here).", high);
+        if (first == MtuProbe.Reply) return new(high, true, probes, $"A {high}-byte packet with don't-fragment set was answered: the path MTU is at least {high} bytes (the largest size tested).", high);
         var low = Minimum;
         var small = await Try(low).ConfigureAwait(false);
         if (small != MtuProbe.Reply)
         {
             return new(null, false, probes, small == MtuProbe.TooBig
                 ? $"Even {low}-byte packets were refused as too big: check the local interface."
-                : "The destination does not answer pings (even small ones): the path MTU cannot be measured with ICMP.");
+                : "The destination does not answer pings (even small ones): the path MTU cannot be measured with ICMP.", maxTested);
         }
 
         tooBig |= first == MtuProbe.TooBig;
@@ -80,6 +92,6 @@ public static class PathMtu
             : silent && !tooBig
                 ? "Larger packets were dropped silently (no 'fragmentation needed' message): a possible PMTU black hole, or a firewall dropping large ICMP."
                 : "Larger packets were refused or dropped.";
-        return new(low, false, probes, $"Path MTU {low} bytes (largest don't-fragment packet answered; ping payload {low - IcmpOverhead} bytes). {evidence}");
+        return new(low, false, probes, $"Path MTU {low} bytes (largest don't-fragment packet answered; ping payload {low - IcmpOverhead} bytes). {evidence}", maxTested);
     }
 }

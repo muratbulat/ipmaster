@@ -265,8 +265,174 @@ public class PathMonitorTests
     public void Settings_are_validated_with_field_names()
     {
         Assert.Empty(new PathMonitorSettings().Validate());
-        var e = new PathMonitorSettings { IntervalSeconds = 0, MaxHops = 65, TimeoutMs = 50, Parallelism = 0, Protocol = PathProbeProtocol.Tcp, TcpPort = 0 }.Validate();
-        Assert.Equal(["Interval", "Maximum hops", "Timeout", "Parallel probes", "TCP port"], e.Select(x => x[..x.IndexOf(':', StringComparison.Ordinal)]));
+        var e = new PathMonitorSettings { IntervalMs = 99, RouteIntervalMs = 3_600_001, MtuMaxSize = 9217, MaxHops = 65, TimeoutMs = 50, Parallelism = 0, Protocol = PathProbeProtocol.Tcp, TcpPort = 0 }.Validate();
+        Assert.Equal(["Interval", "Route trace interval", "Largest MTU to test", "Maximum hops", "Timeout", "Parallel probes", "TCP port"], e.Select(x => x[..x.IndexOf(':', StringComparison.Ordinal)]));
+        Assert.Empty(new PathMonitorSettings { IntervalMs = 100 }.Validate());
+        Assert.Empty(new PathMonitorSettings { IntervalMs = 1234, MtuMaxSize = 9000 }.Validate()); // a custom interval and jumbo frames
+    }
+
+    [Fact]
+    public void Intervals_are_milliseconds_and_0_11_files_in_seconds_still_load()
+    {
+        Assert.Equal(1000, new PathMonitorSettings().IntervalMs); // the default is one second
+        Assert.Equal(2000, new PathMonitorSettings { IntervalSeconds = 2 }.IntervalMs);
+        // a 0.11 session file: the settings hold the interval in whole seconds
+        const string old = """
+            {"version":1,"saved":"2026-12-13T10:00:00+00:00","settings":{"targets":["a"],"protocol":"Icmp","tcpPort":443,"intervalSeconds":5,"maxHops":30,
+             "timeoutMs":1000,"parallelism":8,"keepHistory":false,"retentionDays":30,"alerts":{"lossPercent":10,"latencyMs":0,"window":20,"routeChange":true}},
+             "targets":[],"alerts":[]}
+            """;
+        var session = PathReports.LoadSession(old);
+        Assert.Equal(5000, session.Settings.IntervalMs);
+        Assert.Equal(1000, session.Settings.RouteIntervalMs); // absent in 0.11: the default
+        // written back: milliseconds only, and the file loads again
+        var saved = PathReports.SaveSession(session.Settings with { IntervalMs = 250 }, [], [], T0);
+        Assert.Contains("\"intervalMs\":250", saved, StringComparison.Ordinal);
+        Assert.DoesNotContain("intervalSeconds", saved, StringComparison.Ordinal);
+        Assert.Equal(250, PathReports.LoadSession(saved).Settings.IntervalMs);
+    }
+
+    [Fact]
+    public void Rounds_without_a_trace_add_end_to_end_statistics_only_and_keep_the_route()
+    {
+        var m = new PathMonitor("t", Dest);
+        for (var i = 0; i < 12; i++) m.Add(Round(i));
+        var e2eOnly = new PathRound(T0.AddSeconds(12), [], new HopProbe(0, Dest, 50, HopStatus.Destination));
+        m.Add(e2eOnly);
+        m.Add(e2eOnly with { At = T0.AddSeconds(13), EndToEnd = new HopProbe(0, null, null, HopStatus.NoReply) });
+        var s = m.Snapshot();
+        Assert.Equal(14, s.Rounds);
+        Assert.Equal((14, 13), (s.EndToEnd.Sent, s.EndToEnd.Received));
+        Assert.All(s.Hops, h => Assert.Equal(12, h.Sent)); // hops only from traces
+        Assert.Equal(1, s.Epoch);
+        Assert.Empty(s.Changes);
+        Assert.Equal(14, s.Timeline.Count);
+        Assert.False(s.Timeline[^1].Traced);
+        Assert.True(float.IsNaN(s.Timeline[^1].EndToEndMs));
+        Assert.Equal(TimelinePoint.NotSent, s.Timeline[^1].Hop(2)); // an untraced round has no hop values
+    }
+
+    [Fact]
+    public void A_route_change_is_still_confirmed_by_two_traces_with_untraced_rounds_between()
+    {
+        var m = new PathMonitor("t", Dest, limits: new PathMonitorLimits { LearningRounds = 2 });
+        for (var i = 0; i < 4; i++) m.Add(Round(i));
+        m.Add(Round(4, variant: 2));
+        for (var i = 0; i < 9; i++) m.Add(new PathRound(T0.AddSeconds(4.1 + i * 0.1), [], new HopProbe(0, Dest, 12, HopStatus.Destination)));
+        Assert.Equal(1, m.Snapshot().Epoch); // one deviating trace decides nothing
+        m.Add(Round(5, variant: 2));
+        var s = m.Snapshot();
+        Assert.Equal(2, s.Epoch);
+        Assert.Single(s.Changes);
+        Assert.Equal(s.Timeline.Select(p => p.At).Order(), s.Timeline.Select(p => p.At)); // the timeline stays in time order
+    }
+
+    [Fact]
+    public void The_timeline_keeps_an_hour_at_100_ms_and_reports_the_measured_interval()
+    {
+        var m = new PathMonitor("t", Dest);
+        for (var i = 0; i < 40_000; i++) m.Add(new PathRound(T0.AddMilliseconds(i * 100), [], new HopProbe(0, Dest, 5, HopStatus.Destination)));
+        var s = m.Snapshot();
+        Assert.Equal(36_000, s.Timeline.Count); // one hour of 100 ms rounds
+        Assert.True(s.Timeline[^1].At - s.Timeline[0].At <= TimeSpan.FromHours(1));
+        Assert.Equal(100, s.MeasuredIntervalMs!.Value, 3);
+        var slow = new PathMonitor("t", Dest);
+        for (var i = 0; i < 4000; i++) slow.Add(new PathRound(T0.AddSeconds(i * 2), [], new HopProbe(0, Dest, 5, HopStatus.Destination)));
+        Assert.Equal(1801, slow.Snapshot().Timeline.Count); // two-second rounds: an hour is 1,801 points, not 36,000
+    }
+
+    [Fact]
+    public void Alerts_from_the_monitor_match_alerts_from_a_snapshot()
+    {
+        var a = new PathAlertState();
+        var b = new PathAlertState();
+        var settings = new PathAlertSettings { LossPercent = 20, Window = 10 };
+        var m = new PathMonitor("t", Dest, limits: new PathMonitorLimits { LearningRounds = 1 });
+        for (var i = 0; i < 40; i++)
+        {
+            m.Add(i is > 15 and < 25 ? Round(i, tweak: p => p.Ttl == 4 ? p with { Address = null, RttMs = null, Status = HopStatus.NoReply } : p) : Round(i, variant: i > 30 ? 2 : 1));
+            if (i % 3 == 0) m.Add(Round(i) with { EndToEnd = new HopProbe(0, null, null, HopStatus.Cancelled) }); // a trace beside the rounds
+            var x = a.Evaluate(m, settings, T0.AddSeconds(i));
+            var y = b.Evaluate(m.Snapshot(), settings, T0.AddSeconds(i));
+            Assert.Equal(y.Select(r => (r.Kind, r.Message, r.Raised)), x.Select(r => (r.Kind, r.Message, r.Raised)));
+        }
+
+        Assert.Contains(m.RecentEndToEnd(30), float.IsNaN); // the ring holds the latest rounds: the loss of rounds 16 to 24
+        Assert.DoesNotContain(m.RecentEndToEnd(10), float.IsNaN);
+        Assert.Equal(10, m.RecentEndToEnd(10).Length);
+    }
+
+    [Fact]
+    public void Rounds_start_on_a_fixed_cadence_without_bursts_and_traces_follow_their_own_interval()
+    {
+        var interval = TimeSpan.FromMilliseconds(100);
+        Assert.Equal(T0.AddMilliseconds(100), PathSchedule.Next(T0, T0.AddMilliseconds(30), interval)); // on time
+        Assert.Equal(T0.AddMilliseconds(100), PathSchedule.Next(T0, T0.AddMilliseconds(99), interval)); // late timer: no drift
+        Assert.Equal(T0.AddMilliseconds(1000), PathSchedule.Next(T0, T0.AddMilliseconds(1000), interval)); // a 1 s round: next one now, no catch-up
+        var every = TimeSpan.FromSeconds(1);
+        Assert.True(PathSchedule.TraceDue(null, T0, every, interval)); // the first round traces
+        Assert.False(PathSchedule.TraceDue(T0, T0.AddMilliseconds(900), every, interval));
+        Assert.True(PathSchedule.TraceDue(T0, T0.AddMilliseconds(960), every, interval)); // due a little early: still traces
+        // 100 ms rounds for 10 s: ten traces, the rest end to end only
+        var traces = 0;
+        DateTimeOffset? last = null;
+        var due = T0;
+        for (var i = 0; i < 100; i++)
+        {
+            if (PathSchedule.TraceDue(last, due, every, interval))
+            {
+                traces++;
+                last = due;
+            }
+
+            due = PathSchedule.Next(due, due.AddMilliseconds(3), interval);
+        }
+
+        Assert.Equal(10, traces);
+    }
+
+    [Fact]
+    public void A_trace_beside_the_rounds_is_not_a_round_and_not_a_missing_reply()
+    {
+        var m = new PathMonitor("t", Dest);
+        m.Add(new PathRound(T0, [], new HopProbe(0, Dest, 5, HopStatus.Destination)));
+        m.Add(Round(1) with { EndToEnd = new HopProbe(0, null, null, HopStatus.Cancelled) });
+        m.Add(new PathRound(T0.AddSeconds(2), [], new HopProbe(0, null, null, HopStatus.LocalError)));
+        var s = m.Snapshot();
+        Assert.Equal(2, s.Rounds); // the trace is not counted
+        Assert.Equal(2, s.Epochs[^1].Rounds);
+        Assert.Equal(TimelinePoint.NotProbed, s.Timeline[1].EndToEndMs);
+        Assert.False(s.Timeline[1].EndToEndRound);
+        Assert.Equal(TimelinePoint.NotSent, s.Timeline[2].EndToEndMs); // a probe that could not be sent stays visible
+        Assert.True(s.Timeline[2].EndToEndRound);
+    }
+
+    [Fact]
+    public void An_hour_at_100_ms_with_full_traces_saves_well_under_the_load_limit()
+    {
+        var m = new PathMonitor("t", Dest);
+        for (var i = 0; i < 36_000; i++)
+        {
+            var hops = Enumerable.Range(1, 30).Select(ttl => new HopProbe(ttl, ttl == 30 ? Dest : R(ttl), 10.123 + ttl, ttl == 30 ? HopStatus.Destination : HopStatus.TimeExceeded)).ToList();
+            m.Add(new PathRound(T0.AddMilliseconds(i * 100), hops, hops[^1] with { Ttl = 0 }));
+        }
+
+        var json = PathReports.SaveSession(new PathMonitorSettings(), [m.Snapshot()], [], T0);
+        Assert.True(json.Length * 10L < PathReports.MaxSessionBytes, $"{json.Length:N0} characters per target"); // ten targets fit
+        Assert.DoesNotContain("\"traced\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("measuredIntervalMs", json, StringComparison.Ordinal);
+        Assert.Equal(36_000, PathReports.LoadSession(json).Targets[0].Timeline.Count);
+    }
+
+    [Theory]
+    [InlineData(105.0, 100, 1000, false)]
+    [InlineData(1000.0, 100, 1000, true)]
+    [InlineData(null, 100, 1000, false)]
+    public void A_measured_interval_longer_than_requested_is_explained(double? measured, int requested, int timeout, bool limited)
+    {
+        var why = PathSchedule.Limited(measured, requested, timeout);
+        Assert.Equal(limited, why is not null);
+        if (limited) Assert.Contains("1 s timeout", why, StringComparison.Ordinal);
     }
 }
 
@@ -274,6 +440,41 @@ public class PathMonitorTests
 public class PathProberTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+
+    [Fact]
+    public async Task Every_path_probe_waits_for_the_process_wide_limit()
+    {
+        var global = (SemaphoreSlim)typeof(RouteTracer).GetField("Global", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        var held = 0;
+        try
+        {
+            for (; held < RouteTracer.MaxInFlight; held++) Assert.True(await global.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)); // every slot taken
+            var tracer = new RouteTracer();
+            var round = tracer.ProbeAsync(new PathProbeRequest(IPAddress.Loopback, 8, TimeSpan.FromSeconds(1), TraceHops: false), TestContext.Current.CancellationToken);
+            var trace = tracer.ProbeAsync(new PathProbeRequest(IPAddress.Loopback, 8, TimeSpan.FromSeconds(1), EndToEnd: false), TestContext.Current.CancellationToken);
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            Assert.False(round.IsCompleted); // an endpoint round of any target waits for a slot
+            Assert.False(trace.IsCompleted); // and so does every hop of a route trace
+            global.Release(2);
+            held -= 2;
+            Assert.Equal(HopStatus.Destination, (await round.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).EndToEnd.Status);
+            Assert.Equal(HopStatus.Destination, (await trace.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).Hops[^1].Status);
+        }
+        finally
+        {
+            if (held > 0) global.Release(held);
+        }
+    }
+
+    [Fact]
+    public async Task A_round_between_traces_probes_only_the_destination()
+    {
+        var round = await new RouteTracer().ProbeAsync(new PathProbeRequest(IPAddress.Loopback, 30, Timeout, TraceHops: false), TestContext.Current.CancellationToken);
+        Assert.Empty(round.Hops);
+        Assert.False(round.Traced);
+        Assert.Equal(0, round.EndToEnd.Ttl);
+        Assert.True(round.EndToEnd.Status is HopStatus.Destination or HopStatus.Unsupported, $"{round.EndToEnd.Status} {round.EndToEnd.Detail}");
+    }
 
     [Fact]
     public async Task Loopback_is_one_hop_and_answers_end_to_end()

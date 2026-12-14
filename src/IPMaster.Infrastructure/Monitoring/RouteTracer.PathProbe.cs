@@ -23,6 +23,7 @@ public sealed partial class RouteTracer : IPathProber
     {
         ArgumentNullException.ThrowIfNull(request);
         var at = DateTimeOffset.UtcNow;
+        if (!request.TraceHops) return new PathRound(at, [], await EndToEndAsync(request, cancellationToken).ConfigureAwait(false));
         var maxHops = Math.Clamp(request.MaxHops, 1, 64);
         var results = new HopProbe?[maxHops + 1];
         var reached = int.MaxValue; // lowest TTL the destination answered
@@ -71,7 +72,9 @@ public sealed partial class RouteTracer : IPathProber
         var last = reached == int.MaxValue ? maxHops : reached;
         var hops = Enumerable.Range(1, last).Select(t => results[t] ?? new HopProbe(t, null, null, HopStatus.Cancelled)).ToList();
         // nothing could be sent (no network, unsupported platform): end to end is not sent either, never loss
-        var endToEnd = hops.Count > 0 && hops.All(h => h.Status is HopStatus.LocalError or HopStatus.Unsupported)
+        var endToEnd = !request.EndToEnd
+            ? new HopProbe(0, null, null, HopStatus.Cancelled, "not probed in this trace: the end-to-end rounds measure the destination")
+            : hops.Count > 0 && hops.All(h => h.Status is HopStatus.LocalError or HopStatus.Unsupported)
             ? hops[0] with { Ttl = 0 }
             : request.Protocol == PathProbeProtocol.Tcp
             ? await TcpAsync(request.Destination, request.TcpPort, request.Timeout, cancellationToken).ConfigureAwait(false)
@@ -80,6 +83,19 @@ public sealed partial class RouteTracer : IPathProber
                 : new HopProbe(0, null, null, cancellationToken.IsCancellationRequested ? HopStatus.Cancelled : HopStatus.NoReply,
                     $"no echo reply within {maxHops} {(maxHops == 1 ? "hop" : "hops")}");
         return new PathRound(at, hops, endToEnd);
+    }
+
+    /// <summary>
+    /// A round between route traces (D-144): one probe to the destination only. ICMP: an echo with the usual hop limit (128);
+    /// an answer from a router instead (time exceeded, unreachable) means the destination did not answer, which is loss.
+    /// </summary>
+    private static async Task<HopProbe> EndToEndAsync(PathProbeRequest request, CancellationToken ct)
+    {
+        if (request.Protocol == PathProbeProtocol.Tcp) return await TcpAsync(request.Destination, request.TcpPort, request.Timeout, ct).ConfigureAwait(false);
+        var p = await IcmpAsync(request.Destination, 128, request.Timeout, ct).ConfigureAwait(false);
+        return p.Status is HopStatus.TimeExceeded or HopStatus.Unreachable
+            ? new HopProbe(0, null, null, HopStatus.NoReply, $"answered by {p.Address?.ToString() ?? "a router"} instead of the destination ({p.Status})")
+            : p with { Ttl = 0 };
     }
 
     internal static async Task<HopProbe> IcmpAsync(IPAddress destination, int ttl, TimeSpan timeout, CancellationToken ct)

@@ -17,9 +17,42 @@ public sealed record PathMonitorSettings
 
     public int TcpPort { get; set; } = 443;
 
-    public int IntervalSeconds { get; set; } = 2;
+    public const int MinIntervalMs = 100;
+    public const int MaxIntervalMs = 3_600_000;
+
+    /// <summary>The intervals offered in the toolbar; any other value from <see cref="MinIntervalMs"/> to <see cref="MaxIntervalMs"/> is a custom interval.</summary>
+    public static IReadOnlyList<int> IntervalPresetsMs { get; } = [100, 250, 500, 1000, 2000, 5000];
+
+    /// <summary>Time between the starts of two rounds (end-to-end probes), in milliseconds.</summary>
+    public int IntervalMs { get; set; } = 1000;
+
+    /// <summary>
+    /// The interval of 0.11 and earlier settings and session files, in whole seconds: read into <see cref="IntervalMs"/>, never
+    /// written (it is always 0 on reading back).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int IntervalSeconds
+    {
+        get => 0;
+        set
+        {
+            if (value > 0) IntervalMs = (int)Math.Min((long)value * 1000, MaxIntervalMs);
+        }
+    }
+
+    /// <summary>
+    /// The full route (every hop) is traced at most this often; rounds in between probe only the destination (D-144). A short
+    /// interval then measures the end-to-end path finely without sending a probe to every router each time.
+    /// </summary>
+    public int RouteIntervalMs { get; set; } = 1000;
+
 
     public int MaxHops { get; set; } = 30;
+
+    /// <summary>The largest IPv4 packet the path MTU discovery tries (1,500 Ethernet; up to 9,216 for jumbo frames).</summary>
+    public int MtuMaxSize { get; set; } = 1500;
+
+    public const int MaxMtuSize = 9216;
 
     public int TimeoutMs { get; set; } = 1000;
 
@@ -37,7 +70,9 @@ public sealed record PathMonitorSettings
     public IReadOnlyList<string> Validate()
     {
         var e = new List<string>();
-        if (IntervalSeconds is < 1 or > 3600) e.Add("Interval: 1 to 3,600 seconds.");
+        if (IntervalMs is < MinIntervalMs or > MaxIntervalMs) e.Add("Interval: 100 ms to 1 hour.");
+        if (RouteIntervalMs is < MinIntervalMs or > MaxIntervalMs) e.Add("Route trace interval: 100 ms to 1 hour.");
+        if (MtuMaxSize is < PathMtu.Minimum or > MaxMtuSize) e.Add("Largest MTU to test: 576 to 9,216 bytes.");
         if (MaxHops is < 1 or > 64) e.Add("Maximum hops: 1 to 64.");
         if (TimeoutMs is < 100 or > 10_000) e.Add("Timeout: 100 to 10,000 ms.");
         if (Parallelism is < 1 or > 32) e.Add("Parallel probes: 1 to 32.");
@@ -75,12 +110,25 @@ public sealed class PathAlertState
     {
         ArgumentNullException.ThrowIfNull(s);
         ArgumentNullException.ThrowIfNull(settings);
+        return Evaluate(s.Target, [.. s.Timeline.Where(p => p.EndToEndRound).TakeLast(Math.Max(1, settings.Window)).Select(p => p.EndToEndMs)], s.Epoch, s.Changes, settings, now);
+    }
+
+    /// <summary>The same judgement from the monitor itself, without a snapshot: what the probe loop calls after every round.</summary>
+    public IReadOnlyList<PathAlert> Evaluate(PathMonitor m, PathAlertSettings settings, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(m);
+        ArgumentNullException.ThrowIfNull(settings);
+        return Evaluate(m.Target, m.RecentEndToEnd(Math.Max(1, settings.Window)), m.CurrentRoute, m.ChangesAfter(_lastEpoch), settings, now);
+    }
+
+    private IReadOnlyList<PathAlert> Evaluate(string target, float[] recent, int epoch, IReadOnlyList<RouteChange> changes, PathAlertSettings settings, DateTimeOffset now)
+    {
         var alerts = new List<PathAlert>();
-        var window = s.Timeline.TakeLast(Math.Max(1, settings.Window)).Where(p => !(p.EndToEndMs < 0)).ToList();
+        var window = recent.Where(v => !(v < 0)).ToList();
         if (window.Count >= Math.Min(settings.Window, 5))
         {
-            var loss = 100.0 * window.Count(p => float.IsNaN(p.EndToEndMs)) / window.Count;
-            var answered = window.Where(p => !float.IsNaN(p.EndToEndMs)).Select(p => (double)p.EndToEndMs).ToList();
+            var loss = 100.0 * window.Count(float.IsNaN) / window.Count;
+            var answered = window.Where(v => !float.IsNaN(v)).Select(v => (double)v).ToList();
             Check(ref _loss, settings.LossPercent > 0 && loss >= settings.LossPercent, "Loss",
                 $"End-to-end loss {loss:0.#} % over the last {window.Count} rounds (alert at {settings.LossPercent:0.#} %)", $"End-to-end loss back to {loss:0.#} %");
             var avg = answered.Count > 0 ? answered.Average() : (double?)null;
@@ -88,19 +136,19 @@ public sealed class PathAlertState
                 $"Average end-to-end latency {avg:0.#} ms over the last {window.Count} rounds (alert at {settings.LatencyMs:0.#} ms)", $"Average end-to-end latency back to {avg:0.#} ms");
         }
 
-        foreach (var c in s.Changes.Where(c => c.ToEpoch > _lastEpoch))
+        foreach (var c in changes.Where(c => c.ToEpoch > _lastEpoch))
         {
-            if (settings.RouteChange) alerts.Add(new PathAlert(c.At, s.Target, "Route", c.Description, true));
+            if (settings.RouteChange) alerts.Add(new PathAlert(c.At, target, "Route", c.Description, true));
         }
 
-        _lastEpoch = Math.Max(_lastEpoch, s.Epoch);
+        _lastEpoch = Math.Max(_lastEpoch, epoch);
         return alerts;
 
         void Check(ref bool active, bool now_, string kind, string raised, string cleared)
         {
             if (now_ == active) return;
             active = now_;
-            alerts.Add(new PathAlert(now, s.Target, kind, now_ ? raised : cleared, now_));
+            alerts.Add(new PathAlert(now, target, kind, now_ ? raised : cleared, now_));
         }
     }
 }
@@ -168,10 +216,15 @@ public static class PathReports
 
     private static readonly JsonSerializerOptions Json = new()
     {
-        WriteIndented = true,
+        WriteIndented = false, // a session at 100 ms holds up to 36,000 points per target (D-144)
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Converters = { new AddressConverter(), new JsonStringEnumConverter(), new FloatConverter() },
     };
+
+    /// <summary>An interval for people: "100 ms", "1.5 s", "2 min".</summary>
+    public static string Interval(double ms) => ms < 1000
+        ? ms.ToString("0", CultureInfo.CurrentCulture) + " ms"
+        : ms < 60_000 ? (ms / 1000).ToString("0.##", CultureInfo.CurrentCulture) + " s" : (ms / 60_000).ToString("0.##", CultureInfo.CurrentCulture) + " min";
 
     public static string Ms(double? v) => v is { } x ? x < 1 ? x.ToString("0.0#", CultureInfo.CurrentCulture) + " ms" : x.ToString("0.#", CultureInfo.CurrentCulture) + " ms" : "—";
 
@@ -266,6 +319,9 @@ public static class PathReports
 
         return sb.Append("</body></html>\n").ToString();
     }
+
+    /// <summary>The largest session file loaded: 10 targets of one hour at 100 ms with every round a full trace fit (D-144).</summary>
+    public const long MaxSessionBytes = 256L * 1024 * 1024;
 
     public sealed record Session(int Version, DateTimeOffset Saved, PathMonitorSettings Settings, IReadOnlyList<PathSnapshot> Targets, IReadOnlyList<PathAlert> Alerts);
 

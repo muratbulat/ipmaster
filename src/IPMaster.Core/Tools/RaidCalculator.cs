@@ -66,8 +66,33 @@ public sealed record RaidResult(
         : $"{GuaranteedFailures} guaranteed, up to {MaxFailures} if spread";
 }
 
+/// <summary>
+/// The stripe geometry of a striped level for one strip size (D-145). A strip is the contiguous block written to one disk; a stripe
+/// is one strip on every disk of a group. Per group: <paramref name="DataStrips"/> hold data (the data stripe width) and
+/// <paramref name="RedundancyStrips"/> hold parity (RAID 5/6/50/60) or mirror copies (RAID 10). RAID 50/60 stripe across
+/// <paramref name="Groups"/> groups, so the whole array's stripe is the group stripe times the groups. Never changes capacity.
+/// </summary>
+public sealed record RaidStripe(RaidLevel Level, long StripBytes, int DataStrips, int RedundancyStrips, int Groups)
+{
+    public int StripsPerGroup => DataStrips + RedundancyStrips;
+
+    /// <summary>The data one full stripe of a group holds (data strips × strip size).</summary>
+    public long DataStripeBytes => DataStrips * StripBytes;
+
+    public long RedundancyStripeBytes => RedundancyStrips * StripBytes;
+
+    /// <summary>All strips of a group's stripe, data and redundancy (disks per group × strip size).</summary>
+    public long PhysicalStripeBytes => StripsPerGroup * StripBytes;
+
+    /// <summary>Across every group (RAID 50/60; the same as one group otherwise).</summary>
+    public long ArrayDataStripeBytes => DataStripeBytes * Groups;
+
+    public long ArrayPhysicalStripeBytes => PhysicalStripeBytes * Groups;
+}
+
 /// <summary>One physical disk of the picture: its number (1-based), group (0-based), mirror pair (RAID 1/10) and stripe cells.</summary>
-public sealed record RaidDisk(int Number, bool Spare, int Group, int Pair, IReadOnlyList<RaidCell> Cells);
+/// <param name="Tags">Per cell: "P" parity, "Q" the second parity of RAID 6/60, "M" a mirror copy, "" data or spare.</param>
+public sealed record RaidDisk(int Number, bool Spare, int Group, int Pair, IReadOnlyList<RaidCell> Cells, IReadOnlyList<string> Tags);
 
 /// <summary>
 /// RAID capacity for equal-sized disks (conventional layouts, no vendor extensions): pure and exact (<see cref="Rational"/>
@@ -96,6 +121,39 @@ public static class RaidCalculator
     ];
 
     public static RaidLevelInfo Info(RaidLevel level) => Levels.First(l => l.Level == level);
+
+    public const int MinStripKiB = 4;
+
+    public const int MaxStripKiB = 2048;
+
+    public const int DefaultStripKiB = 64;
+
+    /// <summary>The strip sizes offered; any whole number of KiB from <see cref="MinStripKiB"/> to <see cref="MaxStripKiB"/> is accepted.</summary>
+    public static readonly IReadOnlyList<int> StripPresetsKiB = [4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048];
+
+    /// <summary>Null when the strip size is valid, otherwise what to change.</summary>
+    public static string? ValidateStrip(int stripKiB) =>
+        stripKiB is < MinStripKiB or > MaxStripKiB ? $"Strip size: enter {MinStripKiB} to {MaxStripKiB} KiB." : null;
+
+    /// <summary>
+    /// The stripe geometry of a valid configuration, or null where striping does not apply (RAID 1 mirrors whole disks, JBOD
+    /// concatenates them). RAID 0: every active disk holds data; RAID 5/6: one or two strips per stripe hold parity; RAID 10:
+    /// half the strips are mirror copies; RAID 50/60: per group, as RAID 5/6.
+    /// </summary>
+    public static RaidStripe? Stripe(RaidResult r, int stripKiB)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        if (ValidateStrip(stripKiB) is { } e) throw new ArgumentOutOfRangeException(nameof(stripKiB), e);
+        var info = Info(r.Level);
+        var strip = stripKiB * 1024L;
+        var perGroup = r.DisksPerGroup;
+        return r.Level switch
+        {
+            RaidLevel.Raid1 or RaidLevel.Jbod => null,
+            RaidLevel.Raid10 => new RaidStripe(r.Level, strip, perGroup / 2, perGroup / 2, 1),
+            _ => new RaidStripe(r.Level, strip, perGroup - info.ParityPerGroup, info.ParityPerGroup, r.Groups),
+        };
+    }
 
     /// <summary>Checks the configuration and calculates it; <paramref name="error"/> says what to change when it is invalid.</summary>
     /// <param name="groups">Used by RAID 50 and 60 only.</param>
@@ -171,20 +229,24 @@ public static class RaidCalculator
             var group = i / perGroup;
             var k = i % perGroup;
             var cells = new RaidCell[stripes];
+            var tags = new string[stripes];
             for (var s = 0; s < stripes; s++)
             {
                 // the disk holding stripe s's parity: rotates right to left, spread evenly when there are fewer rows than disks
                 var p = perGroup - 1 - (int)((long)s * perGroup / stripes);
-                var parity = info.ParityPerGroup > 0 && (k == p || (info.ParityPerGroup == 2 && k == (p - 1 + perGroup) % perGroup));
-                cells[s] = parity || (info.Mirrored && k % 2 == 1) ? RaidCell.Redundancy : RaidCell.Data;
+                var q = info.ParityPerGroup == 2 && k == (p - 1 + perGroup) % perGroup;
+                var parity = info.ParityPerGroup > 0 && (k == p || q);
+                var mirror = info.Mirrored && k % 2 == 1;
+                cells[s] = parity || mirror ? RaidCell.Redundancy : RaidCell.Data;
+                tags[s] = q ? "Q" : parity ? "P" : mirror ? "M" : "";
             }
 
-            disks.Add(new RaidDisk(i + 1, false, group, info.Mirrored ? k / 2 : -1, cells));
+            disks.Add(new RaidDisk(i + 1, false, group, info.Mirrored ? k / 2 : -1, cells, tags));
         }
 
         for (var i = 0; i < r.HotSpares; i++)
         {
-            disks.Add(new RaidDisk(r.ActiveDisks + i + 1, true, -1, -1, Enumerable.Repeat(RaidCell.Spare, stripes).ToArray()));
+            disks.Add(new RaidDisk(r.ActiveDisks + i + 1, true, -1, -1, Enumerable.Repeat(RaidCell.Spare, stripes).ToArray(), Enumerable.Repeat("", stripes).ToArray()));
         }
 
         return disks;

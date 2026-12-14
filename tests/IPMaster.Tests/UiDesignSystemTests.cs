@@ -199,17 +199,20 @@ public class UiDesignSystemTests
     internal static readonly Dictionary<string, Func<Window>> OtherWindows = new()
     {
         ["Options"] = () => new OptionsWindow { DataContext = new OptionsViewModel(HeadlessUi.Vm.SettingsForEditing(), HeadlessUi.Vm.Probes) },
+        ["Network path settings"] = () => new PathMonitorSettingsWindow(new IPMaster.Core.Tools.PathMonitorSettings()),
         ["Navigator"] = () => new NavigatorWindow([new IPMaster.Core.Navigation.NavigatorItem(IPMaster.Core.Navigation.NavigatorKind.Command, "Options", "Options", "Options")]),
         ["UPnP Discovery"] = () => new DiscoveryWindow("UPnP Devices", IPMaster.Core.Discovery.DiscoveryProtocol.Ssdp, (_, _, _) => Task.FromResult<IReadOnlyList<IPMaster.Core.Discovery.DiscoveredDevice>>([])),
         ["DHCP Server Discovery"] = () => new DhcpWindow(new IPMaster.Infrastructure.Discovery.DhcpDiscovery(), "", _ => Task.CompletedTask),
         ["Duplicate IP Detection"] = () => new DuplicateIpWindow(HeadlessUi.Service<IPMaster.Infrastructure.Discovery.DuplicateIpScanner>(), _ => ""),
         ["Compare Columns"] = () => new CompareWindow(IPMaster.Core.Results.ColumnCatalog.All, HeadlessUi.Vm.Format),
         ["Device Inventory"] = () => new InventoryWindow(HeadlessUi.Vm),
+        ["Credential Manager"] = () => CredentialManagerWindow.Create(HeadlessUi.Vm), // Options (D-147), no longer a ToolEntries tool
         ["Background Scan Log"] = () => new ScanLogWindow(HeadlessUi.Vm.Ops.Log),
         ["Remote Query Manager - SNMP"] = () => new QueryManagerWindow(HeadlessUi.Vm, IPMaster.Core.Queries.QueryKind.Snmp),
         ["Remote Query Manager - Scripting"] = () => new QueryManagerWindow(HeadlessUi.Vm, IPMaster.Core.Queries.QueryKind.Script),
         ["Remote Query Manager - Nmap"] = () => new QueryManagerWindow(HeadlessUi.Vm, IPMaster.Core.Queries.QueryKind.Nmap),
         ["DNS Tools - Bulk Audit"] = () => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab),
+        ["DNS Tools - Benchmark"] = DnsBenchmarkDemo.Window, // a finished synthetic run: bars, statuses and the footer at the minimum size
         ["SNMP Tools - Interface Monitor"] = () => new SnmpToolsWindow(HeadlessUi.Vm, tab: SnmpToolsWindow.InterfaceMonitorTab),
         ["SNMP Tools - Queries"] = () => new SnmpToolsWindow(HeadlessUi.Vm, tab: SnmpToolsWindow.QueriesTab),
         ["IP Address Tools - From Host Name"] = () => new IpAddressToolsWindow(HeadlessUi.Vm, IpAddressToolsWindow.FromHostNameTab),

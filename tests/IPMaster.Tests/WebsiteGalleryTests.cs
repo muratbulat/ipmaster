@@ -377,10 +377,12 @@ public class WebsiteGalleryTests
 
             if (w is PathMonitorWindow path)
             {
-                path.Tabs.SelectedIndex = 1; // Timeline
+                path.Tabs.SelectedIndex = 1; // the main capture is the trace (hops over the timelines); this one the route changes and alerts
                 path.Refresh();
                 await Settle(w);
-                Capture(w, "Network Path & MTU Monitor - Timeline", entry.Category);
+                path.EpochGrid.SelectedIndex = 0; // the current route: its hops fill the list beside it
+                await Settle(w);
+                Capture(w, "Network Path & MTU Monitor - Route changes", entry.Category);
             }
 
             if (w is KmsManagerWindow)
@@ -412,10 +414,12 @@ public class WebsiteGalleryTests
             ("Options", "Settings", () => new OptionsWindow { DataContext = new OptionsViewModel(vm.SettingsForEditing(), vm.Probes) }),
             ("Device Inventory", "Monitoring", () => new InventoryWindow(vm)),
             ("Compare Columns", "Scanning", () => new CompareWindow(IPMaster.Core.Results.ColumnCatalog.All, vm.Format)),
+            ("Credential Manager", "Remote Management", () => CredentialManagerWindow.Create(vm)), // Options since D-147; same picture and file
             ("Remote Query Manager: SNMP", "Remote Management", () => new QueryManagerWindow(vm, IPMaster.Core.Queries.QueryKind.Snmp)),
             ("Remote Query Manager: Scripting", "Remote Management", () => new QueryManagerWindow(vm, IPMaster.Core.Queries.QueryKind.Script)),
             ("Remote Query Manager: Nmap", "Remote Management", () => new QueryManagerWindow(vm, IPMaster.Core.Queries.QueryKind.Nmap)),
             ("DNS Tools: Bulk Audit", "Network Diagnostics", () => new DnsToolsWindow(tab: DnsToolsWindow.BulkAuditTab)),
+            ("DNS Tools: Benchmark", "Network Diagnostics", DnsBenchmarkDemo.Window),
             ("SNMP Tools: Interface Monitor", "Network Services", () => new SnmpToolsWindow(vm, tab: SnmpToolsWindow.InterfaceMonitorTab)),
             ("External Tools Manager", "System Administration", () => new ExternalToolsWindow(tools, checkOnOpen: false)),
             ("WinGet: Install Packages", "System Administration", () => new WinGetInstallWindow(new FakeWinGet(), new Dictionary<string, string>(), _ => { })),

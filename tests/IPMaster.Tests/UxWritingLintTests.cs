@@ -29,7 +29,7 @@ public partial class UxWritingLintTests
         "Ubuntu", "Debian", "Fedora", "Unix", "Apple", "Google", "Cloudflare", "Quad9", "OpenDNS", "Azure", "AWS", "Gmail", "Outlook", "Exchange",
         "Hyper", "VMware", "VirtualBox", "Docker", "Raspberry", "Pi", "Mikrotik", "Ubiquiti", "Juniper", "Aruba", "Fortinet", "Palo", "Alto",
         "Mac", "iperf3", "iperf2", "OpenSSH", "Lextm", "SharpSnmpLib", "MailKit", "ntfy", "Slack", "Teams", "Discord", "Telegram", "Contoso", "Fabrikam",
-        "RootDSE", "XPath", "JScript", "VBScript", "Retail", "Volume", "Evaluation", "Backspace", "Escape",
+        "RootDSE", "XPath", "JScript", "VBScript", "Retail", "Volume", "Evaluation", "Backspace", "Escape", "Delete", "DoT", "DoH",
     };
 
     /// <summary>Feature and product names of several words: they keep their capitals as a whole (IPM-TEXT-001 E2).</summary>

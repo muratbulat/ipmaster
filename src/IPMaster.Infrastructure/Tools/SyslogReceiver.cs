@@ -135,6 +135,10 @@ public sealed class SyslogReceiver : IAsyncDisposable
             {
                 return;
             }
+            catch (SocketException) when (_cts.IsCancellationRequested)
+            {
+                return; // macOS/Linux report the socket closed by Stop as OperationAborted, not as a cancellation
+            }
             catch (SocketException ex) when (ex.SocketErrorCode is SocketError.ConnectionReset or SocketError.MessageSize)
             {
                 if (ex.SocketErrorCode == SocketError.MessageSize) Interlocked.Increment(ref _oversized);

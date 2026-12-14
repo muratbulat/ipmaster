@@ -5,6 +5,51 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-14
+
+### Added
+
+- DNS Tools → Benchmark: measures resolvers over UDP (TCP after a truncated reply), TCP, DNS over TLS and DNS over HTTPS, IPv4
+  and IPv6. Three workloads are kept apart: a repeated name (usually cached), each lookup name once (may still be cached) and
+  random names that should not exist (NXDOMAIN; resolvers that answer them with addresses are marked). Median, 95th percentile,
+  valid-answer rate, timeouts and errors per resolver; only complete runs with at least 95 % valid answers are ranked. One
+  attempt per query, a reproducible randomised order, a global query rate and a limit on resolvers at once; encrypted
+  connections are validated against the system's trusted certificates and their set-up time is shown separately. System
+  resolvers are detected and marked; public presets, custom endpoints, pinning, list import/export and CSV/JSON export with
+  the run parameters. Nothing is sent before Start, and the system's DNS settings are never changed. Navigator command
+  "DNS Tools: Benchmark".
+
+### Changed
+
+- Credential Manager moved from the Tools menu to Options, next to the other managers. Its command id, saved shortcuts,
+  Navigator entry and modal window are unchanged.
+- **Network Path & MTU Monitor** redesigned: a compact toolbar (target, Start and Stop, interval, **Settings…**, **Export ▾**
+  with copy, CSV, HTML and PNG, **Session ▾** with save and load), a target list you can hide and resize, and summary cards
+  for latency, packet loss, jitter, sampling and route. The **Trace** tab shows the hop table with a best–average–worst
+  bar per hop above two synchronized timelines (end to end and a chosen hop; zooming or panning one moves both). Route
+  changes and alerts share one tab; History and Path MTU are unchanged in function. Probe, alert and history settings
+  moved to a settings dialog.
+- Intervals are in milliseconds: 100 ms, 250 ms, 500 ms, 1 s (the new default, was 2 s), 2 s, 5 s or any custom value
+  from 100 ms to 1 hour, changeable while monitoring. The route is traced at its own interval (1 s by default); rounds in
+  between probe only the destination, and a trace runs beside them, so routers that do not answer never slow the
+  end-to-end cadence. Rounds never overlap and a slow round is not followed by a burst. The sampling card shows the
+  measured interval and why it is longer when lost probes wait for their timeout. The timeline keeps one hour at any
+  interval; history is written only when a minute completes or the route changes. Settings and session files of 0.11
+  (interval in seconds) still load.
+- **Path MTU** shows the value prominently with **Exact** or **Lower bound** (the largest size tested was answered), the
+  probes sent, the ping payload and the largest size tested; the largest size is configurable from 576 to 9,216 bytes for
+  jumbo frames.
+- **RAID Calculator** redesigned as a compact two-column tool: configuration on the left, results on the right (stacked
+  in a narrow window). Disks, hot spares and RAID groups are number boxes with arrow buttons (the slider is gone);
+  explanations moved to tooltips and only errors you can act on stay visible. A **strip size** (4 KiB to 2,048 KiB, or
+  custom) adds the stripe geometry: data stripe width, data stripe size, redundancy per stripe and full stripe size, per
+  group for RAID 50/60 and N/A for RAID 1 and JBOD; it never changes the capacity. The disk layout boxes each group,
+  mirror pair and the hot spares, and draws the second parity of RAID 6/60 in its own colour.
+
+### Fixed
+
+- Syslog Server: stopping the receiver on macOS and Linux could end with a socket error instead of stopping cleanly.
+
 ## [0.11.0] - 2026-12-13
 
 ### Added
@@ -120,7 +165,8 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - First public release: range scanning, device discovery, remote queries, monitoring and network tools; portable and
   framework-dependent packages.
 
-[Unreleased]: https://github.com/muratbulat/ipmaster/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/muratbulat/ipmaster/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/muratbulat/ipmaster/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/muratbulat/ipmaster/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/muratbulat/ipmaster/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/muratbulat/ipmaster/compare/v0.8.0...v0.9.0

@@ -22,7 +22,16 @@ internal sealed class PathMonitorChart : Styling.ThemedControl
     /// <summary>The range shown when not zoomed: the last <see cref="Span"/> before the newest point (null = everything).</summary>
     public TimeSpan? Span { get; set; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>What the chart shows, drawn in its top-left corner ("End to end", a hop).</summary>
+    public string Caption { get; set; } = "";
+
+    /// <summary>The right edge when not zoomed (null = the newest point): charts shown together share it, so their times line up.</summary>
+    public DateTimeOffset? End { get; set; }
+
     public event Action<string>? Hovered;
+
+    /// <summary>The user zoomed, panned or reset this chart (null = not zoomed): charts shown together follow it (D-144).</summary>
+    public event Action<(DateTimeOffset From, DateTimeOffset To)?>? ZoomChanged;
 
     private (DateTimeOffset From, DateTimeOffset To)? _zoom;
     private Point? _drag;
@@ -30,16 +39,30 @@ internal sealed class PathMonitorChart : Styling.ThemedControl
 
     public void ResetZoom()
     {
-        _zoom = null;
+        SetZoom(null);
+        ZoomChanged?.Invoke(null);
+    }
+
+    /// <summary>Shows a range chosen on another chart, without raising <see cref="ZoomChanged"/>.</summary>
+    public void SetZoom((DateTimeOffset From, DateTimeOffset To)? zoom)
+    {
+        _zoom = zoom;
         InvalidateVisual();
+    }
+
+    private void Zoom((DateTimeOffset From, DateTimeOffset To) zoom)
+    {
+        SetZoom(zoom);
+        ZoomChanged?.Invoke(zoom);
     }
 
     private (DateTimeOffset From, DateTimeOffset To) Range()
     {
         if (_zoom is { } z) return z;
-        if (Points.Count == 0) return (DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow);
-        var to = Points[^1].At;
-        var from = Span is { } s ? to - s : Points[0].At;
+        if (Points.Count == 0 && End is null) return (DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow);
+        var to = End ?? Points[^1].At;
+        if (Points.Count == 0) return (to - (Span ?? TimeSpan.FromMinutes(1)), to);
+        var from = Span is { } s && to - s > Points[0].At ? to - s : Points[0].At; // less data than the range: what there is fills the chart
         if (to - from < TimeSpan.FromSeconds(10)) from = to - TimeSpan.FromSeconds(10);
         return (from, to);
     }
@@ -63,13 +86,15 @@ internal sealed class PathMonitorChart : Styling.ThemedControl
         FormattedText Label(string s) => new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, Styling.Theme.TypeScale.Caption, text);
 
         var grid = Pen(Styling.Theme.Keys.ChartGrid, 1);
-        for (var i = 0; i <= 4; i++)
+        var lines = plot.Height < 110 ? 2 : 4; // labels never overlap in a low chart
+        for (var i = 0; i <= lines; i++)
         {
-            var v = max * i / 4;
+            var v = max * i / lines;
             context.DrawLine(grid, new Point(plot.Left, Y(v)), new Point(plot.Right, Y(v)));
             context.DrawText(Label(v < 10 ? $"{v:0.#} ms" : $"{v:0} ms"), new Point(4, Y(v) - 8));
         }
 
+        if (Caption.Length > 0) context.DrawText(Label(Caption), new Point(plot.Left + 6, plot.Top + 2));
         context.DrawText(Label(from.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture)), new Point(plot.Left, band.Bottom + 2));
         var end = Label(to.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture));
         context.DrawText(end, new Point(plot.Right - end.Width, band.Bottom + 2));
@@ -79,23 +104,60 @@ internal sealed class PathMonitorChart : Styling.ThemedControl
         var line = Pen(Styling.Theme.Keys.Series1, 1.5);
         var lost = Brush(Styling.Theme.Keys.ChartCritical);
         var notSent = Brush(Styling.Theme.Keys.ChartGrid);
-        var tick = Math.Max(1.5, plot.Width / Math.Max(1, visible.Count) * 0.8);
-        Point? prev = null;
-        foreach (var p in visible)
+        var dot = Brush(Styling.Theme.Keys.Series1);
+        // at most one column of values per pixel: an hour of 100 ms rounds is 36,000 points (D-144); the lowest and highest
+        // round trip of a column keep every spike, and a column with any loss is marked in the band
+        var columns = visible.GroupBy(p => (int)X(p.At)).ToList();
+        var tick = Math.Max(1.5, plot.Width / Math.Max(1, columns.Count) * 0.8);
+        var geometry = new StreamGeometry();
+        using (var g = geometry.Open())
         {
-            var x = X(p.At);
-            if (float.IsNaN(p.Ms) || p.Ms < 0)
+            Point? start = null; // the first point of the figure being drawn
+            var points = 0;
+            void Close()
             {
-                context.FillRectangle(float.IsNaN(p.Ms) ? lost : notSent, new Rect(x - tick / 2, band.Top, tick, band.Height));
-                prev = null;
-                continue;
+                if (start is { } s && points == 1) context.DrawEllipse(dot, null, s, 1.5, 1.5); // a lone value: a dot, a line would not show
+                if (start is not null) g.EndFigure(false);
+                start = null;
+                points = 0;
             }
 
-            var pt = new Point(x, Y(p.Ms));
-            if (prev is { } q) context.DrawLine(line, q, pt);
-            else context.DrawEllipse(Brush(Styling.Theme.Keys.Series1), null, pt, 1.5, 1.5);
-            prev = pt;
+            foreach (var column in columns)
+            {
+                var x = column.Key + 0.5;
+                var all = column.ToList();
+                var answered = all.Where(p => p.Ms >= 0).Select(p => p.Ms).ToList();
+                if (all.Exists(p => float.IsNaN(p.Ms))) context.FillRectangle(lost, new Rect(x - tick / 2, band.Top, tick, band.Height));
+                else if (answered.Count == 0) context.FillRectangle(notSent, new Rect(x - tick / 2, band.Top, tick, band.Height));
+                if (answered.Count == 0)
+                {
+                    Close(); // a gap in the line
+                    continue;
+                }
+
+                var lo = new Point(x, Y(answered.Min()));
+                var hi = new Point(x, Y(answered.Max()));
+                if (start is null)
+                {
+                    g.BeginFigure(lo, false);
+                    start = lo;
+                }
+                else g.LineTo(lo);
+
+                points++;
+                if (hi != lo)
+                {
+                    g.LineTo(hi);
+                    points++;
+                }
+
+                if (answered.Count < all.Count) Close(); // a loss inside the column ends the line there
+            }
+
+            Close();
         }
+
+        context.DrawGeometry(null, line, geometry);
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
@@ -107,8 +169,7 @@ internal sealed class PathMonitorChart : Styling.ThemedControl
         var span = (to - from).TotalSeconds * (e.Delta.Y > 0 ? 0.8 : 1.25);
         span = Math.Clamp(span, 10, 366 * 86400);
         var center = from + TimeSpan.FromSeconds((to - from).TotalSeconds * ratio);
-        _zoom = (center - TimeSpan.FromSeconds(span * ratio), center + TimeSpan.FromSeconds(span * (1 - ratio)));
-        InvalidateVisual();
+        Zoom((center - TimeSpan.FromSeconds(span * ratio), center + TimeSpan.FromSeconds(span * (1 - ratio))));
         e.Handled = true;
     }
 
@@ -140,9 +201,8 @@ internal sealed class PathMonitorChart : Styling.ThemedControl
         if (_drag is { } d)
         {
             var shift = TimeSpan.FromSeconds((d.X - pos.X) / plot.Width * (to - from).TotalSeconds);
-            _zoom = (from + shift, to + shift);
+            Zoom((from + shift, to + shift));
             _drag = pos;
-            InvalidateVisual();
             return;
         }
 
