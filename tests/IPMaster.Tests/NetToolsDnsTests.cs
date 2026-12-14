@@ -21,21 +21,23 @@ internal sealed class DnsFixture : IAsyncDisposable
     public DnsFixture(Responder responder)
     {
         Respond = responder;
-        // the UDP port's TCP twin can be taken or in a Windows excluded port range (WSAEACCES on CI): try another pair
+        // TCP first: Windows never hands out an ephemeral TCP port inside an excluded range, whereas a UDP port's TCP twin can
+        // be excluded (WSAEACCES on CI, and nearly sequential UDP ports hit the same range every time). The UDP twin is rarely taken.
         for (var attempt = 1; ; attempt++)
         {
+            var tcp = new TcpListener(IPAddress.Loopback, 0);
+            tcp.Start();
             var udp = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-            udp.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-            var tcp = new TcpListener(IPAddress.Loopback, ((IPEndPoint)udp.LocalEndPoint!).Port);
             try
             {
-                tcp.Start();
+                udp.Bind(new IPEndPoint(IPAddress.Loopback, ((IPEndPoint)tcp.LocalEndpoint).Port));
                 (_udp, _tcp) = (udp, tcp);
                 break;
             }
-            catch (SocketException) when (attempt < 20)
+            catch (SocketException) when (attempt < 50)
             {
                 udp.Dispose();
+                tcp.Stop();
             }
         }
 
