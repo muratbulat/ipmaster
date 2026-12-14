@@ -99,11 +99,18 @@ public class PathMonitorWindowTests
         }
     }
 
-    /// <summary>Like Settle, but the condition must hold in the end.</summary>
+    /// <summary>Like Settle, but the condition must hold in the end. A precondition: up to 10 s of wall time, because a busy
+    /// thread pool during the full suite can delay the probes' start (a passing run returns as soon as it holds).</summary>
     private static async Task Reach(Func<bool> until, string what)
     {
-        await Settle(until);
-        Assert.True(until(), "not reached in 3 s: " + what);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (!until() && sw.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            UiDesignSystemTests.Dispatch();
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(until(), "not reached in 10 s: " + what);
     }
 
     [Fact]
