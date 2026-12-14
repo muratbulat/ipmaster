@@ -394,17 +394,23 @@ public class BackgroundScanTests
         services.AddSingleton(new ScanProbes(icmp, new FakeArp(), new FakeDns()));
         services.AddSingleton<INetworkAdapterProvider>(new FakeAdapters());
         var sp = services.BuildServiceProvider();
-        var err = new StringWriter();
+        var errText = new StringWriter();
+        var err = TextWriter.Synchronized(errText); // read while the loop writes: the wrapper locks on itself
+        string Log()
+        {
+            lock (err) return errText.ToString();
+        }
+
         var output = Path.Combine(dir, "live.csv");
         using var cts = new CancellationTokenSource();
         var run = new CliApp(sp, new StringWriter(), err).RunAsync(["/live:" + output, "/range:10.0.0.1-10.0.0.3"], cts.Token);
         var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (!File.Exists(output) && DateTime.UtcNow < deadline) await Task.Delay(100);
-        await Task.Delay(1500); // let a second round rewrite it
+        // wait for the second round itself, not a fixed 1.5 s: a slow runner took longer
+        while (!(File.Exists(output) && Log().Contains("Round 2 completed", StringComparison.Ordinal)) && DateTime.UtcNow < deadline) await Task.Delay(100);
         await cts.CancelAsync();
         Assert.Equal(ExitCodes.Ok, await run.WaitAsync(TimeSpan.FromSeconds(30)));
         Assert.Contains("10.0.0.2", await File.ReadAllTextAsync(output), StringComparison.Ordinal);
-        var log = err.ToString();
+        var log = Log();
         Assert.Contains("Round 1 completed", log, StringComparison.Ordinal);
         Assert.Contains("Round 2 completed", log, StringComparison.Ordinal);
         Assert.Contains("Background scanning stopped.", log, StringComparison.Ordinal);
