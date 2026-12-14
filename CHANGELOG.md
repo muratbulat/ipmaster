@@ -5,6 +5,8 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-14
+
 ### Added
 
 - DNS Tools → Benchmark: measures resolvers over UDP (TCP after a truncated reply), TCP, DNS over TLS and DNS over HTTPS, IPv4
@@ -159,7 +161,8 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
 - First public release: range scanning, device discovery, remote queries, monitoring and network tools; portable and
   framework-dependent packages.
 
-[Unreleased]: https://github.com/muratbulat/ipmaster/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/muratbulat/ipmaster/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/muratbulat/ipmaster/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/muratbulat/ipmaster/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/muratbulat/ipmaster/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/muratbulat/ipmaster/compare/v0.8.0...v0.9.0
