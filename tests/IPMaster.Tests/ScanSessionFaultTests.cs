@@ -52,7 +52,9 @@ public class ScanSessionFaultTests
             Plan = TestPlans.Plan("10.0.0.1-10.0.0.120"),
             Settings = new ScanSettings { PingTimeoutMs = 50, PingAttempts = 1, ResolveHostNames = true },
         }, sink);
-        await Task.Delay(300, TestContext.Current.CancellationToken);
+        // the precondition itself, not a fixed delay: a slow CI runner may not have queued anything after 300 ms
+        for (var waited = 0; s.Progress.PendingEnrichment == 0 && waited < 10_000; waited += 20) await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.True(s.Progress.PendingEnrichment > 0);
         sink.Fail = true;
         s.Stop();
         var summary = await s.Completion.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);

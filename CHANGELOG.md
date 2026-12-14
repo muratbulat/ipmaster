@@ -46,6 +46,10 @@ project uses [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) (p
   group for RAID 50/60 and N/A for RAID 1 and JBOD; it never changes the capacity. The disk layout boxes each group,
   mirror pair and the hot spares, and draws the second parity of RAID 6/60 in its own colour.
 
+### Fixed
+
+- Syslog Server: stopping the receiver on macOS and Linux could end with a socket error instead of stopping cleanly.
+
 ## [0.11.0] - 2026-12-13
 
 ### Added
